@@ -220,22 +220,26 @@ static void process_traj_shape(
     {
         static constexpr uq32 INV_TWO_X3_LIMIT = uq32(1.0 / (2 * CONF_CURVE_X3_LIMIT_F));
 
+
         //按照理想来说应该不用乘一个系数 而是直接x=v^2/2a计算预停距离 
         // 但是不知道为什么要乘个倍数才能无过冲，也不知道这个系数是否普适
         // 交给日后确认吧
         static constexpr uq32 FACTOR = INV_TWO_X3_LIMIT * 3;
 
+        //多缓冲点 避免快接近的时候又继续加速造成的速度波动和微弱过冲
+        static constexpr iiq32 ADDITIONAL_BUFFERING = iiq32(0.01f);
+
+        const auto lookahead_x1_delta = square_to_iiq32_lossy(x2_traj) * 
+            uuq32::from_bits(FACTOR.to_bits());
 
         if(x2_traj > 0){
-            const auto lookahead_x1_delta = make_iiq32(math::square(x2_traj) * FACTOR);
-            const auto x1_brake = x1_traj + lookahead_x1_delta;
+            const auto x1_brake = x1_traj + lookahead_x1_delta + ADDITIONAL_BUFFERING;
             if(x1_brake > state.constrain_max_relinit){
                 x1_traj = state.constrain_max_relinit;
                 x2_traj = 0;
             }
         }else{
-            const auto lookahead_x1_delta = make_iiq32(math::square(x2_traj) * FACTOR);
-            const auto x1_brake = x1_traj - lookahead_x1_delta;
+            const auto x1_brake = x1_traj - lookahead_x1_delta - ADDITIONAL_BUFFERING;
             if(x1_brake < state.constrain_min_relinit){
                 x1_traj = state.constrain_min_relinit;
                 x2_traj = 0;
@@ -1207,11 +1211,11 @@ void remnfoc_main(){
             #if 1
             static constexpr auto demo_pattern = 
                 // DemoTrajPattern::Sine
-                // DemoTrajPattern::LargeSine
+                DemoTrajPattern::LargeSine
                 // DemoTrajPattern::Stop
                 // DemoTrajPattern::Stairs
                 // DemoTrajPattern::Miniwave
-                DemoTrajPattern::ScanSquare
+                // DemoTrajPattern::ScanSquare
                 // DemoTrajPattern::Saw
                 // DemoTrajPattern::Triangle
             ;

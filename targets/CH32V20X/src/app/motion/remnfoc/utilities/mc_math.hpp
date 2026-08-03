@@ -6,21 +6,33 @@ namespace ymd::remnfoc{
 
 template<size_t Q, typename D>
 requires(sizeof(D) == 4)
+__always_inline __attribute__((const, optimize( "-Ofast" )))
 static constexpr iiq32 make_iiq32(const math::fixed<Q, D> x){
     const D bits = x.to_bits();
     constexpr size_t LEFT_SHIFTS = 32 - Q;
     return iiq32::from_bits(int64_t(bits) << LEFT_SHIFTS);
 } 
 
+template<size_t Q, typename D>
+requires(sizeof(D) == 4)
+__always_inline __attribute__((const, optimize( "-Ofast" )))
+static constexpr iiq32 square_to_iiq32_lossy(const math::fixed<Q, D> x){
+    constexpr size_t RIGHT_SHIFTS = Q - (32 /2);
+    const D bits = D(x.to_bits() >> RIGHT_SHIFTS);
+    return iiq32::from_bits(int64_t(bits) * int64_t(bits));
+} 
+
+__always_inline __attribute__((const, optimize( "-Ofast" )))
 static constexpr uq32 iiq32_crop_frac(const iiq32 x){
     return uq32::from_bits(uint32_t(x.to_bits() & UINT32_MAX));
 }
 
+__always_inline __attribute__((const, optimize( "-Ofast" )))
 static constexpr int32_t iiq32_crop_revs(const iiq32 x){
     return int32_t(x.to_bits() >> 32);
 }
 
-
+__always_inline __attribute__((const, optimize( "-Ofast" )))
 static constexpr iiq32 iiq32_add_revs(const iiq32 x, const int32_t n_revs){
     const auto frac = iiq32_crop_frac(x);
     const int32_t revs = iiq32_crop_revs(x);
