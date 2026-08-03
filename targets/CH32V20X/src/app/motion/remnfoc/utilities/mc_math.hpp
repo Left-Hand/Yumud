@@ -142,5 +142,30 @@ static constexpr iiq32 uq32_wrapped_update(
     #endif
 }
 
+static constexpr uq32 conditional_neg_uq32(const uq32 x, const bool cond){
+    uint32_t mask = uint32_t(-int32_t(cond));
+    uint32_t bits = x.to_bits() ^ mask;
+    return uq32::from_bits(bits);
+}
+
+static constexpr iiq32 conditional_neg_iiq32(const iiq32 x, const bool cond){
+    if(cond) return -x;
+    return x;
+}
+
+// static_assert(conditional_neg_uq32(uq32(0.875), false).to_bits() == uq32(0.875).to_bits());
+// static_assert(conditional_neg_uq32(uq32(0.875), true).to_bits() == uq32(0.125).to_bits());
+// static_assert(conditional_neg_uq32(uq32(0.125), false).to_bits() == uq32(0.125).to_bits());
+// static_assert(conditional_neg_uq32(uq32(0.125), true).to_bits() == uq32(0.875).to_bits());
+
+
+[[nodiscard]] static constexpr size_t 
+warp_index(const size_t x, const size_t len){
+    size_t next = x;
+    if(next > len) 
+        next -= len;
+    return next;
+};
+
 
 }

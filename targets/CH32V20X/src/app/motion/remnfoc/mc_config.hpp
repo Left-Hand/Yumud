@@ -1,6 +1,10 @@
 #pragma once
 
 #include "motor_profiles.hpp"
+#include "motor_dsp/dsp_lpf.hpp"
+#include "motor_dsp/dsp_pi.hpp"
+#include "dsp/controller/adrc/nonlinear/nltd2o.hpp"
+#include "dsp/controller/adrc/linear/ltd2o.hpp"
 #include <cstdint>
 
 
@@ -177,4 +181,95 @@ static constexpr iq20 HW_TORQUE_CURRENT_LIMIT =
         CURRENT_HALFSCALE_AMPS, 
         iq20(CONF_BUSBAR_VOLTAGE_F * 0.666) / PHASE_RESISTANCE_OHM
     ) * uq32(0.8);
+
+
+
+
+
+static constexpr auto OBSERVER_PLL_COEFFS = 
+    dsp::PllCoeffs::from_fsfc(CONF_FOC_FREQ, CONF_OBSERVER_PLL_FC, 2.0_iq16);
+
+static constexpr auto HFI_PLL_COEFFS = 
+    dsp::PllCoeffs::from_fsfc(CONF_FOC_FREQ, CONF_HFI_PLL_FC, 2.0_iq16);
+
+
+
+
+
+
+static constexpr auto CURRENT_REGULATOR_CFG = dsp::LrSeriesCurrentRegulatorConfig{
+    .fs = CONF_FOC_FREQ,
+    .fc = PREFERD_CURRENT_CUTOFF_FREQ,
+    .phase_inductance_mh = PHASE_INDUCTANCE_MH,
+    .phase_resistance_ohm = PHASE_RESISTANCE_OHM,
+};
+
+
+static constexpr auto PI_CONTROLLER_COEFFS = CURRENT_REGULATOR_CFG.try_into_precomputed().unwrap();
+
+using Ltd2o = dsp::adrc::LinearTrackingDifferentiator<iq16, 2>;
+
+static constexpr size_t HIGHCUTOFF_ENCODER_LTD2O_R = 900;
+[[maybe_unused]] static constexpr auto HIGHCUTOFF_ENCODER_LTD2O = Ltd2o::try_from({
+    .fs = CONF_FOC_FREQ, 
+    .r = HIGHCUTOFF_ENCODER_LTD2O_R
+}).unwrap();
+
+
+
+
+[[maybe_unused]] static constexpr auto CURVE_NLTD_FHAN = dsp::adrc::FhanPrecomputed<iq16>::from({
+    .r = CONF_CURVE_X3_LIMIT,
+    .h = 0.003_iq16,
+});
+
+
+template<size_t FC, size_t Q>
+__always_inline __attribute__((const, optimize( "-Ofast" )))
+static constexpr math::fixed<Q, int32_t> lpf_specified_fc(
+    const math::fixed<Q, int32_t> x_state,
+    const math::fixed<Q, int32_t> x_new
+){
+    constexpr auto ALPHA = dsp::calc_lpf_alpha_uq32(CONF_FOC_FREQ, FC).unwrap();
+    return lpf_1o(x_state, x_new, ALPHA);
 }
+
+constexpr auto ALPHA_100HZ = dsp::calc_lpf_alpha_uq32(CONF_FOC_FREQ, 100).unwrap();
+constexpr auto ALPHA_10HZ = dsp::calc_lpf_alpha_uq32(CONF_FOC_FREQ, 10).unwrap();
+constexpr auto ALPHA_1HZ = dsp::calc_lpf_alpha_uq32(CONF_FOC_FREQ, 1).unwrap();
+constexpr auto ALPHA_01HZ = dsp::calc_lpf_alpha_uq32(CONF_FOC_FREQ * 10, 1).unwrap();
+
+#define DEF_GEN_LPF_FUNC(fc)\
+template<size_t Q>\
+__always_inline __attribute__((const, optimize( "-Ofast" )))\
+static constexpr math::fixed<Q, int32_t> lpf_##fc##hz(\
+    math::fixed<Q, int32_t> x_state,\
+    const math::fixed<Q, int32_t> x_new\
+){\
+    return lpf_specified_fc<fc>(x_state, x_new);\
+}\
+
+
+DEF_GEN_LPF_FUNC(10)
+DEF_GEN_LPF_FUNC(1)
+DEF_GEN_LPF_FUNC(100)
+DEF_GEN_LPF_FUNC(50)
+DEF_GEN_LPF_FUNC(1000)
+DEF_GEN_LPF_FUNC(2000)
+DEF_GEN_LPF_FUNC(500)
+
+template<size_t Q>
+__always_inline __attribute__((const, optimize( "-Ofast" )))
+static constexpr math::fixed<Q, int32_t> lpf_allpass(
+    math::fixed<Q, int32_t> x_state, const math::fixed<Q, int32_t> x_new
+){
+    return x_new;
+}
+
+
+
+
+
+}
+
+

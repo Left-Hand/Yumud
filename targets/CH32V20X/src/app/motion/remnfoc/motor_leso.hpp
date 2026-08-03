@@ -3,6 +3,7 @@
 #include "core/math/fixed/fixed.hpp"
 #include "core/utils/Result.hpp"
 #include "dsp/state_vector.hpp"
+#include "core/math/fixed/fxmath_nontranscend.hpp"
 
 namespace ymd::dsp::adrc{
 

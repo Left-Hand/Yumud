@@ -1,6 +1,6 @@
 #pragma once
 
-#include "motor_prelude.hpp"
+#include "mc_prelude.hpp"
 
 //常见电机参数：
 // https://item.taobao.com/item.htm?id=643573104607

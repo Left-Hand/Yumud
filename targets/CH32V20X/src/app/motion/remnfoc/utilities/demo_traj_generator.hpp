@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../motor_prelude.hpp"
+#include "../mc_prelude.hpp"
 #include "mc_math.hpp"
 
 namespace ymd::remnfoc{

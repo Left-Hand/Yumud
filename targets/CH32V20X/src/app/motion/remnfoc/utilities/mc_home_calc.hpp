@@ -1,5 +1,5 @@
 #include "mc_math.hpp"
-#include "../motor_prelude.hpp"
+#include "../mc_prelude.hpp"
 
 namespace ymd::remnfoc{
 
