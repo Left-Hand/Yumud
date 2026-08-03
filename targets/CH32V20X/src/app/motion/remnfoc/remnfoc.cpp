@@ -253,13 +253,13 @@ static void process_traj_shape(
 
     const bool auto_curve_retrack_en = fn_switches.auto_curve_retrack_en;
     const bool do_curve_retrack_when_needed = auto_curve_retrack_en;
-    static constexpr auto RETRACK_E1_THRESHOLD = 0.4_iq20;
-    static constexpr auto RETRACK_LEAD_X1 = 0.1_iq20;
+    static constexpr auto RETRACK_E1_THRESHOLD = iiq32(0.1);
+    static constexpr auto RETRACK_LEAD_X1 = iiq32(0.02);
 
     if(do_curve_retrack_when_needed){
         const auto x1_encoder = state.relinit_ltd_state.x1;
-        if(math::abs(sub_clamp2_downcast_iq20_roundlsb(curve_state.x1, x1_encoder, 100)) > RETRACK_E1_THRESHOLD){
-            const iiq32 x1_curve_retrack = math::step_to(x1_encoder, x1_traj, make_iiq32(RETRACK_LEAD_X1));
+        if(math::abs(curve_state.x1 - x1_encoder) > RETRACK_E1_THRESHOLD){
+            const iiq32 x1_curve_retrack = math::step_to(x1_encoder, x1_traj, RETRACK_LEAD_X1);
             const auto x2_curve_retrack = state.relinit_ltd_state.x2;
 
             curve_state.x1 = x1_curve_retrack;
@@ -305,7 +305,7 @@ static void process_mechanical_loop(
 
     const auto loop_wiring = fn_switches.loop_wiring;
 
-    const iq20 ka = 0.0012_iq20;
+    const iq20 ka = 0.0006_iq20;
     const auto x3comp_torque_curr = ka * curve_x3 * fn_switches.interia_forwardfeedback_en;
 
     const iq20 kf = 0.01_iq20;
@@ -1152,7 +1152,10 @@ void remnfoc_main(){
 
     fn_switches_.auto_curve_retrack_en = true;
     fn_switches_.damping_forwardfeedback_en = false;
-    fn_switches_.interia_forwardfeedback_en = false;
+
+    // fn_switches_.interia_forwardfeedback_en = false;
+    fn_switches_.interia_forwardfeedback_en = true;
+
     fn_switches_.sideshaft_compensate_en = true;
 
     static constexpr size_t HEAP_ARENA_SIZE = 4096;
@@ -1211,9 +1214,9 @@ void remnfoc_main(){
             #if 1
             static constexpr auto demo_pattern = 
                 // DemoTrajPattern::Sine
-                DemoTrajPattern::LargeSine
+                // DemoTrajPattern::LargeSine
                 // DemoTrajPattern::Stop
-                // DemoTrajPattern::Stairs
+                DemoTrajPattern::Stairs
                 // DemoTrajPattern::Miniwave
                 // DemoTrajPattern::ScanSquare
                 // DemoTrajPattern::Saw
@@ -1251,16 +1254,20 @@ void remnfoc_main(){
                 const auto traj_x1_relhome = traj_state.x1;
                 const auto traj_x1_relinit = traj_x1_relhome + state.home_relinit_position64;
 
+                //稍微前瞻一段距离 避免硬钳位的亡羊补牢式过冲
+                const auto traj_x1_relinit_lookahead = traj_x1_relinit +
+                    make_iiq32(state.presmooth_traj_state.x2 * uq32(HIGHCUTOFF_ENCODER_LTD2O.two_inv_r));
+
 
                 auto traj_x1_relinit_constrained = traj_x1_relinit;
                 auto traj_x2_constrained = traj_state.x2;
                 auto traj_x3_constrained = traj_state.x3;
 
-                if(traj_x1_relinit < state.constrain_min_relinit){
+                if(traj_x1_relinit_lookahead < state.constrain_min_relinit){
                     traj_x1_relinit_constrained = state.constrain_min_relinit;
                     traj_x2_constrained = 0;
                     traj_x3_constrained = 0;
-                }else if(traj_x1_relinit > state.constrain_max_relinit){
+                }else if(traj_x1_relinit_lookahead > state.constrain_max_relinit){
                     traj_x1_relinit_constrained = state.constrain_max_relinit;
                     traj_x2_constrained = 0;
                     traj_x3_constrained = 0;
@@ -1788,6 +1795,7 @@ void remnfoc_main(){
             math::fixed_downcast<16>(state.presmooth_traj_state.x1),
             math::fixed_downcast<16>(state.curve_state.x1),
             math::fixed_downcast<16>(state.relinit_ltd_state.x1),
+            state.constrain_min_relinit,
             // state.constrain_max_relinit,
             // state.curve_state.u,
             // traj_x1 + lookahead_x1_delta,
