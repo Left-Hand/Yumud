@@ -179,6 +179,7 @@ struct alignas(4) [[nodiscard]] FnSwitches{
     using Self = FnSwitches;
 
     uint32_t reverse_encoder : 1;
+    uint32_t invert_phase : 1;
 
     uint32_t deadtime_compensate_en : 1;
     uint32_t current_harmonic_suppression_en : 1;

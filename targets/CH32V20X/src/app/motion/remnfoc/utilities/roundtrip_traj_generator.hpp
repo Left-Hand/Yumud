@@ -37,8 +37,8 @@ static consteval int64_t make_position_from_turns(const float turns){
 struct RoundtripParaments{
     uint32_t fs;
 
-    //需要匀速旋转的时刻数 符号表示梯形朝向的正反
-    int32_t uniform_ticks;
+    //需要巡航旋转的时刻数 符号表示梯形朝向的正反
+    int32_t cruising_ticks;
 
     //转动一周消耗的时刻数
     uint32_t ticks_per_rev;
@@ -60,8 +60,8 @@ struct [[nodiscard]] alignas(size_t) RoundtripTrajGenerator final {
     static constexpr uint32_t LEAST_BUFFERING_P64 = 1ll << (32 - 4);
 
     int64_t p64_initial;      // 初始化时位置
-    int64_t p64_entry_uniform;      // 缓冲结束位置（正向匀速开始）
-    int64_t sp64_uniform;
+    int64_t p64_entry_cruising;      // 缓冲结束位置（正向巡航开始）
+    int64_t sp64_cruising;
 
     struct FactorB{
         int32_t count;
@@ -74,10 +74,10 @@ struct [[nodiscard]] alignas(size_t) RoundtripTrajGenerator final {
     
     uint32_t t_buff_outer_elapsed;   // 外缓冲耗时
     uint32_t t_buff_inner_elapsed;   // 内缓冲耗时
-    uint32_t t_uniform_elapsed;      // 匀速旋转耗时
+    uint32_t t_cruising_elapsed;      // 巡航旋转耗时
 
     __attribute__((optimize( "-Ofast" )))
-    constexpr int64_t calc_uniform_x1delta(const uint32_t t_stagelocal) const {
+    constexpr int64_t calc_cruising_x1delta(const uint32_t t_stagelocal) const {
         return int64_t(b) * int64_t(t_stagelocal);
     };
 
@@ -89,8 +89,8 @@ struct [[nodiscard]] alignas(size_t) RoundtripTrajGenerator final {
 
 
     __attribute__((optimize("-Ofast")))
-    constexpr iq20 calc_uniform_x2() const {
-        // 匀速段速度恒定
+    constexpr iq20 calc_cruising_x2() const {
+        // 巡航段速度恒定
         return iq20::from_bits((int64_t(b) * fs) >> LG2_T_ACC);
     }
 
@@ -120,7 +120,7 @@ struct [[nodiscard]] alignas(size_t) RoundtripTrajGenerator final {
 
     __attribute__((optimize("-Ofast")))
     constexpr void init(this Self & self, const RoundtripParaments & para) {
-        const bool is_inverted = para.uniform_ticks < 0;
+        const bool is_inverted = para.cruising_ticks < 0;
         const uint32_t abs_b = _rcp_u32(para.ticks_per_rev);
         self.b = _conditional_neg(is_inverted, int32_t(abs_b));
 
@@ -128,28 +128,28 @@ struct [[nodiscard]] alignas(size_t) RoundtripTrajGenerator final {
 
         self.p64_initial = para.x1_initial.to_bits();
         const int64_t p64_entry_buffering = para.x1_initial.to_bits() + p64_accdec;
-        self.p64_entry_uniform = is_inverted ? 
+        self.p64_entry_cruising = is_inverted ? 
             _floor_p64(p64_entry_buffering - int64_t(LEAST_BUFFERING_P64)) : 
             _ceil_p64(p64_entry_buffering + int64_t(LEAST_BUFFERING_P64)) ;
-        self.sp64_uniform = int64_t(para.uniform_ticks) * abs_b;
+        self.sp64_cruising = int64_t(para.cruising_ticks) * abs_b;
         self.fs = para.fs;
 
         // 计算时间参数
-        self.t_buff_outer_elapsed = (_abs_diff(self.p64_entry_uniform, p64_entry_buffering) * para.ticks_per_rev) >> 32;
+        self.t_buff_outer_elapsed = (_abs_diff(self.p64_entry_cruising, p64_entry_buffering) * para.ticks_per_rev) >> 32;
         self.t_buff_inner_elapsed = (uint64_t(LEAST_BUFFERING_P64) * para.ticks_per_rev) >> 32;
-        self.t_uniform_elapsed = _abs(para.uniform_ticks);
+        self.t_cruising_elapsed = _abs(para.cruising_ticks);
     }
 
     __attribute__((optimize("-Os")))
     constexpr RoundtripSamplePoint sample_tick(const uint32_t abs_t) const {
         // 计算总时间
-        bool is_inverted = std::signbit(sp64_uniform);
+        bool is_inverted = std::signbit(sp64_cruising);
         const uint32_t t_acc = T_ACC;
-        const uint32_t half_t_total = (t_acc + t_buff_outer_elapsed + t_uniform_elapsed + t_buff_inner_elapsed + t_acc);
+        const uint32_t half_t_total = (t_acc + t_buff_outer_elapsed + t_cruising_elapsed + t_buff_inner_elapsed + t_acc);
         const uint32_t t_total = half_t_total << 1;
 
-        int64_t p64_exit_uniform = p64_entry_uniform + sp64_uniform;      // 正向匀速结束位置
-        int64_t p64_exit_buffering = p64_exit_uniform + _conditional_neg(is_inverted, int64_t(LEAST_BUFFERING_P64));      // 减速开始位置
+        int64_t p64_exit_cruising = p64_entry_cruising + sp64_cruising;      // 正向巡航结束位置
+        int64_t p64_exit_buffering = p64_exit_cruising + _conditional_neg(is_inverted, int64_t(LEAST_BUFFERING_P64));      // 减速开始位置
         
         // 判断位移绝对值是否在变大
         const bool is_growup = abs_t < half_t_total;
@@ -181,33 +181,33 @@ struct [[nodiscard]] alignas(size_t) RoundtripTrajGenerator final {
             // 阶段2: 外缓冲
             t_stagelocal = t - t_acc;
             const uint32_t t_reversed = (t_acc + t_buff_outer_elapsed) - t;
-            p64 = p64_entry_uniform - calc_uniform_x1delta(t_reversed);
-            x2 = calc_uniform_x2();
+            p64 = p64_entry_cruising - calc_cruising_x1delta(t_reversed);
+            x2 = calc_cruising_x2();
             stage = is_growup ? RoundtripStage::ForwardEntryBuffering 
                             : RoundtripStage::BackwardExitBuffering;
             
-        } else if (t_base += t_uniform_elapsed; t < t_base) {
-            // 阶段3: 匀速
+        } else if (t_base += t_cruising_elapsed; t < t_base) {
+            // 阶段3: 巡航
             t_stagelocal = t - (t_acc + t_buff_outer_elapsed);
-            p64 = p64_entry_uniform + calc_uniform_x1delta(t_stagelocal);
-            x2 = calc_uniform_x2();
+            p64 = p64_entry_cruising + calc_cruising_x1delta(t_stagelocal);
+            x2 = calc_cruising_x2();
             stage = is_growup ? RoundtripStage::ForwardSpin 
                             : RoundtripStage::BackwardSpin;
             
         } else if (t_base += t_buff_inner_elapsed; t < t_base) {
             // 阶段4: 内缓冲
-            t_stagelocal = t - (t_acc + t_buff_outer_elapsed + t_uniform_elapsed);
-            p64 = p64_exit_uniform + calc_uniform_x1delta(t_stagelocal);
-            x2 = calc_uniform_x2();
+            t_stagelocal = t - (t_acc + t_buff_outer_elapsed + t_cruising_elapsed);
+            p64 = p64_exit_cruising + calc_cruising_x1delta(t_stagelocal);
+            x2 = calc_cruising_x2();
             stage = is_growup ? RoundtripStage::ForwardExitBuffering 
                             : RoundtripStage::BackwardEntryBuffering;
         } else {
             // 阶段5: 减速（包含后半段的反向加速）
-            t_stagelocal = t - (t_acc + t_buff_outer_elapsed + t_uniform_elapsed + t_buff_inner_elapsed);
-            p64 = p64_exit_buffering + calc_uniform_x1delta(t_stagelocal) 
+            t_stagelocal = t - (t_acc + t_buff_outer_elapsed + t_cruising_elapsed + t_buff_inner_elapsed);
+            p64 = p64_exit_buffering + calc_cruising_x1delta(t_stagelocal) 
                 - calc_accdec_x1delta(t_stagelocal);
 
-            x2 = calc_uniform_x2() - calc_accdec_x2(t_stagelocal);
+            x2 = calc_cruising_x2() - calc_accdec_x2(t_stagelocal);
             x3 = -calc_accdec_x3();
             stage = is_growup ? RoundtripStage::ForwardDeacc 
                             : RoundtripStage::BackwardAcc;

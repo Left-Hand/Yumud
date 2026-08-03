@@ -270,7 +270,7 @@ static constexpr iq16 downcast_position(int64_t x){
     static constexpr uint32_t TICKS_PER_REV = 14 * 6 * 8 * 4;
     static constexpr auto RBTRIP_PARAS = RoundtripParaments{
         .fs = F_SAMPLE,
-        .uniform_ticks = -int32_t(TICKS_PER_REV) * 4, 
+        .cruising_ticks = -int32_t(TICKS_PER_REV) * 4, 
         .ticks_per_rev = TICKS_PER_REV,
         .x1_initial = iiq32(-7), 
     };
@@ -319,7 +319,7 @@ static constexpr iq16 downcast_position(int64_t x){
             x2,
             x3,
             downcast_position(ROUNDTRIP_GEN.p64_initial),
-            downcast_position(ROUNDTRIP_GEN.p64_entry_uniform),
+            downcast_position(ROUNDTRIP_GEN.p64_entry_cruising),
             // t_stagelocal,
             // uint8_t(stage),
             isr_elapsed_us_.count()

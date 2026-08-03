@@ -27,11 +27,6 @@ static void reg_set_or_clear_bit(volatile T & reg, const T mask, const bool en){
     }
 }
 
-template<typename T>
-[[nodiscard]] static bool reg_get_bit(const T  reg, const T mask){
-    return static_cast<T>(reg) & mask;
-}
-
 
 }
 
@@ -143,8 +138,7 @@ void timeroc_set_valid_level(
 }
 
 bool timer_is_up_counting(void * p_inst){
-    auto p_reg = (volatile uint16_t *)(&SPL_INST(p_inst)->CTLR1);
-    return reg_get_bit(uint16_t(*p_reg), uint16_t(TIM_DIR)) == 0;
+    return (uint16_t(SPL_INST(p_inst)->CTLR1) & uint16_t(TIM_DIR)) == 0;
 }
 
 

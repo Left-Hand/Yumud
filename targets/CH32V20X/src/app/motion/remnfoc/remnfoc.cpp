@@ -644,116 +644,15 @@ void process_current_loop(
 };
 
 
-template<typename Derived, typename Record>
-struct [[nodiscard]] alignas(size_t) ProfilerBase {
-    Record* data;
-    size_t length;
-    size_t capacity;
-
-    template<typename Allocator>
-    static Option<Derived &> try_from_arena_allocate(Allocator& alloc, size_t capacity) noexcept {
-        const size_t nbytes = sizeof(Derived) + capacity * sizeof(Record);
-        auto* allocated = static_cast<uint8_t*>(alloc.allocate(nbytes));
-        if (!allocated) return None;
-        // 对齐偏移（假设 allocated 已满足最大对齐）
-        const size_t offset = (sizeof(Derived) + alignof(Record) - 1) & ~(alignof(Record) - 1);
-        auto* p_this = new (allocated) Derived{};
-        p_this->data = reinterpret_cast<Record*>(allocated + offset);
-        p_this->length = 0;
-        p_this->capacity = capacity;
-        return Some(p_this);
-    }
-
-    const Record& nth_record(size_t index) const noexcept {
-        if (index >= length) __builtin_abort();
-        return data[index];
-    }
-
-    const Option<Record&> try_nth_record(size_t index) const noexcept {
-        if (index >= length) return None;
-        return &data[index];
-    }
-
-    void reset(){length = 0;}
-
-    Record * begin() noexcept {return data;}
-    Record * end() noexcept {return data + length;}
-    const Record * begin() const noexcept {return data;}
-    const Record * end() const noexcept {return data + length;}
-
-protected:
-    // 禁止复制/移动
-    ProfilerBase() = default;
-    ~ProfilerBase() = default;
-    ProfilerBase(const ProfilerBase&) = delete;
-    ProfilerBase& operator=(const ProfilerBase&) = delete;
-    ProfilerBase(ProfilerBase&&) = delete;
-    ProfilerBase& operator=(ProfilerBase&&) = delete;
-};
-
-
-using ShortString8 = ThriftyInlineString<8>;
-
-
-static constexpr iq16 _tmrticks_to_us(const int32_t counter_value){
-    static constexpr uint32_t factor = (1ull << 32) * (1.0 / 144);
-    return iq16::from_bits(int32_t((int64_t(counter_value) * factor) >> 16));
-}
-
-static constexpr iq16 tmrticks_to_us(const TimerTick tick){
-    int32_t counter_value = int32_t(tick.counter_value);
-    if(tick.is_up_counting) counter_value = TIMER_ARR_VALUE + counter_value;
-    else counter_value = TIMER_ARR_VALUE - counter_value;
-    return _tmrticks_to_us(counter_value);
-}
-
-struct [[nodiscard]] alignas(size_t) MyRecord final{
-    using Id = ShortString8;
-    
-    ShortString8 name;
-    TimerTick entry;
-    TimerTick exit;
-
-    MyRecord(ShortString8 _name, TimerTick _entry, TimerTick _exit):
-        name(_name), entry(_entry), exit(_exit){;}
-
-    __attribute__((always_inline)) 
-    MyRecord(const MyRecord & other){
-        const auto p_dst = reinterpret_cast<uint32_t *>(this);
-        const auto p_src = reinterpret_cast<const uint32_t *>(&other);
-        p_dst[0] = p_src[0];
-        p_dst[1] = p_src[1];
-        p_dst[2] = p_src[2];
-        p_dst[3] = p_src[3];
-    }
-        
-    friend OutputStream & operator <<(OutputStream & ostm, MyRecord & self){
-        return ostm << self.name.view() << tmrticks_to_us(self.entry) << tmrticks_to_us(self.exit);
-    }
-};
-
-struct MyProfiler : public ProfilerBase<MyProfiler, MyRecord> {
-    Result<void, void> try_push_record(MyRecord&& record) {
-        if (length >= capacity) return Err();
-        new (&data[length]) MyRecord(std::move(record));  // 构造
-        ++length;
-        return Ok();
-    }
-};
-
-
-
-
-__no_inline auto  profiler_push_record(MyProfiler & profiler, MyRecord && record){
-    return profiler.try_push_record(std::move(record));
-}
-
 static constexpr bool judge_is_disconn(const iq20 meas, const iq20 ref){
     const auto abs_ref = math::abs(ref);
     if(abs_ref < CURRENT_NOISE_STDVAR) return false;
     const auto abs_meas = math::abs(meas);
     return (abs_meas * 30 < abs_ref) and (abs_meas < CURRENT_NOISE_STDVAR);
 }
+
+
+
 
 
 
@@ -869,6 +768,18 @@ static TimerTick get_tmrtick() {
     }
 };
 
+static constexpr iq16 _tmrticks_to_us(const int32_t count){
+    static constexpr uint32_t factor = (1ull << 16) * (1.0 / 144);
+    return iq16::from_bits((count) * factor);
+}
+
+static constexpr iq16 tmrticks_to_us(const TimerTick tick){
+    int32_t counter_value = int32_t(tick.counter_value);
+    if(tick.is_up_counting) counter_value = TIMER_ARR_VALUE + counter_value;
+    else counter_value = TIMER_ARR_VALUE - counter_value;
+    return _tmrticks_to_us(counter_value);
+}
+
 static void set_uvw_dutycycle(UvwCoord<iq16> dutycycle){
     auto * inst = TIM_INST;
     
@@ -957,6 +868,100 @@ static void setup_drv8323(){
     drv8323_vds_pin_.outpp(LOW); //10A保护
     // drv8323_vds_pin_.outpp(HIGH); //dangerous no ocp protect!!!!
 }
+
+
+
+template<typename Derived, typename Record>
+struct [[nodiscard]] alignas(size_t) ProfilerBase {
+    Record* data;
+    size_t length;
+    size_t capacity;
+
+    template<typename Allocator>
+    static Option<Derived &> try_from_arena_allocate(Allocator& alloc, size_t capacity) noexcept {
+        const size_t nbytes = sizeof(Derived) + capacity * sizeof(Record);
+        auto* allocated = static_cast<uint8_t*>(alloc.allocate(nbytes));
+        if (!allocated) return None;
+        // 对齐偏移（假设 allocated 已满足最大对齐）
+        const size_t offset = (sizeof(Derived) + alignof(Record) - 1) & ~(alignof(Record) - 1);
+        auto* p_this = new (allocated) Derived{};
+        p_this->data = reinterpret_cast<Record*>(allocated + offset);
+        p_this->length = 0;
+        p_this->capacity = capacity;
+        return Some(p_this);
+    }
+
+    const Record& nth_record(size_t index) const noexcept {
+        if (index >= length) __builtin_abort();
+        return data[index];
+    }
+
+    const Option<Record&> try_nth_record(size_t index) const noexcept {
+        if (index >= length) return None;
+        return &data[index];
+    }
+
+    void reset(){length = 0;}
+
+    Record * begin() noexcept {return data;}
+    Record * end() noexcept {return data + length;}
+    const Record * begin() const noexcept {return data;}
+    const Record * end() const noexcept {return data + length;}
+
+protected:
+    // 禁止复制/移动
+    ProfilerBase() = default;
+    ~ProfilerBase() = default;
+    ProfilerBase(const ProfilerBase&) = delete;
+    ProfilerBase& operator=(const ProfilerBase&) = delete;
+    ProfilerBase(ProfilerBase&&) = delete;
+    ProfilerBase& operator=(ProfilerBase&&) = delete;
+};
+
+
+using ShortString8 = ThriftyInlineString<8>;
+
+struct [[nodiscard]] alignas(size_t) MyRecord final{
+    using Id = ShortString8;
+    
+    ShortString8 name;
+    TimerTick entry;
+    TimerTick exit;
+
+    MyRecord(ShortString8 _name, TimerTick _entry, TimerTick _exit):
+        name(_name), entry(_entry), exit(_exit){;}
+
+    __attribute__((always_inline)) 
+    MyRecord(const MyRecord & other){
+        const auto p_dst = reinterpret_cast<uint32_t *>(this);
+        const auto p_src = reinterpret_cast<const uint32_t *>(&other);
+        p_dst[0] = p_src[0];
+        p_dst[1] = p_src[1];
+        p_dst[2] = p_src[2];
+        p_dst[3] = p_src[3];
+    }
+        
+    friend OutputStream & operator <<(OutputStream & ostm, MyRecord & self){
+        return ostm << self.name.view() << tmrticks_to_us(self.entry) << tmrticks_to_us(self.exit);
+    }
+};
+
+struct MyProfiler : public ProfilerBase<MyProfiler, MyRecord> {
+    Result<void, void> try_push_record(MyRecord&& record) {
+        if (length >= capacity) return Err();
+        new (&data[length]) MyRecord(std::move(record));  // 构造
+        ++length;
+        return Ok();
+    }
+};
+
+
+
+
+__no_inline auto  profiler_push_record(MyProfiler & profiler, MyRecord && record){
+    return profiler.try_push_record(std::move(record));
+}
+
 
 
 void remnfoc_main(){
@@ -1080,9 +1085,9 @@ void remnfoc_main(){
 
     [[maybe_unused]] auto poll_led_blink = [&]{
         const auto millis_u32 = uint32_t(clock::millis().count());
-        led_red_pin_ = BoolLevel::from((millis_u32 % 200u) > 100);
-        led_blue_pin_ = BoolLevel::from((millis_u32 % 400u) > 200);
-        led_green_pin_ = BoolLevel::from((millis_u32 % 800u) > 400);
+        led_red_pin_ = BoolLevel::from((millis_u32 % 200u) > 100u);
+        led_blue_pin_ = BoolLevel::from((millis_u32 % 400u) > 200u);
+        led_green_pin_ = BoolLevel::from((millis_u32 % 800u) > 400u);
     };
 
 
@@ -1102,6 +1107,8 @@ void remnfoc_main(){
     fn_switches_.override_big_position_kp = false;
 
     fn_switches_.reverse_encoder = false;
+    // fn_switches_.invert_phase = true;
+    fn_switches_.invert_phase = false;
     
     // fn_switches_.traj_smooth_method = TrajSmoothMethod::UseX1AndZero;
     // fn_switches_.traj_smooth_method = TrajSmoothMethod::Disabled;
@@ -1307,6 +1314,8 @@ void remnfoc_main(){
         }
 
         state.encoder_abs_position32 = encoder_abs_position32;
+
+
         #if 0
 
         auto calc_encoder_correct_method_signature = [&] -> uint8_t{
@@ -1354,11 +1363,14 @@ void remnfoc_main(){
         // process_encoder_pll(state, fn_switches, state.encoder_abs_position64);
         #endif
 
-        const auto elec_align_offset = 0.80_uq32;
-        
+        const auto elec_align_offset = 0.55_uq32;
+
+        const bool invert_phase_en = bool(fn_switches.invert_phase);
+        const bool reverse_encoder_en = bool(fn_switches.reverse_encoder);
         const auto sensed_elec_angle = Angular<uq32>::from_turns(
-            conditional_neg_uq32(encoder_abs_position32 * POLE_PAIRS, bool(fn_switches.reverse_encoder)) 
-            + elec_align_offset);
+            conditional_neg_uq32(encoder_abs_position32 * POLE_PAIRS, reverse_encoder_en ^ invert_phase_en) 
+            + conditional_addhalf_uq32(elec_align_offset, invert_phase_en)
+        );
 
         const auto mech_speed = state.relinit_ltd_state.x2;
 
@@ -1658,13 +1670,6 @@ void remnfoc_main(){
                 fn_switches_.encoder_harmonic_suppression_en = en;
             }),
 
-            // script::make_function(StringView("hse"), [&](const bool en){
-            //     fn_switches_.current_harmonic_suppression_en = en;
-            // }),
-
-            // script::make_function(StringView("ivt"), [&](const bool en){
-            //     fn_switches_.phase_invert_en = en;
-            // }),
             
             script::make_function(StringView("rst"), [&](){
                 sys::reset();
@@ -1716,7 +1721,7 @@ void remnfoc_main(){
 
         // auto & ec_state = state.encoder_calibrate_state;
 
-        [[maybe_unused]] auto encode_curr_eps = [](const iq20 curr_err) -> int16_t{
+        [[maybe_unused]] auto make_curr_eps_code = [](const iq20 curr_err) -> int16_t{
             // int16_t bits = (curr_err.to_bits() >> 8) & ((1u << 12) - 1);
             static constexpr size_t LG2_RESOLUTION = 12;
             static constexpr size_t Q_NUM = 20;
@@ -1780,7 +1785,7 @@ void remnfoc_main(){
             // state.dq_curr_ref,
             // state.torque_curr_veryslowlp,
             // iq20::from(float(math::bf16(float(state.torque_curr_veryslowlp)))),
-            // encode_curr_eps(state.torque_curr_veryslowlp),
+            // make_curr_eps_code(state.torque_curr_veryslowlp),
             // state.retrack_count,
             // state.busbar_curr_lp,
             // state.debug.traj_e1,

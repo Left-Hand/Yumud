@@ -148,6 +148,12 @@ static constexpr uq32 conditional_neg_uq32(const uq32 x, const bool cond){
     return uq32::from_bits(bits);
 }
 
+static constexpr uq32 conditional_addhalf_uq32(const uq32 x, const bool cond){
+    uint32_t addition = uint32_t(cond) << 31;
+    uint32_t bits = x.to_bits() + addition;
+    return uq32::from_bits(bits);
+}
+
 static constexpr iiq32 conditional_neg_iiq32(const iiq32 x, const bool cond){
     if(cond) return -x;
     return x;
