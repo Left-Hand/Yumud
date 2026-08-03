@@ -183,9 +183,11 @@ static void process_traj_presmooth(
         const iq20 e2 = math::clamp2(ref_x2 - x2_now, E2_LIMIT);
 
         x1_now = x1_now + static_cast<iiq32>(extended_mul(x2_now, TSAMPLE));
-        x2_now = x2_now + math::roundlsb_downcast<20>(
+        auto x2_next = x2_now + math::roundlsb_downcast<20>(
             extended_mul(iq20(2 * e2), HIGHCUTOFF_ENCODER_LTD2O.r_dt) 
             + extended_mul(iq20(e1), HIGHCUTOFF_ENCODER_LTD2O.r2_dt));
+
+        x2_now = math::clamp2(x2_next, CURVE_X2_LIMIT * 3);
     }else{
         state.presmooth_traj_state.x1 = traj_rel_x1;
         //无前馈速度
@@ -210,7 +212,39 @@ static void process_traj_shape(
 
     //使用终值定理得到无静差时补偿量为x2 * 2/r
     const auto x1_traj_comp = do_comp_traj_x1 ? iq20(hp_traj_x2 * HIGHCUTOFF_ENCODER_LTD2O.two_inv_r) : iq20(0);
-    const iiq32 x1_traj = hp_traj_x1 + make_iiq32(x1_traj_comp);
+
+    iiq32 x1_traj = hp_traj_x1 + make_iiq32(x1_traj_comp);
+    auto x2_traj = hp_traj_x2;
+
+    //考虑到限位区进行目标调整 如果误差距离小于制动距离则接管替换目标为前瞻刹停位
+    {
+        static constexpr uq32 INV_TWO_X3_LIMIT = uq32(1.0 / (2 * CONF_CURVE_X3_LIMIT_F));
+
+        //按照理想来说应该不用乘一个系数 而是直接x=v^2/2a计算预停距离 
+        // 但是不知道为什么要乘个倍数才能无过冲，也不知道这个系数是否普适
+        // 交给日后确认吧
+        static constexpr uq32 FACTOR = INV_TWO_X3_LIMIT * 3;
+
+
+        if(x2_traj > 0){
+            const auto lookahead_x1_delta = make_iiq32(math::square(x2_traj) * FACTOR);
+            const auto x1_brake = x1_traj + lookahead_x1_delta;
+            if(x1_brake > state.constrain_max_relinit){
+                x1_traj = state.constrain_max_relinit;
+                x2_traj = 0;
+            }
+        }else{
+            const auto lookahead_x1_delta = make_iiq32(math::square(x2_traj) * FACTOR);
+            const auto x1_brake = x1_traj - lookahead_x1_delta;
+            if(x1_brake < state.constrain_min_relinit){
+                x1_traj = state.constrain_min_relinit;
+                x2_traj = 0;
+            }
+        }
+
+    }
+
+
     auto e1 = sub_clamp2_downcast_iq20_roundlsb(x1_traj, curve_state.x1, E1_LIMIT);
 
     const bool auto_curve_retrack_en = fn_switches.auto_curve_retrack_en;
@@ -231,12 +265,12 @@ static void process_traj_shape(
         }
     }
     
-    const iq20 e2 = math::clamp2(hp_traj_x2 - curve_state.x2, E2_LIMIT);
+    const iq20 e2 = math::clamp2(x2_traj - curve_state.x2, E2_LIMIT);
 
     const auto u = CURVE_NLTD_FHAN({iq16(e1), iq16(e2)});
 
     const auto next_x1 = curve_state.x1 + iiq32(extended_mul(curve_state.x2, TSAMPLE));
-    const auto next_x2 = math::clamp2(curve_state.x2 + iq20(u) * TSAMPLE, CONF_CURVE_X2_LIMIT);
+    const auto next_x2 = math::clamp2(curve_state.x2 + iq20(u) * TSAMPLE, CURVE_X2_LIMIT);
 
     const auto delta_x2 = next_x2 - curve_state.x2;
 
@@ -445,40 +479,13 @@ void process_deadcomp_generate(
 }
 
 
-
-__no_inline static 
-void process_current_loop(
+static DqCoord<iq20> torque_curr_to_dq_curr(
     AllState & state, 
     const FnSwitches fn_switches, 
-    Angular<uq32> elec_angle,
-    iq16 elec_speed,
     iq20 tc_ref
 ){
-    const auto elec_omega_rads = elec_speed * iq16(TAU);
-
-    const auto elec_sincos = math::Rotation2<iq31>::from_angle(elec_angle);
-
-    //#endregion
-
 
     {
-        const auto dq_curr_raw = state.alphabeta_curr_raw.inv_rotate(elec_sincos);
-        state.dq_curr_fastlp[0] = lpf_2000hz(state.dq_curr_fastlp[0], dq_curr_raw[0]);
-        state.dq_curr_fastlp[1] = lpf_2000hz(state.dq_curr_fastlp[1], dq_curr_raw[1]);
-        state.dq_curr_raw = dq_curr_raw;
-    }
-
-    {
-
-        // enum class [[nodiscard]] DqCurrentSource:uint8_t{
-        //     IdAlwaysZero,
-        //     IdAlwaysZeroRamped,
-        //     Independent,
-        //     IndependentRamped,
-        //     Torque,
-        // };
-
-
 
         iq20 d_curr_ref = 0;
         iq20 q_curr_ref = tc_ref;
@@ -492,7 +499,7 @@ void process_current_loop(
         constexpr auto ld_lq_diff = Q_AXIS_INDUCTANCE_MH - D_AXIS_INDUCTANCE_MH;
 
         constexpr auto lambda = 1000 * FLUX_LINKAGE;
-        constexpr auto ld_lq_diff_by_lambda = ld_lq_diff / lambda;
+        // constexpr auto ld_lq_diff_by_lambda = ld_lq_diff / lambda;
 
         if(do_mtpa){
             #if 0
@@ -532,15 +539,40 @@ void process_current_loop(
         if(do_fw){
         }
 
-        state.dq_curr_ref.d = d_curr_ref;
-        state.dq_curr_ref.q = q_curr_ref;
-
-        state.alphabeta_curr_ref = state.dq_curr_ref.rotate(elec_sincos);
-        state.uvw_curr_ref = state.alphabeta_curr_ref.to_uvw();
-
-        state.backcalc_torque_curr = q_curr_ref * (1 + ld_lq_diff_by_lambda * d_curr_ref);
-
+        return {d_curr_ref, q_curr_ref};
     }
+}
+
+
+
+__no_inline static 
+void process_current_loop(
+    AllState & state, 
+    const FnSwitches fn_switches, 
+    Angular<uq32> elec_angle,
+    iq16 elec_speed,
+    DqCoord<iq20> dq_curr_ref
+){
+
+    const auto elec_omega_rads = elec_speed * iq16(TAU);
+
+    const auto elec_sincos = math::Rotation2<iq31>::from_angle(elec_angle);
+
+    //#endregion
+
+    {
+        const auto dq_curr_raw = state.alphabeta_curr_raw.inv_rotate(elec_sincos);
+        state.dq_curr_fastlp[0] = lpf_2000hz(state.dq_curr_fastlp[0], dq_curr_raw[0]);
+        state.dq_curr_fastlp[1] = lpf_2000hz(state.dq_curr_fastlp[1], dq_curr_raw[1]);
+        state.dq_curr_raw = dq_curr_raw;
+    }
+
+    state.dq_curr_ref = dq_curr_ref;
+
+    state.alphabeta_curr_ref = state.dq_curr_ref.rotate(elec_sincos);
+    state.uvw_curr_ref = state.alphabeta_curr_ref.to_uvw();
+
+    // state.backcalc_torque_curr = q_curr_ref * (1 + ld_lq_diff_by_lambda * d_curr_ref);
 
     {
         iq20 d_volt_decouple = 0;
@@ -1208,24 +1240,24 @@ void remnfoc_main(){
 
             #endif
             
+            state.constrain_min_relinit = CONF_CONSTRAIN_MIN_RELHOME_POSITION + state.home_relinit_position64;
+            state.constrain_max_relinit = CONF_CONSTRAIN_MAX_RELHOME_POSITION + state.home_relinit_position64;
+
             {
                 const auto traj_x1_relhome = traj_state.x1;
                 const auto traj_x1_relinit = traj_x1_relhome + state.home_relinit_position64;
 
-                const auto constrain_min_relinit = CONF_CONSTRAIN_MIN_RELHOME_POSITION + state.home_relinit_position64;
-                const auto constrain_max_relinit = CONF_CONSTRAIN_MAX_RELHOME_POSITION + state.home_relinit_position64;
 
                 auto traj_x1_relinit_constrained = traj_x1_relinit;
                 auto traj_x2_constrained = traj_state.x2;
                 auto traj_x3_constrained = traj_state.x3;
 
-                //TODO 预判轨迹将要超限，避免超限后硬钳位让后级规划路线必然超调
-                if(traj_x1_relinit < constrain_min_relinit){
-                    traj_x1_relinit_constrained = constrain_min_relinit;
+                if(traj_x1_relinit < state.constrain_min_relinit){
+                    traj_x1_relinit_constrained = state.constrain_min_relinit;
                     traj_x2_constrained = 0;
                     traj_x3_constrained = 0;
-                }else if(traj_x1_relinit > constrain_max_relinit){
-                    traj_x1_relinit_constrained = constrain_max_relinit;
+                }else if(traj_x1_relinit > state.constrain_max_relinit){
+                    traj_x1_relinit_constrained = state.constrain_max_relinit;
                     traj_x2_constrained = 0;
                     traj_x3_constrained = 0;
                 }
@@ -1363,12 +1395,13 @@ void remnfoc_main(){
         // process_encoder_pll(state, fn_switches, state.encoder_abs_position64);
         #endif
 
-        const auto elec_align_offset = 0.55_uq32;
+        const auto elec_align_offset = 0.8_uq32;
 
         const bool invert_phase_en = bool(fn_switches.invert_phase);
         const bool reverse_encoder_en = bool(fn_switches.reverse_encoder);
         const auto sensed_elec_angle = Angular<uq32>::from_turns(
             conditional_neg_uq32(encoder_abs_position32 * POLE_PAIRS, reverse_encoder_en ^ invert_phase_en) 
+            //如果交换相线 则需要把电角度移动180度以反相
             + conditional_addhalf_uq32(elec_align_offset, invert_phase_en)
         );
 
@@ -1479,9 +1512,6 @@ void remnfoc_main(){
                 ec_state.counter = counter.bits;
             });
 
-
-
-
             switch(now_stage){
                 case Stage::Start:{
                     next_stage = Stage::Ramp;
@@ -1567,9 +1597,13 @@ void remnfoc_main(){
                     break;
                 }
             }
+            
+            const auto dq_curr_ref = DqCoord<iq20>{ec_state.torque_curr, 0};
             process_current_loop(state, override_fn_switches, 
-                // Angular<uq32>::from_turns(cmd_mech_turns * POLE_PAIRS + 0.25_uq32), ELEC_X2, 1.0_iq20);
-                Angular<uq32>::from_turns(ec_state.cmd_mech_turns * POLE_PAIRS - 0.5_uq32), ELEC_X2, ec_state.torque_curr);
+                Angular<uq32>::from_turns(ec_state.cmd_mech_turns * POLE_PAIRS - 0.5_uq32), 
+                ELEC_X2, 
+                dq_curr_ref
+            );
 
             goto ctrlloop_end;
         }
@@ -1580,8 +1614,14 @@ void remnfoc_main(){
             const auto curve_x2 = state.curve_state.x2;
             const auto curve_x3 = state.curve_state.x3;
             process_mechanical_loop(state, fn_switches, curve_x1_relinit, curve_x2, curve_x3);
+
+            auto dq_curr_ref = torque_curr_to_dq_curr(
+                state, fn_switches,
+                state.torque_curr_cmd
+            );
+
             process_current_loop(state, fn_switches, 
-                state.elec_angle, state.elec_speed, state.torque_curr_cmd);
+                state.elec_angle, state.elec_speed, dq_curr_ref);
         }
 
     ctrlloop_end:
@@ -1744,10 +1784,9 @@ void remnfoc_main(){
             math::fixed_downcast<16>(state.presmooth_traj_state.x1),
             math::fixed_downcast<16>(state.curve_state.x1),
             math::fixed_downcast<16>(state.relinit_ltd_state.x1),
-            // state.uvw_adc_bvalue[1],
-            // 100 * ,
-            // 100 * ),
-            // ,
+            // state.constrain_max_relinit,
+            // state.curve_state.u,
+            // traj_x1 + lookahead_x1_delta,
             // state.relinit_ltd_state.x2,
             // 100 * state.encoder_pll_state.x1),/
             // 100 * state.encoder_relinit_position64  , 
@@ -1769,9 +1808,6 @@ void remnfoc_main(){
             // state.sensed_elec_speed,
             // state.torque_curr_cmd,
             // math::fixed_downcast<16>(),
-            // math::fixed_downcast<16>(calc_home_abs_position64(HomeMethod::Ceil)),
-            // math::fixed_downcast<16>(calc_home_abs_position64(HomeMethod::Floor)),
-            // state.peac_state.hat_b1,
             // state.peac_state.hat_b2,
             // state.peac_state.debug.e,
             // state.peac_state.harm * 100,

@@ -68,9 +68,9 @@ static constexpr auto CONF_CURVE_X3_LIMIT = 14.5_iq16;
 #endif
 
 #if 1
-static constexpr int32_t CONF_CURVE_X2_LIMIT = 8;
+static constexpr double CONF_CURVE_X2_LIMIT_F = 8;
 // static constexpr auto CONF_CURVE_X3_LIMIT = 24.5_iq16;
-static constexpr auto CONF_CURVE_X3_LIMIT = 94.5_iq16;
+static constexpr double CONF_CURVE_X3_LIMIT_F = 94.5;
 #endif
 
 // 原点对应的编码器单圈绝对计数值(如果使用编码器查找原点)
@@ -81,6 +81,11 @@ static constexpr auto CONF_CONSTRAIN_MIN_RELHOME_POSITION = iiq32(-0.1);
 
 // 相对原点的最大位置限位
 static constexpr auto CONF_CONSTRAIN_MAX_RELHOME_POSITION = iiq32(0.1);
+
+
+static constexpr auto CURVE_X2_LIMIT = iq20(CONF_CURVE_X2_LIMIT_F);
+// static constexpr auto CONF_CURVE_X3_LIMIT = 24.5_iq16;
+static constexpr auto CURVE_X3_LIMIT = iq16(CONF_CURVE_X3_LIMIT_F);
 
 //should below 1/sqrt(3):
 // 1/sqrt(3) * 1.5 = 2 / sqrt(3)
@@ -219,7 +224,7 @@ static constexpr size_t HIGHCUTOFF_ENCODER_LTD2O_R = 900;
 
 
 [[maybe_unused]] static constexpr auto CURVE_NLTD_FHAN = dsp::adrc::FhanPrecomputed<iq16>::from({
-    .r = CONF_CURVE_X3_LIMIT,
+    .r = CURVE_X3_LIMIT,
     .h = 0.003_iq16,
 });
 

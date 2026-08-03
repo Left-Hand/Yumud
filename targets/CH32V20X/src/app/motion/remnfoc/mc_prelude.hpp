@@ -467,7 +467,9 @@ struct alignas(4) [[nodiscard]] AllState{
     uq32 encoder_abs_position32;
     iiq32 encoder_relinit_position64;
     iiq32 home_relinit_position64;
-
+    iiq32 constrain_min_relinit;
+    iiq32 constrain_max_relinit;
+    // iiq32 x1_brake_max;
 
 
     uq32 encoder_initial_abs_position32_raw;
