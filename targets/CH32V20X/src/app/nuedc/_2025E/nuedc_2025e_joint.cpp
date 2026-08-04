@@ -357,7 +357,7 @@ void nuedc_2025e_joint_main(){
         }
 
         const auto meas_lap_angle = ma730_.get_angle().examine(); 
-        rotor_ltd.iterate(meas_rotor_state_var, {iq16(meas_lap_angle.to_turns()), 0});
+        // rotor_ltd.iterate(meas_rotor_state_var, {iq16(meas_lap_angle.to_turns()), 0});
     };
 
 

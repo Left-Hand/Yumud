@@ -5,7 +5,6 @@
 #include "core/system.hpp"
 #include "core/utils/default.hpp"
 
-#include "core/math/clamp.hpp"
 #include "core/sdk.hpp"
 
 #include "core/string/owned/thrifty_string.hpp"
@@ -113,11 +112,11 @@ static void process_encoder_pll(
 
         auto & pll_state = state.encoder_pll_state;
 
-        const iq20 e1 = sub_clamp2_downcast_iq20_roundlsb(x1, pll_state.x1, E1_LIMIT);
-        pll_state.x2_integral = math::clamp2(pll_state.x2_integral + e1 * kidt, E2_LIMIT);
+        const iq20 e1 = mc_math::sub_clamp2_downcast_iq20_roundlsb(x1, pll_state.x1, E1_LIMIT);
+        pll_state.x2_integral = mc_math::clamp2(pll_state.x2_integral + e1 * kidt, E2_LIMIT);
 
         pll_state.x2 = pll_state.x2_integral + e1 * kpdt;
-        const auto delta_x1 = make_iiq32(pll_state.x2_integral * TSAMPLE) + make_iiq32(e1) * kpdt;
+        const auto delta_x1 = mc_math::make_iiq32(pll_state.x2_integral * TSAMPLE) + mc_math::make_iiq32(e1) * kpdt;
         pll_state.x1 = pll_state.x1 + delta_x1; 
     }
     #endif
@@ -139,13 +138,13 @@ static void process_feedback_position_ltd(
         auto & x2_now = state_2o.x2;
         
 
-        const iq20 e1 = sub_clamp2_downcast_iq20_roundlsb(x1, x1_now, E1_LIMIT);
+        const iq20 e1 = mc_math::sub_clamp2_downcast_iq20_roundlsb(x1, x1_now, E1_LIMIT);
 
         const iq20 e2 = - x2_now;
 
 
         x1_now = x1_now + static_cast<iiq32>(extended_mul(x2_now, TSAMPLE));
-        x2_now = x2_now + math::roundlsb_downcast<20>(
+        x2_now = x2_now + mc_math::roundlsb_downcast<20>(
             extended_mul(iq20(2 * e2), HIGHCUTOFF_ENCODER_LTD2O.r_dt) 
             + extended_mul(iq20(e1), HIGHCUTOFF_ENCODER_LTD2O.r2_dt));
     }
@@ -179,15 +178,15 @@ static void process_traj_presmooth(
         auto ref_x1 = traj_rel_x1;
         auto ref_x2 = (use_traj_x2 ? traj_x2 : iq20(0));
 
-        const iq20 e1 = sub_clamp2_downcast_iq20_roundlsb(ref_x1, x1_now, E1_LIMIT);
-        const iq20 e2 = math::clamp2(ref_x2 - x2_now, E2_LIMIT);
+        const iq20 e1 = mc_math::sub_clamp2_downcast_iq20_roundlsb(ref_x1, x1_now, E1_LIMIT);
+        const iq20 e2 = mc_math::clamp2(ref_x2 - x2_now, E2_LIMIT);
 
         x1_now = x1_now + static_cast<iiq32>(extended_mul(x2_now, TSAMPLE));
-        auto x2_next = x2_now + math::roundlsb_downcast<20>(
+        auto x2_next = x2_now + mc_math::roundlsb_downcast<20>(
             extended_mul(iq20(2 * e2), HIGHCUTOFF_ENCODER_LTD2O.r_dt) 
             + extended_mul(iq20(e1), HIGHCUTOFF_ENCODER_LTD2O.r2_dt));
 
-        x2_now = math::clamp2(x2_next, CURVE_X2_LIMIT * 3);
+        x2_now = mc_math::clamp2(x2_next, CURVE_X2_LIMIT * 3);
     }else{
         state.presmooth_traj_state.x1 = traj_rel_x1;
         //无前馈速度
@@ -213,7 +212,7 @@ static void process_traj_shape(
     //使用终值定理得到无静差时补偿量为x2 * 2/r
     const auto x1_traj_comp = do_comp_traj_x1 ? iq20(hp_traj_x2 * HIGHCUTOFF_ENCODER_LTD2O.two_inv_r) : iq20(0);
 
-    iiq32 x1_traj = hp_traj_x1 + make_iiq32(x1_traj_comp);
+    iiq32 x1_traj = hp_traj_x1 + mc_math::make_iiq32(x1_traj_comp);
     auto x2_traj = hp_traj_x2;
 
     //考虑到限位区进行目标调整 如果误差距离小于制动距离则接管替换目标为前瞻刹停位
@@ -229,7 +228,7 @@ static void process_traj_shape(
         //多缓冲点 避免快接近的时候又继续加速造成的速度波动和微弱过冲
         static constexpr iiq32 ADDITIONAL_BUFFERING = iiq32(0.01f);
 
-        const auto lookahead_x1_delta = square_to_iiq32_lossy(x2_traj) * 
+        const auto lookahead_x1_delta = mc_math::square_to_iiq32_lossy(x2_traj) * 
             uuq32::from_bits(FACTOR.to_bits());
 
         if(x2_traj > 0){
@@ -249,7 +248,7 @@ static void process_traj_shape(
     }
 
 
-    auto e1 = sub_clamp2_downcast_iq20_roundlsb(x1_traj, curve_state.x1, E1_LIMIT);
+    auto e1 = mc_math::sub_clamp2_downcast_iq20_roundlsb(x1_traj, curve_state.x1, E1_LIMIT);
 
     const bool auto_curve_retrack_en = fn_switches.auto_curve_retrack_en;
     const bool do_curve_retrack_when_needed = auto_curve_retrack_en;
@@ -259,22 +258,22 @@ static void process_traj_shape(
     if(do_curve_retrack_when_needed){
         const auto x1_encoder = state.relinit_ltd_state.x1;
         if(math::abs(curve_state.x1 - x1_encoder) > RETRACK_E1_THRESHOLD){
-            const iiq32 x1_curve_retrack = math::step_to(x1_encoder, x1_traj, RETRACK_LEAD_X1);
+            const iiq32 x1_curve_retrack = mc_math::step_to(x1_encoder, x1_traj, RETRACK_LEAD_X1);
             const auto x2_curve_retrack = state.relinit_ltd_state.x2;
 
             curve_state.x1 = x1_curve_retrack;
             curve_state.x2 = x2_curve_retrack;
             state.retrack_count++;
-            e1 = sub_clamp2_downcast_iq20_roundlsb(x1_traj, x1_curve_retrack, 100);
+            e1 = mc_math::sub_clamp2_downcast_iq20_roundlsb(x1_traj, x1_curve_retrack, 100);
         }
     }
     
-    const iq20 e2 = math::clamp2(x2_traj - curve_state.x2, E2_LIMIT);
+    const iq20 e2 = mc_math::clamp2(x2_traj - curve_state.x2, E2_LIMIT);
 
     const auto u = CURVE_NLTD_FHAN({iq16(e1), iq16(e2)});
 
     const auto next_x1 = curve_state.x1 + iiq32(extended_mul(curve_state.x2, TSAMPLE));
-    const auto next_x2 = math::clamp2(curve_state.x2 + iq20(u) * TSAMPLE, CURVE_X2_LIMIT);
+    const auto next_x2 = mc_math::clamp2(curve_state.x2 + iq20(u) * TSAMPLE, CURVE_X2_LIMIT);
 
     const auto delta_x2 = next_x2 - curve_state.x2;
 
@@ -330,39 +329,39 @@ static void process_mechanical_loop(
             const iq20 kpp_big = 30;
             const iq20 kpp = fn_switches.override_big_position_kp ? kpp_big : kpp_normal;
             // const iq20 kp = 1.2_iq20;
-            constexpr iq20 kp = 0.43_iq20;
-            constexpr iq20 ki = 18.66_iq20;
+            constexpr iq20 kp = 0.57_iq20;
+            constexpr iq20 ki = 14.66_iq20;
             #endif
             constexpr auto ki_discrete = ki / CONF_FOC_FREQ;
 
-            const iq20 ref_x2 = iq20(math::mul_roundlsb_clamp2(fixed_downcast<20>(curve_x1_relinit - now_x1), kpp, E2_LIMIT));
+            const iq20 ref_x2 = iq20(mc_math::mul_roundlsb_clamp2(fixed_downcast<20>(curve_x1_relinit - now_x1), kpp, E2_LIMIT));
             // const auto hp_ref_x2 = iiq52::from_bits((curve_x1_relinit - now_x1).to_bits() * kpp.to_bits());
 
             // state.hp_pi_ref_x2 = hp_ref_x2;
             state.pi_ref_x2 = ref_x2;
-            const iq20 e2 = math::clamp2((ref_x2 + curve_x2) - now_x2, E2_LIMIT);
+            const iq20 e2 = mc_math::clamp2((ref_x2 + curve_x2) - now_x2, E2_LIMIT);
             state.pi_e2 = e2;
 
             auto desired_torque_curr_cmd = state.torque_curr_integral 
-                + math::mul_roundlsb(kp, e2)
+                + mc_math::mul_roundlsb(kp, e2)
                 + x2comp_torque_curr
                 + x3comp_torque_curr
             ;
 
-            desired_torque_curr_cmd = math::clamp2(desired_torque_curr_cmd, torque_curr_limit);
+            desired_torque_curr_cmd = mc_math::clamp2(desired_torque_curr_cmd, torque_curr_limit);
             desired_torque_curr_cmd = (3 * state.torque_curr_cmd + desired_torque_curr_cmd) >> 2;
-            state.torque_curr_cmd = math::step_to(state.torque_curr_cmd, desired_torque_curr_cmd, torque_curr_step_limit);
+            state.torque_curr_cmd = mc_math::step_to(state.torque_curr_cmd, desired_torque_curr_cmd, torque_curr_step_limit);
 
             auto torque_curr_integral_delta = 
                 e2 * ki_discrete
                 + (state.torque_curr_cmd - desired_torque_curr_cmd)
             ;
-            auto torque_curr_integral = state.torque_curr_integral + math::clamp2(
+            auto torque_curr_integral = state.torque_curr_integral + mc_math::clamp2(
                 torque_curr_integral_delta,
                 torque_curr_step_limit
             );
 
-            state.torque_curr_integral = math::clamp2(torque_curr_integral, torque_curr_limit);
+            state.torque_curr_integral = mc_math::clamp2(torque_curr_integral, torque_curr_limit);
             break;
         }
 
@@ -370,17 +369,17 @@ static void process_mechanical_loop(
             const iq20 kp = 12.7_iq16;
             const iq20 kd = 0.26_iq16;
 
-            const iq20 e1 = sub_clamp2_downcast_iq20_roundlsb(curve_x1_relinit, now_x1, E1_LIMIT);
-            const iq20 e2 = iq20(math::clamp2(curve_x2 - now_x2, E2_LIMIT));
+            const iq20 e1 = mc_math::sub_clamp2_downcast_iq20_roundlsb(curve_x1_relinit, now_x1, E1_LIMIT);
+            const iq20 e2 = iq20(mc_math::clamp2(curve_x2 - now_x2, E2_LIMIT));
             
             iq20 torque_curr_cmd = (kp * e1) + (kd * e2)
                 + x2comp_torque_curr
                 + x3comp_torque_curr
             ;
-            torque_curr_cmd = math::clamp2(torque_curr_cmd, torque_curr_limit);
+            torque_curr_cmd = mc_math::clamp2(torque_curr_cmd, torque_curr_limit);
 
             state.torque_curr_integral = 0;
-            state.torque_curr_cmd = math::step_to(state.torque_curr_cmd, torque_curr_cmd, torque_curr_step_limit);
+            state.torque_curr_cmd = mc_math::step_to(state.torque_curr_cmd, torque_curr_cmd, torque_curr_step_limit);
             break;
         }
     }
@@ -560,7 +559,7 @@ void process_current_loop(
 
     const auto elec_omega_rads = elec_speed * iq16(TAU);
 
-    const auto elec_sincos = math::Rotation2<iq31>::from_angle(elec_angle);
+    const auto elec_sincos = SinCosIq31::from_angle(elec_angle);
 
     //#endregion
 
@@ -646,18 +645,18 @@ void process_current_loop(
                 + d_curr_err * kp + 
                 state.dq_volt_integral.d
             ;
-            dq_volt_ctrl.d = math::clamp2(d_volt_desired, d_volt_limit);
+            dq_volt_ctrl.d = mc_math::clamp2(d_volt_desired, d_volt_limit);
             state.dq_volt_integral.d += (dq_volt_ctrl.d - d_volt_desired);
         }
         
         {
-            const iq20 q_volt_limit = CTRL_VOLT_LIMIT * math::sat_ucircle(uq32(math::abs(dq_volt_ctrl.d) * INV_CTRL_VOLT_LIMIT));
+            const iq20 q_volt_limit = CTRL_VOLT_LIMIT * mc_math::sat_ucircle(uq32(math::abs(dq_volt_ctrl.d) * INV_CTRL_VOLT_LIMIT));
             const iq20 q_volt_desired = 
                 dq_volt_ff.q 
                 + q_curr_err * kp 
                 + state.dq_volt_integral.q
             ;
-            dq_volt_ctrl.q = math::clamp2(q_volt_desired, q_volt_limit);
+            dq_volt_ctrl.q = mc_math::clamp2(q_volt_desired, q_volt_limit);
             state.dq_volt_integral.q += (dq_volt_ctrl.q - q_volt_desired);
         }
 
@@ -1089,6 +1088,7 @@ void remnfoc_main(){
     mag_encoder_.init(Default).examine();
     mag_encoder_.set_direction(CW).examine();
     mag_encoder_.set_filter_bandwidth(MagEncoder::FilterBandwidth::_8BW0).examine();
+    // mag_encoder_.set_filter_bandwidth(MagEncoder::FilterBandwidth::_BW0).examine();
 
 
     auto mag_encoder_launch_conversion = [&] -> void{
@@ -1133,8 +1133,8 @@ void remnfoc_main(){
     auto op_flags_ = OpFlags::from_default();
     op_flags_.dc_calibrate_unready = true;
 
-    op_flags_.sideshaft_calibrate_unready = false;
-    // op_flags_.sideshaft_calibrate_unready = true;
+    // op_flags_.sideshaft_calibrate_unready = false;
+    op_flags_.sideshaft_calibrate_unready = true;
 
     auto fn_switches_ = FnSwitches::from_default();
     fn_switches_.current_harmonic_suppression_en = 0;
@@ -1143,6 +1143,8 @@ void remnfoc_main(){
     fn_switches_.override_big_position_kp = false;
 
     fn_switches_.reverse_encoder = false;
+    // fn_switches_.reverse_encoder = true;
+
     // fn_switches_.invert_phase = true;
     fn_switches_.invert_phase = false;
     
@@ -1153,10 +1155,11 @@ void remnfoc_main(){
     fn_switches_.auto_curve_retrack_en = true;
     fn_switches_.damping_forwardfeedback_en = false;
 
-    // fn_switches_.interia_forwardfeedback_en = false;
-    fn_switches_.interia_forwardfeedback_en = true;
+    fn_switches_.interia_forwardfeedback_en = false;
+    // fn_switches_.interia_forwardfeedback_en = true;
 
-    fn_switches_.sideshaft_compensate_en = true;
+    // fn_switches_.sideshaft_compensate_en = true;
+    fn_switches_.sideshaft_compensate_en = false;
 
     static constexpr size_t HEAP_ARENA_SIZE = 4096;
     auto p_arena_resource = std::make_unique<uint8_t[]>(HEAP_ARENA_SIZE);
@@ -1216,9 +1219,9 @@ void remnfoc_main(){
                 // DemoTrajPattern::Sine
                 // DemoTrajPattern::LargeSine
                 // DemoTrajPattern::Stop
-                DemoTrajPattern::Stairs
+                // DemoTrajPattern::Stairs
                 // DemoTrajPattern::Miniwave
-                // DemoTrajPattern::ScanSquare
+                DemoTrajPattern::ScanSquare
                 // DemoTrajPattern::Saw
                 // DemoTrajPattern::Triangle
             ;
@@ -1256,7 +1259,7 @@ void remnfoc_main(){
 
                 //稍微前瞻一段距离 避免硬钳位的亡羊补牢式过冲
                 const auto traj_x1_relinit_lookahead = traj_x1_relinit +
-                    make_iiq32(state.presmooth_traj_state.x2 * uq32(HIGHCUTOFF_ENCODER_LTD2O.two_inv_r));
+                    mc_math::make_iiq32(state.presmooth_traj_state.x2 * uq32(HIGHCUTOFF_ENCODER_LTD2O.two_inv_r));
 
 
                 auto traj_x1_relinit_constrained = traj_x1_relinit;
@@ -1310,9 +1313,9 @@ void remnfoc_main(){
             auto index = intrinsics::mul32hu(SIDESHAFT_EPS_TABLE_LENGTH, raw_turns.to_bits());
             const auto frac = (raw_turns * SIDESHAFT_EPS_TABLE_LENGTH);
 
-            auto next_index = warp_index(index + 1, SIDESHAFT_EPS_TABLE_LENGTH);
+            auto next_index = mc_math::warp_index(index + 1, SIDESHAFT_EPS_TABLE_LENGTH);
 
-            static constexpr size_t RIGHT_SHIFTS = pow2(SIDESHAFT_CALIBRATE_OVERSAMPLES * CALIBRATE_REVS_PER_DIRECTION);
+            static constexpr size_t RIGHT_SHIFTS = mc_math::pow2(SIDESHAFT_CALIBRATE_OVERSAMPLES * CALIBRATE_REVS_PER_DIRECTION);
             const auto & now_element = table_data[index];
             const auto & next_element = table_data[next_index];
             
@@ -1350,9 +1353,9 @@ void remnfoc_main(){
         }else{
 
             const auto encoder_delta_position64 = 
-                uq32_wrapped_diff(state.encoder_abs_position32, encoder_abs_position32);
+                mc_math::uq32_wrapped_diff(state.encoder_abs_position32, encoder_abs_position32);
 
-            state.encoder_relinit_position64 += conditional_neg_iiq32(
+            state.encoder_relinit_position64 += mc_math::conditional_neg_iiq32(
                 encoder_delta_position64, fn_switches.reverse_encoder);
         }
 
@@ -1411,9 +1414,9 @@ void remnfoc_main(){
         const bool invert_phase_en = bool(fn_switches.invert_phase);
         const bool reverse_encoder_en = bool(fn_switches.reverse_encoder);
         const auto sensed_elec_angle = Angular<uq32>::from_turns(
-            conditional_neg_uq32(encoder_abs_position32 * POLE_PAIRS, reverse_encoder_en ^ invert_phase_en) 
+            mc_math::conditional_neg_uq32(encoder_abs_position32 * POLE_PAIRS, reverse_encoder_en ^ invert_phase_en) 
             //如果交换相线 则需要把电角度移动180度以反相
-            + conditional_addhalf_uq32(elec_align_offset, invert_phase_en)
+            + mc_math::conditional_addhalf_uq32(elec_align_offset, invert_phase_en)
         );
 
         const auto mech_speed = state.relinit_ltd_state.x2;
@@ -1564,7 +1567,7 @@ void remnfoc_main(){
                     const auto frac = (encoder_position_raw * SIDESHAFT_EPS_TABLE_LENGTH);
                     const auto index = intrinsics::mul32hu(SIDESHAFT_EPS_TABLE_LENGTH, encoder_position_raw.to_bits());
 
-                    const auto table_index = warp_index(index + (frac >= 0.5_uq32), SIDESHAFT_EPS_TABLE_LENGTH);
+                    const auto table_index = mc_math::warp_index(index + (frac >= 0.5_uq32), SIDESHAFT_EPS_TABLE_LENGTH);
 
                     if(now_count_value % (SIDESHAFT_CALIBRATE_STEPS_PER_SAMPLE) == 0){
                         ec_state.eps_table[table_index] += mech_eps;
@@ -1710,7 +1713,7 @@ void remnfoc_main(){
             }),
 
             script::make_function(StringView("tj1"), [&](const iq16 x){
-                all_state_.traj_state.x1 = make_iiq32(x);
+                all_state_.traj_state.x1 = mc_math::make_iiq32(x);
             }),
             
             script::make_function(StringView("sce"), [&](const bool en){
@@ -1797,11 +1800,12 @@ void remnfoc_main(){
             math::fixed_downcast<16>(state.relinit_ltd_state.x1),
             state.constrain_min_relinit,
             // state.constrain_max_relinit,
-            // state.curve_state.u,
+            state.curve_state.x2,
+            state.curve_state.x3,
             // traj_x1 + lookahead_x1_delta,
             // state.relinit_ltd_state.x2,
             // 100 * state.encoder_pll_state.x1),/
-            // 100 * state.encoder_relinit_position64  , 
+            (state.encoder_relinit_position64 - state.curve_state.x1) * int(3000 * TAU),
             // state.encoder_relinit_position64.to_bits() >> (32 - 18),
             // state.encoder_pll_state.x2,
 

@@ -1,5 +1,4 @@
 #include "soft_i2c.hpp"
-#include "core/clock/monotonic_clock.hpp"
 #include "core/debug/debug.hpp"
 #include "hal/gpio/gpio.hpp"
 

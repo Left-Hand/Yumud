@@ -335,15 +335,15 @@ void process_harmonic_suppression(
         const auto dq_curr_ref = state.dq_curr_ref;
 
 
-        const auto elec_sincos_5x = math::Rotation2<iq31>::from_angle(elec_angle * 5u);
+        const auto elec_sincos_5x = SinCosIq31::from_angle(elec_angle * 5u);
 
         #if 0
         const auto elec_sincos_6x = elec_sincos_5x.rotate(elec_sincos);
         const auto elec_sincos_7x = elec_sincos_6x.rotate(elec_sincos);
         #else
 
-        const auto elec_sincos_6x = math::Rotation2<iq31>::from_angle(elec_angle * 6u);
-        const auto elec_sincos_7x = math::Rotation2<iq31>::from_angle(elec_angle * 7u);
+        const auto elec_sincos_6x = SinCosIq31::from_angle(elec_angle * 6u);
+        const auto elec_sincos_7x = SinCosIq31::from_angle(elec_angle * 7u);
         #endif
 
         const auto alphabeta_curr_harmonic = (state.alphabeta_curr_raw - state.alphabeta_curr_ref);
@@ -613,10 +613,10 @@ void process_hfi_generate(
             // const Angular<uq32> est_angle = state.hfi_pll_state.angle;
             #if 0
             const Angular<uq32> est_angle = Zero;
-            const auto est_angle_sincos = math::Rotation2<iq31>::from_angle(est_angle);
+            const auto est_angle_sincos = SinCosIq31::from_angle(est_angle);
             #else
             const Angular<uq32> est_angle = state.hfi_pll_state.angle;
-            const auto est_angle_sincos = math::Rotation2<iq31>::from_angle(est_angle);
+            const auto est_angle_sincos = SinCosIq31::from_angle(est_angle);
 
             #endif
 

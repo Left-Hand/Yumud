@@ -479,7 +479,7 @@ void Uart::poll_tx_dma(){
             const size_t act_dequeue_quantity = tx_queue_.try_pop(
                 std::span(tx_dma_buf_.begin(), req_dequeue_quantity)
             );
-            tx_dma_.start_transfer_mem2pph<DmaWordSize::OneByte, DmaWordSize::OneByte>(
+            tx_dma_.launch_transfer_mem2pph<DmaWordSize::OneByte, DmaWordSize::OneByte>(
                 (&RAL_INST(self.p_inst_)->DATAR.DR), 
                 tx_dma_buf_.begin(), 
                 act_dequeue_quantity
@@ -687,7 +687,7 @@ void Uart::setup_rx_dma(const DmaPriority priority){
     rx_dma_.enable_interrupt<DmaIT::Done>(EN);
     rx_dma_.enable_interrupt<DmaIT::Half>(EN);
 
-    rx_dma_.start_transfer_pph2mem<
+    rx_dma_.launch_transfer_pph2mem<
         DmaWordSize::OneByte, 
         DmaWordSize::OneByte
     >(

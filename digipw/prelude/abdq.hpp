@@ -105,8 +105,9 @@ struct [[nodiscard]] alignas(sizeof(T)) AlphaBetaCoord final{
     }
 
 
-    [[nodiscard]] constexpr DqCoord<T> inv_rotate(const math::Rotation2<iq31> rot) const noexcept {
-        const auto inv_rotated = math::inv_rotate_iq31sincos(alpha, beta, rot.sine(), rot.cosine());
+    template<typename U>
+    [[nodiscard]] constexpr DqCoord<T> inv_rotate(const U rot) const noexcept {
+        const auto inv_rotated = math::inv_rotate_sincos_iq31(alpha, beta, rot.sine(), rot.cosine());
         return DqCoord<T>{inv_rotated[0], inv_rotated[1]};
     }
 
@@ -285,7 +286,7 @@ struct [[nodiscard]] alignas(sizeof(T)) DqCoord final{
 
     template<typename U>
     [[nodiscard]] constexpr AlphaBetaCoord<T> rotate(const U rot) const noexcept {
-        const auto rotated = math::rotate_iq31sincos(d, q, rot.sine(), rot.cosine());
+        const auto rotated = math::rotate_sincos_iq31(d, q, rot.sine(), rot.cosine());
         return AlphaBetaCoord<T>{rotated[0], rotated[1]};
     }
 

@@ -2,7 +2,8 @@
 
 #include "dma_lld.hpp"
 #include "ral/ch32/ch32_common_dma_def.hpp"
-#include "core/intrinsics/volatile.hpp"
+
+#include <functional>
 
 namespace ymd::hal{
 
@@ -45,42 +46,42 @@ public:
 
     void clear_pending_flag_and_restart();
 
-    template <DmaWordSize DST_WS, DmaWordSize SRC_WS>
-    void start_transfer_pph2mem(void * dst, const volatile void * src, size_t size){
+    template <DmaWordSize DST_WORDSIZE, DmaWordSize SRC_WORDSIZE>
+    void launch_transfer_pph2mem(void * dst, const volatile void * src, size_t size){
         set_src_and_dst_wordsize(
-            DST_WS,
-            SRC_WS
+            DST_WORDSIZE,
+            SRC_WORDSIZE
         );
 
-        start_transfer(
+        launch_transfer(
             reinterpret_cast<uintptr_t>(dst),
             reinterpret_cast<uintptr_t>(src),
             size
         );
     }
 
-    template <DmaWordSize DST_WS, DmaWordSize SRC_WS>
-    void start_transfer_mem2pph(volatile void * dst, const void * src, size_t size){
+    template <DmaWordSize DST_WORDSIZE, DmaWordSize SRC_WORDSIZE>
+    void launch_transfer_mem2pph(volatile void * dst, const void * src, size_t size){
         set_src_and_dst_wordsize(
-            DST_WS,
-            SRC_WS
+            DST_WORDSIZE,
+            SRC_WORDSIZE
         );
 
-        start_transfer(
+        launch_transfer(
             reinterpret_cast<uintptr_t>(dst),
             reinterpret_cast<uintptr_t>(src),
             size
         );
     }
 
-    template <DmaWordSize DST_WS, DmaWordSize SRC_WS>
-    void start_transfer_mem2mem(void * dst, const void * src, size_t size){
+    template <DmaWordSize DST_WORDSIZE, DmaWordSize SRC_WORDSIZE>
+    void launch_transfer_mem2mem(void * dst, const void * src, size_t size){
         set_src_and_dst_wordsize(
-            DST_WS,
-            SRC_WS
+            DST_WORDSIZE,
+            SRC_WORDSIZE
         );
 
-        start_transfer(
+        launch_transfer(
             reinterpret_cast<uintptr_t>(dst),
             reinterpret_cast<uintptr_t>(src),
             size
@@ -112,8 +113,8 @@ public:
 public:
     void * p_inst_;
     
-    const Nth dma_nth_;
-    const Nth ch_sel_nth_;
+    alignas(4) const Nth dma_nth_;
+    alignas(4) const Nth chsel_nth_;
 
     volatile uint32_t & flag_clear_reg_;
     volatile uint32_t & flag_state_reg_;
@@ -131,36 +132,19 @@ public:
 
     void enable_rcc(const Enable en);
 
-    __fast_inline void set_src_and_dst_wordsize(
+    void set_src_and_dst_wordsize(
         const WordSize src_wordsize, 
         const WordSize dst_wordsize
-    ){ 
-        if(mode_.dst_is_periph()){
-            set_mem_and_periph_wordsize(src_wordsize, dst_wordsize);
-        }else{
-            set_mem_and_periph_wordsize(dst_wordsize, src_wordsize);
-        }
-    }
+    );
 
-    __fast_inline
-    void set_mem_and_periph_wordsize(
-        const WordSize mem_wordsize, 
-        const WordSize periph_wordsize
-    ){ 
-        auto * dma_ch = reinterpret_cast<ral::DMA_CH_Def *>(p_inst_);
-        intrinsics::modify_reg32(&dma_ch->CFGR, [&](auto reg){
-            reg.MSIZE = static_cast<uint8_t>(mem_wordsize);
-            reg.PSIZE = static_cast<uint8_t>(periph_wordsize);
-            return reg;
-        });
-    }
 
     __fast_inline void on_interrupt(DmaEvent event){
-        EXECUTE(isr_callback_, event);
+        if(isr_callback_ != nullptr)
+            isr_callback_(event);
     }
 
     
-    void start_transfer(const uintptr_t dst_addr, const uintptr_t src_addr, size_t size);
+    void launch_transfer(const uintptr_t dst_addr, const uintptr_t src_addr, size_t size);
 
     friend class DmaIrqHandler;
 };

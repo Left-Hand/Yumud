@@ -1,7 +1,7 @@
 #pragma once
 
 
-#include "motor_leso.hpp"
+// #include "motor_leso.hpp"
 #include "motor_dsp/dsp_pll.hpp"
 #include "core/utils/bits/bitfield_proxy.hpp"
 #include "digipw/prelude/abdq.hpp"
@@ -11,6 +11,24 @@ namespace ymd::remnfoc{
 using namespace ymd::digipw;
 
 using namespace ymd::dsp;
+
+
+
+struct [[nodiscard]] SinCosIq31{
+    using Self = SinCosIq31;
+    iq31 sine_;
+    iq31 cosine_;
+
+
+    constexpr iq31 sine() const {return sine_;}
+    constexpr iq31 cosine() const {return cosine_;}
+
+    static constexpr SinCosIq31 from_angle(const Angular<uq32> angle){
+        Self self;
+        std::tie(self.sine_, self.cosine_) = math::sincospu(angle.to_turns());
+        return self;
+    }
+};
 
 //磁结构
 //直观理解表贴于内置式的磁路

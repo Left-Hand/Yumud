@@ -15,6 +15,7 @@ namespace ymd::remnfoc{
 // static constexpr uint32_t CONF_FOC_FREQ = 40_KHz;
 static constexpr uint32_t CONF_FOC_FREQ = 25000;
 // static constexpr uint32_t CONF_FOC_FREQ = 12000;
+// static constexpr uint32_t CONF_FOC_FREQ = 5000;
 // static constexpr uint32_t CONF_FOC_FREQ = 10_KHz;
 
 //死区时间
@@ -70,7 +71,9 @@ static constexpr auto CONF_CURVE_X3_LIMIT = 14.5_iq16;
 #if 1
 static constexpr double CONF_CURVE_X2_LIMIT_F = 8;
 // static constexpr auto CONF_CURVE_X3_LIMIT = 24.5_iq16;
-static constexpr double CONF_CURVE_X3_LIMIT_F = 94.5;
+// static constexpr double CONF_CURVE_X3_LIMIT_F = 94.5;
+static constexpr double CONF_CURVE_X3_LIMIT_F = 134.5;
+// static constexpr double CONF_CURVE_X3_LIMIT_F = 294.5;
 #endif
 
 // 原点对应的编码器单圈绝对计数值(如果使用编码器查找原点)

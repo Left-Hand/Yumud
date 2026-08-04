@@ -32,7 +32,7 @@ static constexpr math::fixed<Q1, D1> cross2v2(
 }
 
 __attribute__((optimize("Ofast"), const, always_inline))
-static constexpr std::array<int32_t, 2> rotate_int_iq31sincos(
+static constexpr std::array<int32_t, 2> rotate_bits_sincos_iq31(
     int32_t x, int32_t y,
     math::fixed<31, int32_t> s, 
     math::fixed<31, int32_t> c
@@ -52,24 +52,24 @@ static constexpr std::array<int32_t, 2> rotate_int_iq31sincos(
 };
 
 __attribute__((optimize("Ofast"), const, always_inline))
-static constexpr std::array<int32_t, 2> inv_rotate_int_iq31sincos(
+static constexpr std::array<int32_t, 2> inv_rotate_bits_sincos_iq31(
     int32_t x, int32_t y,
     math::fixed<31, int32_t> s, 
     math::fixed<31, int32_t> c
 ){
-    return rotate_int_iq31sincos(x, y, -s, c);
+    return rotate_bits_sincos_iq31(x, y, -s, c);
 };
 
 
 template<size_t Q>
 __attribute__((optimize("Ofast"), const, always_inline))
-static constexpr std::array<math::fixed<Q, int32_t>, 2> rotate_iq31sincos(
+static constexpr std::array<math::fixed<Q, int32_t>, 2> rotate_sincos_iq31(
     math::fixed<Q, int32_t> x, 
     math::fixed<Q, int32_t> y, 
     math::fixed<31, int32_t> s, 
     math::fixed<31, int32_t> c
 ){
-    const auto i32x2 = rotate_int_iq31sincos(
+    const auto i32x2 = rotate_bits_sincos_iq31(
         x.to_bits(), y.to_bits(),
         s, c
     );
@@ -83,13 +83,13 @@ static constexpr std::array<math::fixed<Q, int32_t>, 2> rotate_iq31sincos(
 
 template<size_t Q>
 __attribute__((optimize("Ofast"), const, always_inline))
-static constexpr std::array<math::fixed<Q, int32_t>, 2> inv_rotate_iq31sincos(
+static constexpr std::array<math::fixed<Q, int32_t>, 2> inv_rotate_sincos_iq31(
     math::fixed<Q, int32_t> x, 
     math::fixed<Q, int32_t> y, 
     math::fixed<31, int32_t> s, 
     math::fixed<31, int32_t> c
 ){
-    return rotate_iq31sincos(x, y, -s, c);
+    return rotate_sincos_iq31(x, y, -s, c);
 }
 
 
