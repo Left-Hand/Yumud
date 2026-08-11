@@ -40,6 +40,7 @@ class MutStringView;
 class StringStream;
 class OutputStream;
 
+
 template<typename T>
 struct DeriveDebugDispatcher {};
 
@@ -349,25 +350,25 @@ public:
 
     //#region print integer
 private:
-    void print_integral32(const uint32_t int_val, const str::IntTypeErased type_tag);
-    void print_integral64(const uint64_t int_val, const str::IntTypeErased type_tag);
+    void print_integral32(const uint32_t int_val, const str::IntMetaInfo meta_info);
+    void print_integral64(const uint64_t int_val, const str::IntMetaInfo meta_info);
 
 
-    void print_fixedpoint32(const uint32_t bits, const str::FixedTypeTag type_tag);
-    void print_fixedpoint64(const uint64_t bits, const str::FixedTypeTag type_tag);
+    void print_fixedpoint32(const uint32_t bits, const str::FixedMetaInfo meta_info);
+    void print_fixedpoint64(const uint64_t bits, const str::FixedMetaInfo meta_info);
 public:
 
     template<size_t Q, typename D>
     OutputStream & operator<<(const math::fixed<Q, D> & q_val){
-        static constexpr auto type_tag = str::FixedTypeTag{
+        static constexpr auto meta_info = str::FixedMetaInfo{
             .q_num = Q,
             .is_signed = std::is_signed_v<D>
         };
 
         if constexpr(sizeof(D) <= 4){
-            print_fixedpoint32(uint32_t(q_val.to_bits()), type_tag);
+            print_fixedpoint32(uint32_t(q_val.to_bits()), meta_info);
         }else{
-            print_fixedpoint64(uint64_t(q_val.to_bits()), type_tag);
+            print_fixedpoint64(uint64_t(q_val.to_bits()), meta_info);
         }
         return *this;
     }
@@ -377,9 +378,9 @@ public:
     requires (std::is_integral_v<T> and (sizeof(T) <= 8))
     OutputStream & operator<<(const T int_val){
         if constexpr(sizeof(T) <= 4){
-            print_integral32(static_cast<uint32_t>(int_val), str::IntTypeErased::from<T>());
+            print_integral32(static_cast<uint32_t>(int_val), str::IntMetaInfo::from<T>());
         }else if constexpr(sizeof(T) <= 8){
-            print_integral64(static_cast<uint64_t>(int_val), str::IntTypeErased::from<T>());
+            print_integral64(static_cast<uint64_t>(int_val), str::IntMetaInfo::from<T>());
         }
         return *this;
     }

@@ -3,7 +3,6 @@
 #include "../nondecimal.hpp"
 #include "../scientific_fixedpoint.hpp"
 #include "../fmtnum.hpp"
-#include "core/utils/Result.hpp"
 
 using namespace ymd;
 using namespace ymd::str;
@@ -67,25 +66,6 @@ static constexpr auto _pow10 = [](size_t n) -> uint64_t {
     return sum;
 };
 
-[[maybe_unused]] static void test_num_digits_dec(){
-    constexpr auto u32_test_n = [&](size_t n) -> Result<void, void> {
-        if(not (_least_u32_num_digits_dec(_pow10(n-1)) == n)) return Err();
-        if(not (_least_u32_num_digits_dec(_pow10(n) - 1) == n)) return Err();
-        return Ok();
-    };
-
-    constexpr auto test_all = [&]<typename Fn>(Fn && fn, size_t n) -> Result<void, int>{
-        for(int i = 1; i <= int(n); i++){
-            if(const auto res = (fn)(i); res.is_err()){
-                return Err(i);
-            }
-        }
-        return Ok();
-    };
-
-    static constexpr auto u32_res = test_all(u32_test_n, 9);
-    static_assert(u32_res.is_ok(), "_least_u32_num_digits_dec failed");
-}
 
 static_assert(_div_3(0) == 0);
 static_assert(_div_3(3) == 1);

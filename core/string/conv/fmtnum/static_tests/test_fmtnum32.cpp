@@ -3,13 +3,36 @@
 #include "../nondecimal.hpp"
 #include "../scientific_fixedpoint.hpp"
 #include "../fmtnum.hpp"
-#include "core/utils/Result.hpp"
 
 using namespace ymd;
 using namespace ymd::str;
 
+struct [[nodiscard]] MutStrSpan final{
+    char * begin;
+    char * end;
+
+    [[nodiscard]] constexpr size_t length() const noexcept {
+        return static_cast<size_t>(end - begin);
+    }
+    __attribute__((optimize( "-Ofast" )))
+    constexpr void fill(const char chr){
+        // for(char * p_chr = begin; p_chr < end; p_chr++){
+        //     *p_chr = chr;
+        // }
+        for(size_t i = 0; i < length(); i++){
+            begin[i] = chr;
+        }
+    }
+};
+
 
 namespace {
+
+template<typename T>
+static constexpr T _abs(T x){
+    if(x < 0) return -x;
+    return x;
+}
 
 struct Diag{
     using Self = Diag;
@@ -48,7 +71,7 @@ struct Diag{
         constexpr auto diag = []{
             auto ret = Diag::from_zero();
             ret.length = 4;
-            _fmtnum_u32_dec_padded(ret.crop(), 11);
+            _fmtnum_u32_dec_padded(ret.buffer.data(), ret.buffer.data() + ret.length, 11);
             return ret;
         }();
 
@@ -63,7 +86,7 @@ struct Diag{
         constexpr auto diag = []{
             auto ret = Diag::from_zero();
             ret.length = 4;
-            _fmtnum_u32_dec_padded(ret.crop(), 114514);
+            _fmtnum_u32_dec_padded(ret.buffer.data(), ret.buffer.data() + ret.length, 114514);
             return ret;
         }();
 
@@ -97,7 +120,7 @@ struct Diag{
         constexpr auto diag = []{
             auto ret = Diag::from_zero();
             ret.length = 2;
-            _fmtnum_u32_hex(ret.crop(), 0x5a);
+            _fmtnum_u32_hex(ret.buffer.data(), ret.buffer.data() + ret.length, 0x5a);
             return ret;
         }();
 
@@ -110,7 +133,7 @@ struct Diag{
         constexpr auto diag = []{
             auto ret = Diag::from_zero();
             ret.length = 8;
-            _fmtnum_u32_bin(ret.crop(), 0x5a);
+            _fmtnum_u32_bin(ret.buffer.data(), ret.buffer.data() + ret.length, 0x5a);
             return ret;
         }();
 
@@ -129,7 +152,7 @@ struct Diag{
     {
         constexpr auto diag = []{
             auto ret = Diag::from_zero();
-            const auto end = fmtnum_integral32(ret.buffer.data(), 0x5a, 8, IntTypeErased::from<int32_t>());
+            const auto end = fmtnum_integral32(ret.buffer.data(), 0x5a, 8, IntMetaInfo::from<int32_t>());
             ret.length = end - ret.buffer.data();
             return ret;
         }();
@@ -144,7 +167,7 @@ struct Diag{
     {
         constexpr auto diag = []{
             auto ret = Diag::from_zero();
-            const auto end = fmtnum_integral32(ret.buffer.data(), 2134, 10, IntTypeErased::from<int32_t>());
+            const auto end = fmtnum_integral32(ret.buffer.data(), 2134, 10, IntMetaInfo::from<int32_t>());
             ret.length = end - ret.buffer.data();
             return ret;
         }();
@@ -160,7 +183,7 @@ struct Diag{
     {
         constexpr auto diag = []{
             auto ret = Diag::from_zero();
-            const auto end = fmtnum_integral32(ret.buffer.data(), 254, 2, IntTypeErased::from<int8_t>());
+            const auto end = fmtnum_integral32(ret.buffer.data(), 254, 2, IntMetaInfo::from<int8_t>());
             ret.length = end - ret.buffer.data();
             return ret;
         }();
@@ -181,7 +204,7 @@ struct Diag{
     {
         constexpr auto diag = []{
             auto ret = Diag::from_zero();
-            const auto end = fmtnum_integral32(ret.buffer.data(), -123, 10, IntTypeErased::from<int8_t>());
+            const auto end = fmtnum_integral32(ret.buffer.data(), -123, 10, IntMetaInfo::from<int8_t>());
             ret.length = end - ret.buffer.data();
             return ret;
         }();
@@ -198,7 +221,7 @@ struct Diag{
     {
         constexpr auto diag = []{
             auto ret = Diag::from_zero();
-            const auto end = fmtnum_integral32(ret.buffer.data(), 0x12345678, 16, IntTypeErased::from<uint32_t>());
+            const auto end = fmtnum_integral32(ret.buffer.data(), 0x12345678, 16, IntMetaInfo::from<uint32_t>());
             ret.length = end - ret.buffer.data();
             return ret;
         }();
@@ -218,7 +241,7 @@ struct Diag{
     {
         constexpr auto diag = []{
             auto ret = Diag::from_zero();
-            const auto end = fmtnum_integral32(ret.buffer.data(), 0x12345678, 16, IntTypeErased::from<uint16_t>());
+            const auto end = fmtnum_integral32(ret.buffer.data(), 0x12345678, 16, IntMetaInfo::from<uint16_t>());
             ret.length = end - ret.buffer.data();
             return ret;
         }();
@@ -233,7 +256,7 @@ struct Diag{
     {
         constexpr auto diag = []{
             auto ret = Diag::from_zero();
-            const auto end = fmtnum_integral32(ret.buffer.data(), UINT32_MAX, 10, IntTypeErased::from<uint32_t>());
+            const auto end = fmtnum_integral32(ret.buffer.data(), UINT32_MAX, 10, IntMetaInfo::from<uint32_t>());
             ret.length = end - ret.buffer.data();
             return ret;
         }();
@@ -251,7 +274,7 @@ struct Diag{
     {
         constexpr auto diag = []{
             auto ret = Diag::from_zero();
-            const auto end = fmtnum_integral32(ret.buffer.data(), UINT32_MAX, 10, IntTypeErased::from<int32_t>());
+            const auto end = fmtnum_integral32(ret.buffer.data(), UINT32_MAX, 10, IntMetaInfo::from<int32_t>());
             ret.length = end - ret.buffer.data();
             return ret;
         }();
@@ -266,7 +289,7 @@ struct Diag{
     {
         constexpr auto diag = []{
             auto ret = Diag::from_zero();
-            const auto type = FixedTypeTag{.q_num = 16, .is_signed = false, };
+            const auto type = FixedMetaInfo{.q_num = 16, .is_signed = false, };
             const auto end = fmtnum_fixedpoint32(ret.buffer.data(), uint32_t(1.145127 * (1ull << 16)), 6, type);
             ret.length = end - ret.buffer.data();
             return ret;
@@ -283,8 +306,8 @@ struct Diag{
         static_assert(diag.buffer[7] == '6');
 
         static_assert(
-            std::abs((long double)(uint32_t(1.145127 * (1ull << 16))) / (1ull << 16) - 1.14514) <=
-            std::abs((long double)(uint32_t(1.145126 * (1ull << 16))) / (1ull << 16) - 1.14514)
+            _abs((long double)(uint32_t(1.145127 * (1ull << 16))) / (1ull << 16) - 1.14514) <=
+            _abs((long double)(uint32_t(1.145126 * (1ull << 16))) / (1ull << 16) - 1.14514)
         );
 
         static_assert(diag.length == 8);
@@ -294,7 +317,7 @@ struct Diag{
     {
         constexpr auto diag = []{
             auto ret = Diag::from_zero();
-            const auto type = FixedTypeTag{.q_num = 28, .is_signed = false, };
+            const auto type = FixedMetaInfo{.q_num = 28, .is_signed = false, };
             const auto end = fmtnum_fixedpoint32(ret.buffer.data(), uint32_t(1.145127 * (1ull << 28)), 7, type);
             ret.length = end - ret.buffer.data();
             return ret;

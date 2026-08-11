@@ -223,7 +223,7 @@ static constexpr std::pair<uint32_t, uint32_t> u64_div_u32(const uint64_t a, con
     const int32_t exponent = ((unsigned_bits >> 23) & 0xFF) - 127;
     const uint32_t mantissa = unsigned_bits & 0x7FFFFF;
     
-    const auto parts = [&] -> DigitFracPair32{
+    const auto parts = [&]() -> DigitFracPair32{
         // 处理零
         if (exponent == -127 && mantissa == 0) [[unlikely]] {
             return {

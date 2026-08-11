@@ -96,7 +96,7 @@ static constexpr char * _fmtnum_abs_fixedpoint_scientific(
     p_str[1] = '.';
     p_str+=2;
 
-    _fmtnum_u32_dec_padded({p_str, p_str + precsion}, frac_part);
+    _fmtnum_u32_dec_padded(p_str, p_str + precsion, frac_part);
     p_str += precsion;
 
     p_str[0] = 'e';

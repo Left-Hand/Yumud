@@ -137,36 +137,6 @@ struct [[nodiscard]] IntDeformatterGeneric{
 			}
 		};
 
-// 		const char * pchr = str.data();
-
-// 		for(;pchr < str.end(); pchr++){
-// 			char chr = *pchr;
-
-// 			switch(chr){
-// 				case '\0':
-// 					return Err(DeformatError::InvalidNullTerminator);
-// 				case '-':
-// 					if constexpr(std::is_unsigned_v<T>)
-// 						return Err(DeformatError::NegForUnsigned);
-// 					if(existing_sign != 0) 
-// 						return Err(DeformatError::MultiplyNegative);
-// 					existing_sign = '-';
-// 					break;
-// 				case '+':
-// 					if(existing_sign != 0) 
-// 						return Err(DeformatError::MultiplyPositive);
-// 					existing_sign = '+';
-// 					break;
-// 				case '.':
-// 					return Err(DeformatError::UnexpectedDotInInteger);
-// 				case 'a' ... 'z':
-// 				case 'A' ... 'Z':
-// 					return Err(DeformatError::UnexpectedAlpha);
-// 				default:
-// 					return Err(DeformatError::InvalidChar);
-// 			}
-// 		}
-// proc_digits:
 		for(size_t i = size_t(bool(existing_sign)); i < length; i++){
 			char chr = str[i];
 
@@ -221,7 +191,7 @@ struct [[nodiscard]] IntDeformatterGeneric{
 
 	static constexpr DestringResult<uint32_t> parse_bare_hex32(
 		const StringView str,
-		const str::IntTypeErased type
+		const str::IntMetaInfo type
 	) {
 
 		const auto str_length = str.length();
@@ -262,7 +232,7 @@ struct [[nodiscard]] IntDeformatterGeneric{
 
 	static constexpr DestringResult<uint32_t> parse_bare_oct32(
 		const StringView str,
-		const str::IntTypeErased type
+		const str::IntMetaInfo type
 	) {
 		const auto str_length = str.length();
 		if(str_length == 0) return Err(DeformatError::EmptyString);
@@ -320,7 +290,7 @@ struct [[nodiscard]] IntDeformatterGeneric{
 
 	static constexpr DestringResult<uint32_t> parse_bare_bin32(
 		const StringView str, 
-		const str::IntTypeErased type
+		const str::IntMetaInfo type
 	) {
 		const auto str_length = str.length();
 		if(str_length == 0) return Err(DeformatError::EmptyString);
@@ -379,12 +349,12 @@ struct [[nodiscard]] IntDeformatter final:public IntDeformatterGeneric{
 			}
 
 			switch(radix.count()){
-				case 2: return parse_bare_bin32(str, str::IntTypeErased::from<T>())
+				case 2: return parse_bare_bin32(str, str::IntMetaInfo::from<T>())
 					.template map([](const uint32_t x){return static_cast<T>(x);});
-				case 8: return parse_bare_oct32(str, str::IntTypeErased::from<T>())
+				case 8: return parse_bare_oct32(str, str::IntMetaInfo::from<T>())
 					.template map([](const uint32_t x){return static_cast<T>(x);});
 				case 10: return parse_dec32<T>(str);
-				case 16: return parse_bare_hex32(str, str::IntTypeErased::from<T>())
+				case 16: return parse_bare_hex32(str, str::IntMetaInfo::from<T>())
 					.template map([](const uint32_t x){return static_cast<T>(x);});
 			}
 

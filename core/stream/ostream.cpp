@@ -207,7 +207,7 @@ void OutputStream::print_source_loc(const std::source_location & loc){
 
 #define PRINT_NUMERIC_TEMPLATE(val, cap, convfunc, ...)\
     PRINT_NUMERIC_BEGIN(cap)\
-    if((config_.specifier.showpos and _is_positive_helper(val, type_tag.is_signed))) [[unlikely]]{\
+    if((config_.specifier.showpos and _is_positive_helper(val, meta_info.is_signed))) [[unlikely]]{\
         p_str[0] = ('+');\
         p_str++;}\
     PRINT_NUMERIC_END(val, convfunc, ##__VA_ARGS__)\
@@ -218,7 +218,7 @@ void OutputStream::print_source_loc(const std::source_location & loc){
     {\
         if((config_.specifier.showbase)) [[unlikely]]{\
             p_str = put_basealpha_lower(p_str, config_.radix);}\
-        else if((config_.specifier.showpos and _is_positive_helper(val, type_tag.is_signed))) [[unlikely]]{\
+        else if((config_.specifier.showpos and _is_positive_helper(val, meta_info.is_signed))) [[unlikely]]{\
             p_str[0] = ('+');\
             p_str++;\
         }\
@@ -236,12 +236,12 @@ OutputStream & OutputStream::operator<<(const float val){
     return *this;
 }
 
-void OutputStream::print_fixedpoint32(const uint32_t bits, const str::FixedTypeTag type_tag){
-    PRINT_NUMERIC_TEMPLATE(bits, (32 + 12), str::fmtnum_fixedpoint32, this->config_.eps, type_tag)
+void OutputStream::print_fixedpoint32(const uint32_t bits, const str::FixedMetaInfo meta_info){
+    PRINT_NUMERIC_TEMPLATE(bits, (32 + 12), str::fmtnum_fixedpoint32, this->config_.eps, meta_info)
 }
 
-void OutputStream::print_fixedpoint64(const uint64_t bits, const str::FixedTypeTag type_tag){
-    PRINT_NUMERIC_TEMPLATE(bits, (64 + 12), str::fmtnum_fixedpoint64, this->config_.eps, type_tag)
+void OutputStream::print_fixedpoint64(const uint64_t bits, const str::FixedMetaInfo meta_info){
+    PRINT_NUMERIC_TEMPLATE(bits, (64 + 12), str::fmtnum_fixedpoint64, this->config_.eps, meta_info)
 }
 
 OutputStream & OutputStream::operator<<(const double val){
@@ -249,12 +249,12 @@ OutputStream & OutputStream::operator<<(const double val){
 }
 
 
-void OutputStream::print_integral32(const uint32_t val, const str::IntTypeErased type_tag){
-    PRINT_INT_TEMPLATE(val, (32 + 12), str::fmtnum_integral32, this->config_.radix, type_tag);
+void OutputStream::print_integral32(const uint32_t val, const str::IntMetaInfo meta_info){
+    PRINT_INT_TEMPLATE(val, (32 + 12), str::fmtnum_integral32, this->config_.radix, meta_info);
 }
 
-void OutputStream::print_integral64(const uint64_t val, const str::IntTypeErased type_tag){
-    PRINT_INT_TEMPLATE(val, (64 + 12), str::fmtnum_integral64, this->config_.radix, type_tag);
+void OutputStream::print_integral64(const uint64_t val, const str::IntMetaInfo meta_info){
+    PRINT_INT_TEMPLATE(val, (64 + 12), str::fmtnum_integral64, this->config_.radix, meta_info);
 }
 
 

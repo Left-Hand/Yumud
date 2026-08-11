@@ -12,9 +12,9 @@ namespace ymd::str{
 [[nodiscard]] constexpr char * _fmtnum_mayneg_i32_dec(
     char * __restrict p_str, 
     int32_t int_val, 
-    const IntTypeErased type
+    const IntMetaInfo meta_info
 ){
-    if (type.is_signed) {
+    if (meta_info.is_signed) {
         const bool is_negative = int_val < 0;
         if(is_negative) {
             p_str[0] = '-';
@@ -30,9 +30,9 @@ namespace ymd::str{
 [[nodiscard]] constexpr char * _fmtnum_mayneg_i64_dec(
     char * __restrict p_str, 
     int64_t int_val, 
-    const IntTypeErased type
+    const IntMetaInfo meta_info
 ){
-    if (type.is_signed) {
+    if (meta_info.is_signed) {
         const bool is_negative = int_val < 0;
         if(is_negative) {
             p_str[0] = '-';
@@ -49,29 +49,29 @@ namespace ymd::str{
     char * __restrict p_str, 
     const uint32_t int_val, 
     uint8_t radix, 
-    const IntTypeErased type
+    const IntMetaInfo meta_info
 ){
     switch(radix){
         case 10:{
-            char * end = _fmtnum_mayneg_i32_dec(p_str, static_cast<uint32_t>(int_val), type);
+            char * end = _fmtnum_mayneg_i32_dec(p_str, static_cast<uint32_t>(int_val), meta_info);
             return end;
         }
         case 16:{
-            const size_t len = type.width / 4;
+            const size_t len = meta_info.width / 4;
             char * end = p_str + len;
-            _fmtnum_u32_hex({p_str, end}, static_cast<uint32_t>(int_val));
+            _fmtnum_u32_hex(p_str, end, static_cast<uint32_t>(int_val));
             return end;
         }
         case 8:{
             const size_t len = _least_u32_num_digits_oct(static_cast<uint32_t>(int_val));
             char * end = p_str + len;
-            _fmtnum_u32_oct({p_str, end}, static_cast<uint32_t>(int_val));
+            _fmtnum_u32_oct(p_str, end, static_cast<uint32_t>(int_val));
             return end;
         }
         case 2:{
-            const size_t len = type.width;
+            const size_t len = meta_info.width;
             char * end = p_str + len;
-            _fmtnum_u32_bin({p_str, end}, static_cast<uint32_t>(int_val));
+            _fmtnum_u32_bin(p_str, end, static_cast<uint32_t>(int_val));
             return end;
         }
     }
@@ -87,11 +87,11 @@ constexpr char * fmtnum_integral64(
     char * __restrict p_str, 
     const uint64_t int_val, 
     uint8_t radix, 
-    const IntTypeErased type
+    const IntMetaInfo meta_info
 ){
     switch(radix){
         case 10:{
-            char * end = _fmtnum_mayneg_i64_dec(p_str, static_cast<int64_t>(int_val), type);
+            char * end = _fmtnum_mayneg_i64_dec(p_str, static_cast<int64_t>(int_val), meta_info);
             return end;
         }
         case 16:{
@@ -99,8 +99,8 @@ constexpr char * fmtnum_integral64(
             const uint32_t high32 = static_cast<uint32_t>(int_val >> 32);
             const uint32_t low32 = static_cast<uint32_t>(int_val);
 
-            _fmtnum_u32_hex({p_str, p_str + NUM_DIGITS_U32}, high32);
-            _fmtnum_u32_hex({p_str + NUM_DIGITS_U32, p_str + 2 * NUM_DIGITS_U32}, low32);
+            _fmtnum_u32_hex(p_str, p_str + NUM_DIGITS_U32, high32);
+            _fmtnum_u32_hex(p_str + NUM_DIGITS_U32, p_str + 2 * NUM_DIGITS_U32, low32);
             char * end = p_str + (NUM_DIGITS_U32 * 2);
             return end;
         }
@@ -114,8 +114,8 @@ constexpr char * fmtnum_integral64(
             const uint32_t high32 = static_cast<uint32_t>(int_val >> 32);
             const uint32_t low32 = static_cast<uint32_t>(int_val);
 
-            _fmtnum_u32_hex({p_str, p_str + NUM_DIGITS_U32}, high32);
-            _fmtnum_u32_hex({p_str + NUM_DIGITS_U32, p_str + 2 * NUM_DIGITS_U32}, low32);
+            _fmtnum_u32_hex(p_str, p_str + NUM_DIGITS_U32, high32);
+            _fmtnum_u32_hex(p_str + NUM_DIGITS_U32, p_str + 2 * NUM_DIGITS_U32, low32);
             char * end = p_str + (NUM_DIGITS_U32 * 2);
             return end;
         }
@@ -136,9 +136,9 @@ constexpr char * fmtnum_integral64(
     char * __restrict p_str, 
     int32_t bits, 
     uint8_t precision, 
-    FixedTypeTag type
+    FixedMetaInfo meta_info
 ){
-    if(type.is_signed){
+    if(meta_info.is_signed){
         const bool is_negative = bits < 0;
 
         if(is_negative){
@@ -148,16 +148,16 @@ constexpr char * fmtnum_integral64(
         }
     }
 
-    return _fmtnum_abs_fixedpoint32(p_str, static_cast<uint32_t>(bits), precision, type.q_num);
+    return _fmtnum_abs_fixedpoint32(p_str, static_cast<uint32_t>(bits), precision, meta_info.q_num);
 }
 
 [[nodiscard]] constexpr char * fmtnum_fixedpoint64(
     char * __restrict p_str, 
     int64_t bits, 
     uint8_t precision, 
-    FixedTypeTag type
+    FixedMetaInfo meta_info
 ){
-    if(type.is_signed){
+    if(meta_info.is_signed){
         const bool is_negative = bits < 0;
 
         if(is_negative){
@@ -167,7 +167,7 @@ constexpr char * fmtnum_integral64(
         }
     }
 
-    return _fmtnum_abs_fixedpoint64(p_str, static_cast<uint64_t>(bits), precision, type.q_num);
+    return _fmtnum_abs_fixedpoint64(p_str, static_cast<uint64_t>(bits), precision, meta_info.q_num);
 }
 
 

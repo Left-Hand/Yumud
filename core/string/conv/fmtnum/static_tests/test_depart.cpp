@@ -3,7 +3,6 @@
 #include "../nondecimal.hpp"
 #include "../scientific_fixedpoint.hpp"
 #include "../fmtnum.hpp"
-#include "core/utils/Result.hpp"
 
 using namespace ymd;
 using namespace ymd::str;

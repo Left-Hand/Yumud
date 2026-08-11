@@ -10,6 +10,7 @@
 #include "core/utils/default.hpp"
 #include "core/async/delayed_semphr.hpp"
 
+
 #include "hal/timer/hw_singleton.hpp"
 #include "hal/gpio/gpio_port.hpp"
 #include "hal/analog/adc/hw_singleton.hpp"
@@ -23,7 +24,7 @@
 #include "drivers/gatedrv/MP6540/mp6540.hpp"
 
 #include "middlewares/algebra/vectors/quat.hpp"
-
+#include "middlewares/algebra/gesture/rotation2.hpp"
 #include "middlewares/repl/repl.hpp"
 #include "middlewares/repl/repl_server.hpp"
 

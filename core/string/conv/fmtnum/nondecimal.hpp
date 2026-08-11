@@ -17,10 +17,11 @@ static constexpr size_t _least_u32_num_digits_hex(uint32_t val) {
 }
 
 static constexpr void _fmtnum_u32_hex(
-    MutStrSpan s, 
+    char * __restrict str_begin,
+    char * __restrict str_end,
     uint32_t unsigned_val
 ) {
-    for(char * pchr = s.end - 1; pchr >= s.begin; --pchr){
+    for(char * pchr = str_end - 1; pchr >= str_begin; --pchr){
         const uint8_t digit = unsigned_val & 0b1111;  // Get lowest 4 bits (hex digit)
         *pchr = digit > 9 ? (digit - 10 + 'A') : (digit + '0');
         unsigned_val >>= 4;                     // Move to next hex digit
@@ -56,10 +57,11 @@ static constexpr size_t total_num_digits_oct(){
 }
 
 static constexpr void _fmtnum_u32_oct(
-    MutStrSpan s, 
+    char * __restrict str_begin,
+    char * __restrict str_end,
     uint32_t unsigned_val
 ) {
-    for(char * pchr = s.end - 1; pchr >= s.begin; --pchr){
+    for(char * pchr = str_end - 1; pchr >= str_begin; --pchr){
         uint8_t digit = unsigned_val & 0b111;  // Get lowest 3 bits (octal digit)
         *pchr = digit + '0';                // 八进制数字只能是0-7
         unsigned_val >>= 3;                    // Move to next octal digit
@@ -70,15 +72,18 @@ static constexpr void _fmtnum_u32_oct(
 
 
 static constexpr void _fmtnum_u32_bin(
-    MutStrSpan s, 
+    char * __restrict str_begin,
+    char * __restrict str_end,
     uint32_t unsigned_val
 ) {
-    if(s.length() < 32){
-        unsigned_val = unsigned_val << (32 - s.length());
-    }
+    if(str_end <= str_begin) __builtin_unreachable();
+    const size_t str_length = str_end - str_begin;
+    if(str_length > 32) __builtin_unreachable();
+
+    unsigned_val = unsigned_val << (32 - str_length);
 
     #pragma GCC unroll 4
-    for(char * pchr = s.begin; pchr < s.end; ++pchr){
+    for(char * pchr = str_begin; pchr < str_end; ++pchr){
         *pchr = (unsigned_val & 0x80000000) ? '1' : '0';
         unsigned_val <<= 1;
     }

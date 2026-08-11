@@ -992,11 +992,9 @@ struct MyProfiler : public ProfilerBase<MyProfiler, MyRecord> {
 
 
 
-
 __no_inline auto  profiler_push_record(MyProfiler & profiler, MyRecord && record){
     return profiler.try_push_record(std::move(record));
 }
-
 
 
 void remnfoc_main(){

@@ -2,7 +2,6 @@
 
 #include "uvw.hpp"
 #include "primitive/arithmetic/angular.hpp"
-#include "middlewares/algebra/gesture/rotation2.hpp"
 #include "core/math/rotate.hpp"
 
 

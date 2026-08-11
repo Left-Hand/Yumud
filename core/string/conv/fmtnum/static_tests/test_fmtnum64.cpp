@@ -3,11 +3,28 @@
 #include "../nondecimal.hpp"
 #include "../scientific_fixedpoint.hpp"
 #include "../fmtnum.hpp"
-#include "core/utils/Result.hpp"
 
 using namespace ymd;
 using namespace ymd::str;
 
+
+struct [[nodiscard]] MutStrSpan final{
+    char * begin;
+    char * end;
+
+    [[nodiscard]] constexpr size_t length() const noexcept {
+        return static_cast<size_t>(end - begin);
+    }
+    __attribute__((optimize( "-Ofast" )))
+    constexpr void fill(const char chr){
+        // for(char * p_chr = begin; p_chr < end; p_chr++){
+        //     *p_chr = chr;
+        // }
+        for(size_t i = 0; i < length(); i++){
+            begin[i] = chr;
+        }
+    }
+};
 
 namespace {
 

@@ -21,7 +21,7 @@ struct [[nodiscard]] alignas(size_t) DigitFracPair32 final{
         if (precision > 0) {
             p_str[0] = '.';
             p_str++;
-            _fmtnum_u32_dec_padded({p_str, p_str + precision} , self.frac_part);
+            _fmtnum_u32_dec_padded(p_str, p_str + precision , self.frac_part);
             p_str += precision;
         }
 
@@ -89,7 +89,7 @@ __attribute__((optimize("Ofast")))
     constexpr size_t MAX_PRECSION = POW10_TABLE.size() - 1;
     if(precision > MAX_PRECSION) precision = MAX_PRECSION;
 
-    const auto parts = [&] -> DigitFracPair32{
+    const auto parts = [&]() -> DigitFracPair32{
         if(q_num == 0)[[unlikely]]{
             return {abs_value_bits, 0};
         }
@@ -122,7 +122,7 @@ struct [[nodiscard]] alignas(16) DigitFracPair64 final {
         if(precision > 0) {
             p_str[0] = '.';
             p_str++;
-            _fmtnum_u32_dec_padded({p_str, p_str + precision}, self.frac_part);
+            _fmtnum_u32_dec_padded(p_str, p_str + precision, self.frac_part);
             p_str += precision;
         }
 
@@ -226,7 +226,7 @@ __attribute__((optimize("Ofast")))
     constexpr size_t MAX_PRECISION = POW10_TABLE.size() - 1;
     if(precision > MAX_PRECISION) precision = MAX_PRECISION;
 
-    const auto parts = [&] -> DigitFracPair64 {
+    const auto parts = [&]() -> DigitFracPair64 {
         if(q_num == 0) [[unlikely]] {
             return {abs_value_bits, 0};
         }

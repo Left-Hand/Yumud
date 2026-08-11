@@ -8,23 +8,7 @@
 
 namespace ymd::str{
 
-struct [[nodiscard]] MutStrSpan final{
-    char * begin;
-    char * end;
 
-    [[nodiscard]] constexpr size_t length() const noexcept {
-        return static_cast<size_t>(end - begin);
-    }
-    __attribute__((optimize( "-Ofast" )))
-    constexpr void fill(const char chr){
-        // for(char * p_chr = begin; p_chr < end; p_chr++){
-        //     *p_chr = chr;
-        // }
-        for(size_t i = 0; i < length(); i++){
-            begin[i] = chr;
-        }
-    }
-};
 
 [[nodiscard]] static constexpr uint32_t  _div_100000( const uint32_t u32_in ) noexcept{
     // constexpr size_t SHIFTS = 43;
@@ -103,10 +87,13 @@ static constexpr size_t _least_u32_num_digits_dec(uint32_t int_val){
 
 namespace details{
 __attribute__((optimize( "-Ofast" )))
-static constexpr void _fmtnum_u32_dec_inner(MutStrSpan s, uint32_t abs_val){
+static constexpr void _fmtnum_u32_dec_inner(
+    char * __restrict str_begin, 
+    char * __restrict str_end, 
+    uint32_t abs_val
+){
     // 从右向左填充数字
-    char * __restrict pchr = s.end - 1;  // 当前填充位置
-    char * __restrict pbegin = s.begin;
+    char * __restrict pchr = str_end - 1;  // 当前填充位置
 
     {
         uint32_t quotient = str::div_10(abs_val);
@@ -114,7 +101,7 @@ static constexpr void _fmtnum_u32_dec_inner(MutStrSpan s, uint32_t abs_val){
     
         *pchr = digit + '0';                   // 转换为字符并填入字符串
         pchr--;
-        if(pchr < pbegin) return;
+        if(pchr < str_begin) return;
         abs_val = quotient;                      // 处理下一位
     }
 
@@ -125,7 +112,7 @@ static constexpr void _fmtnum_u32_dec_inner(MutStrSpan s, uint32_t abs_val){
 
         *pchr = digit + '0';                   // 转换为字符并填入字符串
         pchr--;
-        if(pchr < pbegin) return;
+        if(pchr < str_begin) return;
         abs_val = quotient;                      // 处理下一位
     }
 }
@@ -134,44 +121,52 @@ static constexpr void _fmtnum_u32_dec_inner(MutStrSpan s, uint32_t abs_val){
 
 __attribute__((optimize( "-Ofast" )))
 [[nodiscard]] static constexpr char * _fmtnum_u32_dec_fittest(
-    char * __restrict p_str, 
+    char * __restrict str_begin, 
     uint32_t abs_val
 ) {
     if (abs_val == 0) {
-        p_str[0] = '0';
-        return p_str + 1;
+        str_begin[0] = '0';
+        return str_begin + 1;
     }
 
     const size_t len = _least_u32_num_digits_dec(abs_val);
-    details::_fmtnum_u32_dec_inner({p_str, p_str + len}, abs_val);
-    return p_str + len;
+    details::_fmtnum_u32_dec_inner(str_begin, str_begin + len, abs_val);
+    return str_begin + len;
 }
 
 __attribute__((optimize( "-Ofast" )))
-static constexpr void _fmtnum_u32_dec_padded(MutStrSpan s, uint32_t abs_val){
-    // 先填充所有位置为'0'
-    s.fill('0');
+static constexpr void _fmtnum_u32_dec_padded(
+    char * __restrict str_begin, 
+    char * __restrict str_end, 
+    uint32_t abs_val
+){
+    if(str_end <= str_begin) __builtin_unreachable();
+    const size_t str_length = str_end - str_begin;
+
+    for(size_t i = 0; i < str_length; i++){
+        str_begin[i] = '0';
+    }
 
     // 即使数据为0也不做卫语句 会产生不必要的分支开销 对于小数位而言为0的可能性很小
-    details::_fmtnum_u32_dec_inner(s, abs_val);
+    details::_fmtnum_u32_dec_inner(str_begin, str_end, abs_val);
 }
 
 //必须禁止此函数的循环展开，否则会严重膨胀，几次循环的性能开销很低
 __attribute__((optimize("-Ofast", "no-unroll-loops")))
 // __attribute__((optimize("-Ofast")))
 [[nodiscard]] static constexpr char* _fmtnum_u64_dec_fittest(
-    char * __restrict p_str,
+    char * __restrict str_begin,
     uint64_t abs_val
 ) {
     // 若高32位为0，直接委托给32位版本
     if (bool(abs_val >> 32) == false) {
-        return _fmtnum_u32_dec_fittest(p_str, uint32_t(abs_val));
+        return _fmtnum_u32_dec_fittest(str_begin, uint32_t(abs_val));
     }
 
     uint64_t quo = abs_val;
     uint32_t rem = 0;
 
-    static constexpr size_t NUM_MAX_BLOCKS = 3;
+    constexpr size_t NUM_MAX_BLOCKS = 3;
     uint32_t blocks[NUM_MAX_BLOCKS];
     size_t cnt = 0;
 
@@ -187,18 +182,18 @@ __attribute__((optimize("-Ofast", "no-unroll-loops")))
     if(cnt > NUM_MAX_BLOCKS) __builtin_unreachable();
 
     // 从最高位块开始，向缓冲区正向写入
-    for (int i = int(cnt - 1); i >= 0; --i) {
+    for (int32_t i = int32_t(cnt - 1); i >= 0; --i) {
         uint32_t val = blocks[i];
-        if (i == int(cnt - 1)) {
+        if (i == int32_t(cnt - 1)) {
             // 最高位块：直接使用 u32 专用函数（自带位数计算）
-            p_str = _fmtnum_u32_dec_fittest(p_str, val);
+            str_begin = _fmtnum_u32_dec_fittest(str_begin, val);
         } else {
             // 非最高位块：固定 9 位，左补零
-            _fmtnum_u32_dec_padded({p_str, p_str + 9}, val);
-            p_str += 9;
+            _fmtnum_u32_dec_padded(str_begin, str_begin + 9, val);
+            str_begin += 9;
         }
     }
-    return p_str;
+    return str_begin;
 }
 
 }
