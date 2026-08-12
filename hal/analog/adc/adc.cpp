@@ -2,6 +2,7 @@
 #include "adc_lld.hpp"
 
 #include "core/sdk.hpp"
+#include "hal/sysmisc/rcc/rcc_lld.hpp"
 
 using namespace ymd;
 using namespace ymd::hal;
@@ -72,7 +73,8 @@ void AdcPrimary::init(
     
     ADC_DeInit(SPL_INST(p_inst_));
 
-    lld::adc_enable_rcc(1_nth, EN);
+    lld::rcc_enable_periph(lld::RCC_PERIPH_ADC1);
+
     RCC_ADCCLKConfig(RCC_PCLK2_Div8);	
 
     const ADC_InitTypeDef ADC_InitStructure = {

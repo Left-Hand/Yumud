@@ -17,20 +17,20 @@ using namespace ymd::hal;
 
 
 //CAN发送中断 NVIC优先级
-static constexpr NvicPriorityCode CAN_TX_INTERRUPT_NVIC_PRIORITY = 
-    NvicPriorityCode::from_pre_sub_dn<2>(1, 3);
+static constexpr auto CAN_TX_INTERRUPT_NVIC_PRIORITY = 
+    hal::NvicPriorityCode::from_pre_sub_dn<2>(1, 3);
 
 //CAN接收中断0 NVIC优先级
-static constexpr NvicPriorityCode CAN_RX0_INTERRUPT_NVIC_PRIORITY = 
-    NvicPriorityCode::from_pre_sub_dn<2>(1, 2);
+static constexpr auto CAN_RX0_INTERRUPT_NVIC_PRIORITY = 
+    hal::NvicPriorityCode::from_pre_sub_dn<2>(1, 2);
 
 //CAN接收中断1 NVIC优先级
-static constexpr NvicPriorityCode CAN_RX1_INTERRUPT_NVIC_PRIORITY = 
-    NvicPriorityCode::from_pre_sub_dn<2>(1, 0);
+static constexpr auto CAN_RX1_INTERRUPT_NVIC_PRIORITY = 
+    hal::NvicPriorityCode::from_pre_sub_dn<2>(1, 0);
 
 //CAN状态改变中断 NVIC优先级
-static constexpr NvicPriorityCode CAN_SCE_INTERRUPT_NVIC_PRIORITY = 
-    NvicPriorityCode::from_pre_sub_dn<2>(1, 1);
+static constexpr auto CAN_SCE_INTERRUPT_NVIC_PRIORITY = 
+    hal::NvicPriorityCode::from_pre_sub_dn<2>(1, 1);
 
 
 static constexpr auto CAN1_TX_INTERRUPT_NVIC_PRIORITY = CAN_TX_INTERRUPT_NVIC_PRIORITY;

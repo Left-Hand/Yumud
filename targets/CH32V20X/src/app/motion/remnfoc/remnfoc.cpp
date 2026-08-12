@@ -12,6 +12,7 @@
 #include "core/mem/arena.hpp"
 
 #include "hal/analog/adc/adc_lld.hpp"
+#include "hal/sysmisc/rcc/rcc_lld.hpp"
 #include "hal/timer/hw_singleton.hpp"
 #include "hal/conn/uart/hw_singleton.hpp"
 #include "hal/gpio/gpio_port.hpp"
@@ -706,34 +707,66 @@ static constexpr std::partial_ordering compare_bvalue(const int32_t bvalue){
 #define ADC_INST ADC1
 
 __no_inline static void setup_adc(){
+    auto * p_inst_ = ADC1;
+    ADC_DeInit(p_inst_);
 
-    hal::adc1.init({
-            {hal::AdcChannelSelection::VREF, hal::AdcSampleCycles::T28_5}
-        },{
+    lld::rcc_enable_periph(lld::RCC_PERIPH_ADC1);
+    RCC_ADCCLKConfig(RCC_PCLK2_Div8);	
 
-            {hal::AdcChannelSelection::TEMP, hal::AdcSampleCycles::T28_5},  
-            #if 1
-            {hal::AdcChannelSelection::CH1, hal::AdcSampleCycles::T13_5},
-            {hal::AdcChannelSelection::CH4, hal::AdcSampleCycles::T13_5},
-            {hal::AdcChannelSelection::CH5, hal::AdcSampleCycles::T13_5},  
-            #else
-            {hal::AdcChannelSelection::CH1, hal::AdcSampleCycles::T28_5},
-            {hal::AdcChannelSelection::CH4, hal::AdcSampleCycles::T28_5},
-            {hal::AdcChannelSelection::CH5, hal::AdcSampleCycles::T28_5},  
-            #endif
+    const ADC_InitTypeDef ADC_InitStructure = {
+        .ADC_Mode = ADC_Mode_Independent,
+        .ADC_ScanConvMode = DISABLE,
+        .ADC_ContinuousConvMode = DISABLE,
+        .ADC_ExternalTrigConv = ADC_ExternalTrigConv_None,
+        .ADC_DataAlign = ADC_DataAlign_Right,
+        .ADC_NbrOfChannel = 1,
+        .ADC_OutputBuffer = ADC_OutputBuffer_Disable,
+        .ADC_Pga = ADC_Pga_1,
+    };
 
-            // {hal::AdcChannelSelection::CH1, hal::AdcSampleCycles::T7_5},
-            // {hal::AdcChannelSelection::CH4, hal::AdcSampleCycles::T7_5},
-            // {hal::AdcChannelSelection::CH5, hal::AdcSampleCycles::T7_5},
+    ADC_Init((p_inst_), &ADC_InitStructure);
 
-        },
-        {}
-    );
+    constexpr auto adc_sampling_conf = lld::AdcSamplingConfig::from_default()
+        .add(hal::AdcChannelSelection::CH1, hal::AdcSampleCycles::T13_5)
+        .add(hal::AdcChannelSelection::CH4, hal::AdcSampleCycles::T13_5)
+        .add(hal::AdcChannelSelection::CH5, hal::AdcSampleCycles::T13_5)
+        .add(hal::AdcChannelSelection::TEMP, hal::AdcSampleCycles::T28_5)
+    ;
 
+    constexpr auto adc_injected_seq = lld::AdcInjectedSequence::from_default()
+        .add(hal::AdcChannelSelection::TEMP)
+        .add(hal::AdcChannelSelection::CH1)
+        .add(hal::AdcChannelSelection::CH4)
+        .add(hal::AdcChannelSelection::CH5)
+    ;
+
+    constexpr auto adc_regular_seq = lld::AdcRegularSequence::from_default()
+        .add(hal::AdcChannelSelection::VREF)
+    ;
+
+    hal::adc::details::install_pin(hal::AdcChannelSelection::CH1);
+    hal::adc::details::install_pin(hal::AdcChannelSelection::CH4);
+    hal::adc::details::install_pin(hal::AdcChannelSelection::CH5);
+
+    lld::adc_configure_sampling(p_inst_, adc_sampling_conf);
+    lld::adc_configure_injected_sequence(p_inst_, adc_injected_seq);
+    lld::adc_configure_regular_sequence(p_inst_, adc_regular_seq);
+
+    lld::adc_enable_temp_vref(p_inst_, EN);
+
+    lld::adc_enable_scan(p_inst_, EN);  
+
+
+    ADC_ExternalTrigConvCmd((p_inst_), ENABLE);
+    ADC_ExternalTrigInjectedConvCmd((p_inst_), ENABLE);
+
+    lld::adc_enable_dma(p_inst_, DISEN);
     
-    lld::adc_set_injected_trigger(ADC1, hal::AdcInjectedTrigger::T1CC4);
-    lld::adc_enable_auto_inject(ADC1, DISEN);
-    lld::adc_cmd(ADC1, EN);
+    ADC_ClearITPendingBit((p_inst_), ADC_IT_JEOC | ADC_IT_AWD | ADC_IT_EOC);
+
+    lld::adc_enable_auto_inject(p_inst_, DISEN);
+    lld::adc_set_injected_trigger(p_inst_, hal::AdcInjectedTrigger::T1CC4);
+    lld::adc_cmd(p_inst_, EN);
 }
 
 static void setup_timer(){
@@ -833,9 +866,9 @@ static void set_uvw_dutycycle(UvwCoord<iq16> dutycycle){
 static std::array<int32_t, 3> adc_get_uvw_bvalue(){
     auto * inst = ADC_INST;
     return {
-        static_cast<int32_t>(inst->IDATAR2),
-        static_cast<int32_t>(inst->IDATAR3),
-        static_cast<int32_t>(inst->IDATAR4)
+        static_cast<int32_t>(int16_t(uint16_t(inst->IDATAR2 & 0xffff))),
+        static_cast<int32_t>(int16_t(uint16_t(inst->IDATAR3 & 0xffff))),
+        static_cast<int32_t>(int16_t(uint16_t(inst->IDATAR4 & 0xffff)))
     };
 };
 
@@ -1026,6 +1059,8 @@ void remnfoc_main(){
 
 
     setup_adc();
+    // 确保adc已初始化稳定
+    clock::delay(2ms);
 
     // #endregion
 

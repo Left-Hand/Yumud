@@ -1,13 +1,14 @@
 #pragma once
 
-#include "core/math/real.hpp"
+#include "core/math/fixed/fixed.hpp"
 
 #include <functional>
 
 namespace ymd::hal::adc{
 
 enum class [[nodiscard]] ChannelSelection:uint8_t{
-    #if defined(CH32V20X) || defined(CH32V30X) 
+    #if defined(CH32V20x_D8W) || defined(CH32V20x_D8) || defined(CH32V20x_D6) \
+        || defined(CH32V30x_D8) || defined(CH32V30x_D8C) 
     CH0 = 0, 
     CH1, 
     CH2, 
@@ -27,9 +28,27 @@ enum class [[nodiscard]] ChannelSelection:uint8_t{
     TEMP, 
     VREF
     #endif
+
+    #if defined(CH32L103)
+    CH0 = 0, 
+    CH1, 
+    CH2, 
+    CH3, 
+    CH4, 
+    CH5, 
+    CH6, 
+    CH7, 
+    CH8, 
+    CH9, 
+    TEMP = 16, 
+    VREF = 17, 
+    CAL  = 18
+    #endif
 };
 
 enum class [[nodiscard]] Mode:uint8_t{
+    #if defined(CH32V20x_D8W) || defined(CH32V20x_D8) || defined(CH32V20x_D6) \
+        || defined(CH32V30x_D8) || defined(CH32V30x_D8C) || defined(CH32L103)
     Independent                       	= 0b0000,
     RegInjecSimult                      = 0b0001,
     RegSimult_AlterTrig                	= 0b0010,
@@ -40,6 +59,7 @@ enum class [[nodiscard]] Mode:uint8_t{
     FastInterl                         	= 0b0111,
     SlowInterl                         	= 0b1000,
     AlterTrig                          	= 0b1001
+    #endif
 };
 
 enum class [[nodiscard]] Error:uint8_t{
@@ -52,7 +72,19 @@ enum class [[nodiscard]] Error:uint8_t{
 };
 
 enum class [[nodiscard]] SampleCycles:uint8_t{
-    #if defined(CH32V20X) || defined(CH32V30X) 
+    #if defined(CH32V20x_D8W) || defined(CH32V20x_D8) || defined(CH32V20x_D6) \
+        || defined(CH32V30x_D8) || defined(CH32V30x_D8C) 
+    T1_5   = 0b000,
+    T7_5   = 0b001,
+    T13_5  = 0b010,
+    T28_5  = 0b011,
+    T41_5  = 0b100,
+    T55_5  = 0b101,
+    T71_5  = 0b110,
+    T239_5 = 0b111
+    #endif
+
+    #if defined(CH32L103)
     T1_5   = 0b000,
     T7_5   = 0b001,
     T13_5  = 0b010,
@@ -72,7 +104,8 @@ enum class [[nodiscard]] SampleCycles:uint8_t{
 };
 
 enum class [[nodiscard]] Pga:uint8_t{
-    #if defined(CH32V20X) || defined(CH32V30X) 
+    #if defined(CH32V20x_D8W) || defined(CH32V20x_D8) || defined(CH32V20x_D6) \
+        || defined(CH32V30x_D8) || defined(CH32V30x_D8C) || defined(CH32L103)
     X1 = 0b00, 
     X4 = 0b01, 
     X16 = 0b10, 
@@ -81,7 +114,8 @@ enum class [[nodiscard]] Pga:uint8_t{
 };
 
 enum class [[nodiscard]] RegularTrigger:uint8_t{
-    #if defined(CH32V20X) || defined(CH32V30X) 
+    #if defined(CH32V20x_D8W) || defined(CH32V20x_D8) || defined(CH32V20x_D6) \
+        || defined(CH32V30x_D8) || defined(CH32V30x_D8C) || defined(CH32L103)
     T1CC1 = 0b000, 
     T1CC2 = 0b001, 
     T1CC3 = 0b010, 
@@ -89,11 +123,11 @@ enum class [[nodiscard]] RegularTrigger:uint8_t{
     T3TRGO = 0b100, 
     T4CC4 = 0b101, 
     EXTI11_T8TRGO = 0b110, 
-    SOFT = 0b111
+    Software = 0b111
     #endif
 
     #if defined(CH32M030) 
-    SOFT = 0b0000,
+    Software = 0b0000,
     // nothing 0b0001
     T1CC4 = 0b0010,
     T1CC5 = 0b0011,
@@ -108,7 +142,8 @@ enum class [[nodiscard]] RegularTrigger:uint8_t{
 };
 
 enum class [[nodiscard]] InjectedTrigger:uint8_t{
-    #if defined(CH32V20X) || defined(CH32V30X) 
+    #if defined(CH32V20x_D8W) || defined(CH32V20x_D8) || defined(CH32V20x_D6) \
+    || defined(CH32V30x_D8) || defined(CH32V30x_D8C) || defined(CH32L103)
     T1TRGO = 0b000, 
     T1CC4 = 0b001, 
     T2TRGO = 0b010, 
@@ -116,7 +151,7 @@ enum class [[nodiscard]] InjectedTrigger:uint8_t{
     T3CC4 = 0b100, 
     T4TRGO = 0b101, 
     EXTI15_T8CC4 = 0b110, 
-    SOFT = 0b111
+    Software = 0b111
     #endif
 
     #if defined(CH32M030)
@@ -138,6 +173,24 @@ enum class [[nodiscard]] IT:uint16_t{
     EOC = 0x0220,
     JEOC = 0x0480,
     AWD = 0x0140
+};
+
+enum class [[nodiscard]] Flag:uint8_t{
+    AWD   = 0x01,
+    EOC   = 0x02,
+    JEOC  = 0x04,
+    JSTRT = 0x08,
+    STRT  = 0x10
+};
+
+enum class [[nodiscard]] AnalogWatchdog:uint32_t{
+    SingleReg         = 0x00800200,
+    SingleInjec       = 0x00400200,
+    SingleRegOrInjec  = 0x00C00200,
+    AllReg            = 0x00800000,
+    AllInjec          = 0x00400000,
+    AllRegAllInjec    = 0x00C00000,
+    None              = 0x00000000
 };
 
 enum class [[nodiscard]] Event:uint8_t{
@@ -162,11 +215,20 @@ using AdcPga = adc::Pga;
 using AdcRegularTrigger = adc::RegularTrigger;
 using AdcInjectedTrigger = adc::InjectedTrigger;
 using AdcIT = adc::IT;
+using AdcFlag = adc::Flag;
+using AdcAnalogWatchdog = adc::AnalogWatchdog;
 using AdcEvent = adc::Event;
 using AdcChannelConfig = adc::ChannelConfig;
 
+#if  defined(CH32V20x_D8W) || defined(CH32V20x_D8) || defined(CH32V20x_D6) \
+    || defined(CH32V30x_D8) || defined(CH32V30x_D8C)
+static constexpr size_t ADC_REGULAR_CHANNELS_COUNT = 16;
+static constexpr size_t ADC_INJECTED_CHANNELS_COUNT = 4;
+#endif
 
-static constexpr size_t MAX_REGULAR_CHANNELS = 16;
-static constexpr size_t MAX_INJECTED_CHANNELS = 4;
+#if defined(CH32L103)
+static constexpr size_t ADC_REGULAR_CHANNELS_COUNT = 13;
+static constexpr size_t ADC_INJECTED_CHANNELS_COUNT = 4;
+#endif
 
 }
