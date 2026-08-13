@@ -6,7 +6,7 @@
 namespace ymd::str{
 
 struct ScientificParts{
-    uint32_t frac_part;
+    uint32_t fract_part;
     uint32_t digit_minor_number;
     int32_t exponent;
 };
@@ -20,12 +20,12 @@ static constexpr ScientificParts depart_abs_fixedpoint_scientific(
         return depart_abs_fixedpoint_scientific(abs_value_bits >> 1, precsion, 31);
     }
 
-    const uint32_t digit_part = static_cast<uint32_t>(abs_value_bits >> Q);
+    const uint32_t trunc_part = static_cast<uint32_t>(abs_value_bits >> Q);
     int32_t exponent;
 
-    uint32_t frac_part; 
+    uint32_t fract_part; 
     uint32_t digit_minor_number;
-    if((digit_part) == 0){// x < 1
+    if((trunc_part) == 0){// x < 1
         const uint32_t one_bits = 1u << Q;
         const uint32_t exp10_times = _least_u32_num_digits_dec(one_bits / abs_value_bits);
         const auto scaler = POW10_TABLE[exp10_times];
@@ -33,12 +33,12 @@ static constexpr ScientificParts depart_abs_fixedpoint_scientific(
 
         {
             const auto res = depart_abs_fixedpoint32(abs_value_bits * scaler, precsion, Q);
-            frac_part = res.frac_part;
-            digit_minor_number = res.digit_part;
+            fract_part = res.fract_part;
+            digit_minor_number = res.trunc_part;
         }
-    }else if((digit_part) >= 10){ // x >= 10
+    }else if((trunc_part) >= 10){ // x >= 10
 
-        uint32_t exp10_times = _least_u32_num_digits_dec(digit_part) - 1;
+        uint32_t exp10_times = _least_u32_num_digits_dec(trunc_part) - 1;
         const uint32_t scale_int = POW10_TABLE[exp10_times];
 
         digit_minor_number = abs_value_bits / (scale_int << Q);
@@ -48,27 +48,27 @@ static constexpr ScientificParts depart_abs_fixedpoint_scientific(
         //round
         exponent = exp10_times;
         
-        frac_part = (frac_fixed >> Q);
-        frac_part += uint32_t(need_up_round);
+        fract_part = (frac_fixed >> Q);
+        fract_part += uint32_t(need_up_round);
 
     }else{
         // x >= 1 and x < 10
         {
             const auto res = depart_abs_fixedpoint32(abs_value_bits, precsion, Q);
-            frac_part = res.frac_part;
-            digit_minor_number = res.digit_part;
+            fract_part = res.fract_part;
+            digit_minor_number = res.trunc_part;
         }
         exponent = 0;
     }
 
     if(digit_minor_number >= 10){
         digit_minor_number = 1;
-        frac_part = str::div_10(frac_part);
+        fract_part = str::div_10(fract_part);
         exponent++;
     }
     
     return {
-        .frac_part = frac_part,
+        .fract_part = fract_part,
         .digit_minor_number = digit_minor_number,
         .exponent = exponent
     };
@@ -89,14 +89,14 @@ static constexpr char * _fmtnum_abs_fixedpoint_scientific(
     const auto res = depart_abs_fixedpoint_scientific(abs_value_bits, precsion, Q);
 
     const auto digit_minor_number = res.digit_minor_number;
-    const auto frac_part = res.frac_part;
+    const auto fract_part = res.fract_part;
     const auto exponent = res.exponent;
 
     p_str[0] = static_cast<char>(digit_minor_number + '0');
     p_str[1] = '.';
     p_str+=2;
 
-    _fmtnum_u32_dec_padded(p_str, p_str + precsion, frac_part);
+    _fmtnum_u32_dec_padded(p_str, p_str + precsion, fract_part);
     p_str += precsion;
 
     p_str[0] = 'e';

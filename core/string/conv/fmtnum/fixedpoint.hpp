@@ -7,21 +7,21 @@ namespace ymd::str{
 
 
 struct [[nodiscard]] alignas(size_t) DigitFracPair32 final{
-    uint32_t digit_part;
-    uint32_t frac_part;
+    uint32_t trunc_part;
+    uint32_t fract_part;
 
 
     __attribute__((always_inline))
     [[nodiscard]] constexpr char * fmt_str(char * __restrict p_str, const uint8_t precision) const noexcept {
         auto & self = *this;
         // 转换整数部分
-        p_str = _fmtnum_u32_dec_fittest(p_str, self.digit_part);
+        p_str = _fmtnum_u32_dec_fittest(p_str, self.trunc_part);
         
         // 转换小数部分
         if (precision > 0) {
             p_str[0] = '.';
             p_str++;
-            _fmtnum_u32_dec_padded(p_str, p_str + precision , self.frac_part);
+            _fmtnum_u32_dec_padded(p_str, p_str + precision , self.fract_part);
             p_str += precision;
         }
 
@@ -48,9 +48,9 @@ __attribute__((optimize("Ofast")))
         abs_value_bits >>= 1;
     }
     
-    uint32_t digit_part = (uint32_t(abs_value_bits) >> q_num);
+    uint32_t trunc_part = (uint32_t(abs_value_bits) >> q_num);
     
-    uint32_t frac_part;
+    uint32_t fract_part;
 
     constexpr size_t MAX_PRECSION = POW10_TABLE.size() - 1;
     if(precision > MAX_PRECSION) __builtin_unreachable();
@@ -61,19 +61,19 @@ __attribute__((optimize("Ofast")))
     // 使用64位整数进行计算，避免溢出
     const uint64_t frac_scaled_bits = static_cast<uint64_t>(abs_value_bits & lower_mask) * pow10_scale;
 
-    frac_part = (static_cast<uint32_t>(frac_scaled_bits >> (q_num - 1)) + 1) >> 1;
+    fract_part = (static_cast<uint32_t>(frac_scaled_bits >> (q_num - 1)) + 1) >> 1;
 
     // 检查是否需要进位到整数部分
-    if(frac_part >= pow10_scale){
-        digit_part += 1;
+    if(fract_part >= pow10_scale){
+        trunc_part += 1;
     
         // 如果发生进位，调整小数部分
-        frac_part -= pow10_scale;
+        fract_part -= pow10_scale;
     }
 
     return {
-        .digit_part = digit_part, 
-        .frac_part = frac_part
+        .trunc_part = trunc_part, 
+        .fract_part = fract_part
     };
 }
 
@@ -104,25 +104,25 @@ __attribute__((optimize("Ofast")))
 // ==================== 64位定点数拆分 ====================
 
 struct [[nodiscard]] alignas(16) DigitFracPair64 final {
-    uint64_t digit_part;
-    uint32_t frac_part;
+    uint64_t trunc_part;
+    uint32_t fract_part;
 
     __attribute__((always_inline))
     [[nodiscard]] constexpr char * fmt_str(char * __restrict p_str, const uint8_t precision) const noexcept {
         auto & self = *this;
 
 
-        if(self.digit_part <= UINT32_MAX) [[likely]] {
-            p_str = _fmtnum_u32_dec_fittest(p_str, static_cast<uint32_t>(self.digit_part));
+        if(self.trunc_part <= UINT32_MAX) [[likely]] {
+            p_str = _fmtnum_u32_dec_fittest(p_str, static_cast<uint32_t>(self.trunc_part));
         } else {
-            p_str = _fmtnum_u64_dec_fittest(p_str, self.digit_part);
+            p_str = _fmtnum_u64_dec_fittest(p_str, self.trunc_part);
         }
 
         // 转换小数部分
         if(precision > 0) {
             p_str[0] = '.';
             p_str++;
-            _fmtnum_u32_dec_padded(p_str, p_str + precision, self.frac_part);
+            _fmtnum_u32_dec_padded(p_str, p_str + precision, self.fract_part);
             p_str += precision;
         }
 
@@ -149,7 +149,7 @@ __attribute__((optimize("Ofast")))
         abs_value_bits >>= 1;
     }
 
-    uint64_t digit_part = abs_value_bits >> q_num;
+    uint64_t trunc_part = abs_value_bits >> q_num;
 
     constexpr size_t MAX_PRECISION = POW10_TABLE.size() - 1;
     if(precision > MAX_PRECISION) __builtin_unreachable();
@@ -181,7 +181,7 @@ __attribute__((optimize("Ofast")))
     // W2 = prod_hi[63:32] + carry
     const uint32_t W2 = static_cast<uint32_t>(prod_hi >> 32) + carry_W1;
 
-    // ---- 执行带舍入的右移：frac_part = ( (prod >> (q_num-1)) + 1 ) >> 1 ----
+    // ---- 执行带舍入的右移：fract_part = ( (prod >> (q_num-1)) + 1 ) >> 1 ----
     const uint8_t t = q_num - 1;  // 中间移位数，0 ≤ t ≤ 62
 
     uint32_t shifted;
@@ -200,17 +200,17 @@ __attribute__((optimize("Ofast")))
     }
 
     // 舍入：(shifted + 1) >> 1，结果 < pow10_scale < 2^31，保证不超过32位
-    uint32_t frac_part = (static_cast<uint32_t>(shifted) + 1) >> 1;
+    uint32_t fract_part = (static_cast<uint32_t>(shifted) + 1) >> 1;
 
     // 检查舍入进位
-    if(frac_part >= pow10_scale) {
-        digit_part += 1;
-        frac_part -= pow10_scale;
+    if(fract_part >= pow10_scale) {
+        trunc_part += 1;
+        fract_part -= pow10_scale;
     }
 
     return {
-        .digit_part = digit_part,
-        .frac_part = frac_part
+        .trunc_part = trunc_part,
+        .fract_part = fract_part
     };
 }
 

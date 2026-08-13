@@ -6,8 +6,8 @@
 
 namespace ymd::strconv{
 
-enum class [[nodiscard]] DeformatError:uint8_t{
-    InvalidNumber,
+enum class [[nodiscard]] ParseNumericError:uint8_t{
+    InvalidNumber = 1,
     InvalidBooleanNum,         // 布尔值只能为0或1
     InvalidBooleanAlpha,       // 布尔值只能为true或false
     InvalidBooleanLength,      // 布尔值的长度必须为1,4,5
@@ -28,10 +28,10 @@ enum class [[nodiscard]] DeformatError:uint8_t{
 	UnexpectedChar,
 	UnexpectedAlpha,
 
-    DigitOverflow,
-    DigitUnderflow,
-	FracOverflow,
-	FracTooLong,
+    TruncOverflow,
+    TruncUnderflow,
+	FractOverflow,
+	FractToolong,
 
 	NoDigitPart,
 	NoFracPart,
@@ -47,24 +47,24 @@ enum class [[nodiscard]] DeformatError:uint8_t{
 	InvalidRadix,
 
 	InvalidNullTerminator,//字符串中不能出现空结束符 这是c的糟粕
-	StrTooLong,
+	StrToolong,
 	DigitExceedsBin,
 	DigitExceedsOct,
 };
 
-DEF_DERIVE_DEBUG(DeformatError)
+DEF_DERIVE_DEBUG(ParseNumericError)
 
-enum class SerStringError:uint8_t{
-	OutOfMemory
-};
+// enum class SerStringError:uint8_t{
+// 	OutOfMemory
+// };
 
-DEF_DERIVE_DEBUG(SerStringError)
-
-template<typename T = void>
-using DestringResult = Result<T,DeformatError>;
+// DEF_DERIVE_DEBUG(SerStringError)
 
 template<typename T = void>
-using SerStringResult = Result<T,SerStringError>;
+using ParseNumericResult = Result<T,ParseNumericError>;
+
+// template<typename T = void>
+// using SerStringResult = Result<T,SerStringError>;
 
 
 struct [[nodiscard]] Radix final{

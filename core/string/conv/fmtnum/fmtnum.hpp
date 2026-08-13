@@ -20,7 +20,7 @@ namespace ymd::str{
             p_str[0] = '-';
             p_str++;
             // 安全地取绝对值
-            int_val = -std::bit_cast<int32_t>(int_val);
+            int_val = -int_val;
         }
     } 
 
@@ -38,7 +38,7 @@ namespace ymd::str{
             p_str[0] = '-';
             p_str++;
             // 安全地取绝对值
-            int_val = -std::bit_cast<int64_t>(int_val);
+            int_val = -int_val;
         }
     } 
 
@@ -53,7 +53,7 @@ namespace ymd::str{
 ){
     switch(radix){
         case 10:{
-            char * end = _fmtnum_mayneg_i32_dec(p_str, static_cast<uint32_t>(int_val), meta_info);
+            char * end = _fmtnum_mayneg_i32_dec(p_str, static_cast<int32_t>(int_val), meta_info);
             return end;
         }
         case 16:{

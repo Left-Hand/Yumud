@@ -22,10 +22,10 @@ public:
 
     constexpr void clear_internal(){delay_line_.clear_internal();}
     constexpr void set_delay_ticks(T delay){
-        const auto int_part = size_t(delay);
-        const auto frac_part = delay - int_part;
-        delay_line_.set_delay_ticks(int_part);
-        alpha_ = map_delay_to_alpha(frac_part);
+        const auto trunc_part = size_t(delay);
+        const auto fract_part = delay - trunc_part;
+        delay_line_.set_delay_ticks(trunc_part);
+        alpha_ = map_delay_to_alpha(fract_part);
     }
 
     static constexpr T map_delay_to_alpha(T delay) noexcept{

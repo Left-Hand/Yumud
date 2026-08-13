@@ -342,7 +342,10 @@ void Uart::init(const Config & cfg){
         USART_Init(SPL_INST(p_inst_), &USART_InitStructure);
     }
 
-
+    tx_queue_.clear();
+    rx_queue_.clear();
+    set_tx_strategy(cfg.tx_strategy);
+    set_rx_strategy(cfg.rx_strategy);
 
     //清除中断标志位
     {
@@ -360,8 +363,6 @@ void Uart::init(const Config & cfg){
     lld::usart_enable_error_interrupt(p_inst_, EN);
     register_nvic(UART_INTERRUPT_NVIC_PRIORITY, EN);
 
-    set_tx_strategy(cfg.tx_strategy);
-    set_rx_strategy(cfg.rx_strategy);
 
     RAL_INST(p_inst_)->CTLR1.UE = ENABLE;
 }
@@ -753,13 +754,14 @@ void UartIrqHandler::isr_idle(Uart & self){
 
     switch(self.rx_strategy_){
         case CommStrategy::Dma:{
-            const size_t supposed_dma_buf_index = UART_RX_DMA_BUF_SIZE - self.rx_dma_.pending_count();
+            const size_t supposed_dma_buf_index = 
+                (UART_RX_DMA_BUF_SIZE - self.rx_dma_.pending_count()) &  (UART_RX_DMA_BUF_SIZE - 1);
 
-            constexpr uint32_t half_unaligned_mask = (HALF_UART_RX_DMA_BUF_SIZE - 1);
+            constexpr uint32_t HALF_UNALIGNED_MASK = (HALF_UART_RX_DMA_BUF_SIZE - 1);
 
             // 如果这个索引已经被对齐到全部传输完成或者一半传输完成
             // dma半满和全满中断将会接管缓冲填充操作
-            if(supposed_dma_buf_index & half_unaligned_mask) [[unlikely]] {
+            if(supposed_dma_buf_index & HALF_UNALIGNED_MASK) [[unlikely]] {
                 const auto rx_dma_buf_index = self.rx_dma_buf_index_;
                 const auto required_quantity = (supposed_dma_buf_index >= rx_dma_buf_index)
                     ? (supposed_dma_buf_index - rx_dma_buf_index)
@@ -776,7 +778,7 @@ void UartIrqHandler::isr_idle(Uart & self){
                 }
             }
 
-            self.rx_dma_buf_index_ = supposed_dma_buf_index & (UART_RX_DMA_BUF_SIZE - 1);
+            self.rx_dma_buf_index_ = supposed_dma_buf_index;
             emit_idle_event();
         }
             break;

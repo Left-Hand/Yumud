@@ -232,9 +232,9 @@ struct [[nodiscard]] PulseCnt final{
 
     static constexpr Option<Self> from_angle(const Angular<uq16> angle){
         const uq16 turns = (angle.to_turns());
-        const uint32_t frac_part = uint32_t(math::frac(turns) * SCALE);
-        const uint32_t digit_part  = uint32_t(uint32_t(turns) * SCALE);
-        const uint32_t num_pulses = uint32_t(frac_part + digit_part);
+        const uint32_t fract_part = uint32_t(math::frac(turns) * SCALE);
+        const uint32_t trunc_part  = uint32_t(uint32_t(turns) * SCALE);
+        const uint32_t num_pulses = uint32_t(fract_part + trunc_part);
         return Some(from_pulses(num_pulses));
     }
 

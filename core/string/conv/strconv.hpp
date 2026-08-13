@@ -87,7 +87,7 @@ bool is_digit_ascii(const StringView str){
 
 
 struct [[nodiscard]] IntDeformatterGeneric{
-	static constexpr DestringResult<Radix> parse_radix(const StringView str){
+	static constexpr ParseNumericResult<Radix> parse_radix(const StringView str){
 		const auto str_length = str.length();
 		if(str_length < 2) return Ok(Radix(Radix::Kind::Dec));
 
@@ -97,33 +97,33 @@ struct [[nodiscard]] IntDeformatterGeneric{
 		switch(str[1]){
 			case 'x':
 			case 'X':
-				if(str_length <= 2) return Err(DeformatError::HexBaseOnly);
+				if(str_length <= 2) return Err(ParseNumericError::HexBaseOnly);
 				return Ok(Radix(Radix::Kind::Hex));
 				break;
 			case 'b': 
 			case 'B':
-				if(str_length <= 2) return Err(DeformatError::BinBaseOnly);
+				if(str_length <= 2) return Err(ParseNumericError::BinBaseOnly);
 				return Ok(Radix(Radix::Kind::Bin));
 				break;
 			case 'o': 
 			case 'O':
-				if(str_length <= 2) return Err(DeformatError::OctBaseOnly);
+				if(str_length <= 2) return Err(ParseNumericError::OctBaseOnly);
 				return Ok(Radix(Radix::Kind::Oct));
 				break;
 			case '0' ... '9':
 				return Ok(Radix(Radix::Kind::Dec));
 				break;
 			default:
-				return Err(DeformatError::InvalidChar);
+				return Err(ParseNumericError::InvalidChar);
 		}
 	}
 
 
 	template<typename T>
-	static constexpr DestringResult<T> parse_dec32(const StringView str) {
+	static constexpr ParseNumericResult<T> parse_dec32(const StringView str) {
 		using U = std::conditional_t<sizeof(T) >= 4, uint64_t, uint32_t>;
 		const auto length = str.length();
-		if(length == 0) return Err(DeformatError::EmptyString);
+		if(length == 0) return Err(ParseNumericError::EmptyString);
 
 		U unsigned_temp = 0;
 		char existing_sign = '\0';
@@ -142,17 +142,17 @@ struct [[nodiscard]] IntDeformatterGeneric{
 
 			switch(chr){
 				case '\0':
-					return Err(DeformatError::InvalidNullTerminator);
+					return Err(ParseNumericError::InvalidNullTerminator);
 				case '-':
 					if constexpr(std::is_unsigned_v<T>)
-						return Err(DeformatError::NegForUnsigned);
+						return Err(ParseNumericError::NegForUnsigned);
 					if(existing_sign != 0) 
-						return Err(DeformatError::MultiplyNegative);
+						return Err(ParseNumericError::MultiplyNegative);
 					existing_sign = '-';
 					break;
 				case '+':
 					if(existing_sign != 0) 
-						return Err(DeformatError::MultiplyPositive);
+						return Err(ParseNumericError::MultiplyPositive);
 					existing_sign = '+';
 					break;
 				case '0' ... '9':{
@@ -166,12 +166,12 @@ struct [[nodiscard]] IntDeformatterGeneric{
 					break;
 				}
 				case '.':
-					return Err(DeformatError::UnexpectedDotInInteger);
+					return Err(ParseNumericError::UnexpectedDotInInteger);
 				case 'a' ... 'z':
 				case 'A' ... 'Z':
-					return Err(DeformatError::UnexpectedAlpha);
+					return Err(ParseNumericError::UnexpectedAlpha);
 				default:
-					return Err(DeformatError::InvalidChar);
+					return Err(ParseNumericError::InvalidChar);
 			}
 		}
 
@@ -179,28 +179,28 @@ struct [[nodiscard]] IntDeformatterGeneric{
 			constexpr U MAX_INT_NUM = static_cast<U>(std::numeric_limits<T>::max());
 			if constexpr(std::is_signed_v<T>){
 				if((existing_sign == '-') and (unsigned_temp > MAX_INT_NUM + 1)) [[unlikely]]
-					return Err(DeformatError::Underflow);
+					return Err(ParseNumericError::Underflow);
 			}
 			if((unsigned_temp > MAX_INT_NUM)) [[unlikely]]
-				return Err(DeformatError::Overflow);
+				return Err(ParseNumericError::Overflow);
 		}
 
 
 		return Ok(compute_final());
 	}
 
-	static constexpr DestringResult<uint32_t> parse_bare_hex32(
+	static constexpr ParseNumericResult<uint32_t> parse_bare_hex32(
 		const StringView str,
 		const str::IntMetaInfo type
 	) {
 
 		const auto str_length = str.length();
-		if(str_length == 0) return Err(DeformatError::EmptyString);
+		if(str_length == 0) return Err(ParseNumericError::EmptyString);
 
 		uint32_t temp = 0;
 
 		//nibble calc
-		if(str_length > (type.width / 4)) return Err(DeformatError::StrTooLong);
+		if(str_length > (type.width / 4)) return Err(ParseNumericError::StrToolong);
 
 		#pragma GCC unroll 2
 		for(size_t i = 0; i < str_length; i ++){
@@ -209,7 +209,7 @@ struct [[nodiscard]] IntDeformatterGeneric{
 			uint8_t nibble = 0;
 			switch(chr){
 				case '\0':
-					return Err(DeformatError::InvalidNullTerminator);
+					return Err(ParseNumericError::InvalidNullTerminator);
 				case '0' ... '9':
 					nibble = chr - '0';
 					break;
@@ -221,7 +221,7 @@ struct [[nodiscard]] IntDeformatterGeneric{
 					nibble = chr - 'A' + 10;
 					break;
 				default:
-					return Err(DeformatError::InvalidChar);
+					return Err(ParseNumericError::InvalidChar);
 			}
 
 			temp = (temp << 4) | nibble;
@@ -230,19 +230,19 @@ struct [[nodiscard]] IntDeformatterGeneric{
 		return Ok(static_cast<uint32_t>(temp));
 	}
 
-	static constexpr DestringResult<uint32_t> parse_bare_oct32(
+	static constexpr ParseNumericResult<uint32_t> parse_bare_oct32(
 		const StringView str,
 		const str::IntMetaInfo type
 	) {
 		const auto str_length = str.length();
-		if(str_length == 0) return Err(DeformatError::EmptyString);
+		if(str_length == 0) return Err(ParseNumericError::EmptyString);
 
 		uint32_t temp = 0;
 
 		// 八进制：每个字符3位，但需要处理前导零
 		// 最大长度 = ceil(sizeof(T) * 8 / 3)
 		const size_t MAX_OCT_DIGITS = (type.width + 2) / 3; // 向上取整
-		if(str_length > MAX_OCT_DIGITS) return Err(DeformatError::StrTooLong);
+		if(str_length > MAX_OCT_DIGITS) return Err(ParseNumericError::StrToolong);
 
 		const uint32_t max_temp = [&] -> uint32_t{
 			switch(type.width){
@@ -259,22 +259,22 @@ struct [[nodiscard]] IntDeformatterGeneric{
 
 			if(chr > '7') [[unlikely]]{
 				if(chr <= '9'){
-					return Err(DeformatError::DigitExceedsOct);
+					return Err(ParseNumericError::DigitExceedsOct);
 				}
 
-			return Err(DeformatError::InvalidChar);
+			return Err(ParseNumericError::InvalidChar);
 			}
 
 			if(chr < '0') [[unlikely]]{
 				if(chr == '\0'){
-					return Err(DeformatError::InvalidNullTerminator);
+					return Err(ParseNumericError::InvalidNullTerminator);
 				}
 
-				return Err(DeformatError::InvalidChar);
+				return Err(ParseNumericError::InvalidChar);
 			}
 
 			if (temp > max_temp) [[unlikely]] {
-				return Err(DeformatError::Overflow);
+				return Err(ParseNumericError::Overflow);
 			}
 			
 			temp = (temp << 3) | (chr - '0');
@@ -282,23 +282,23 @@ struct [[nodiscard]] IntDeformatterGeneric{
 
 		// 最终检查是否适合T
 		if (temp > std::numeric_limits<uint32_t>::max()) {
-			return Err(DeformatError::Overflow);
+			return Err(ParseNumericError::Overflow);
 		}
 
 		return Ok(static_cast<uint32_t>(temp));
 	}
 
-	static constexpr DestringResult<uint32_t> parse_bare_bin32(
+	static constexpr ParseNumericResult<uint32_t> parse_bare_bin32(
 		const StringView str, 
 		const str::IntMetaInfo type
 	) {
 		const auto str_length = str.length();
-		if(str_length == 0) return Err(DeformatError::EmptyString);
+		if(str_length == 0) return Err(ParseNumericError::EmptyString);
 
 		uint32_t temp = 0;
 
 		// 二进制：每个字符1位
-		if(str_length > type.width) return Err(DeformatError::StrTooLong);
+		if(str_length > type.width) return Err(ParseNumericError::StrToolong);
 
 		#pragma GCC unroll 2
 		for(size_t i = 0; i < str_length; i++) {
@@ -307,18 +307,18 @@ struct [[nodiscard]] IntDeformatterGeneric{
 
 			if(chr > '1') [[unlikely]]{
 				if(chr < '9'){
-					return Err(DeformatError::DigitExceedsBin);
+					return Err(ParseNumericError::DigitExceedsBin);
 				}
 
-				return Err(DeformatError::InvalidChar);
+				return Err(ParseNumericError::InvalidChar);
 			}
 
 			if(chr < '0') [[unlikely]]{
 				if(chr == '\0'){
-					return Err(DeformatError::InvalidNullTerminator);
+					return Err(ParseNumericError::InvalidNullTerminator);
 				}
 
-				return Err(DeformatError::InvalidChar);
+				return Err(ParseNumericError::InvalidChar);
 			}
 
 			temp = (temp << 1) | (chr - '0');
@@ -331,7 +331,7 @@ struct [[nodiscard]] IntDeformatterGeneric{
 template<integral T>
 struct [[nodiscard]] IntDeformatter final:public IntDeformatterGeneric{
 	using U = std::conditional_t<sizeof(T) >= 4, uint64_t, uint32_t>;
-	static constexpr DestringResult<T> parse(StringView str){
+	static constexpr ParseNumericResult<T> parse(StringView str){
 		if constexpr(std::is_signed_v<T>){
 			return parse_dec32<T>(str);
 		}else{
@@ -358,7 +358,7 @@ struct [[nodiscard]] IntDeformatter final:public IntDeformatterGeneric{
 					.template map([](const uint32_t x){return static_cast<T>(x);});
 			}
 
-			return Err(DeformatError::InvalidRadix);
+			return Err(ParseNumericError::InvalidRadix);
 		}
 	}
 };
@@ -367,7 +367,7 @@ template<>
 struct [[nodiscard]] IntDeformatter<bool> final{
 	static constexpr StringView TRUE_STR = StringView("true");
 	static constexpr StringView FALSE_STR = StringView("false");
-	static constexpr DestringResult<bool> parse(const StringView str) {
+	static constexpr ParseNumericResult<bool> parse(const StringView str) {
 		const auto length = str.length();
 		switch(length){
 			case 1:
@@ -377,22 +377,22 @@ struct [[nodiscard]] IntDeformatter<bool> final{
 					case '1':
 						return Ok(true);
 					case '-':
-						return Err(DeformatError::NegativeBoolean);
+						return Err(ParseNumericError::NegativeBoolean);
 					case '+':
-						return Err(DeformatError::PositiveBoolean);
+						return Err(ParseNumericError::PositiveBoolean);
 					default:	
-						return Err(DeformatError::InvalidBooleanChar);
+						return Err(ParseNumericError::InvalidBooleanChar);
 				}
 			case 4:
 				if(str != TRUE_STR)
-					return Err(DeformatError::InvalidBooleanAlpha);
+					return Err(ParseNumericError::InvalidBooleanAlpha);
 				return Ok(true);
 			case 5:
 				if(str != FALSE_STR)
-					return Err(DeformatError::InvalidBooleanAlpha);
+					return Err(ParseNumericError::InvalidBooleanAlpha);
 				return Ok(false);
 		}
-		return Err(DeformatError::InvalidBooleanLength);
+		return Err(ParseNumericError::InvalidBooleanLength);
 	}
 };
 
@@ -427,12 +427,12 @@ struct [[nodiscard]] FixedPointSynthesizer final{
 		};
 		
 		if (dump.num_frac_digits == 0){
-			return apply_sign(static_cast<T>(dump.digit_part));
+			return apply_sign(static_cast<T>(dump.trunc_part));
 		}else{
 
 			const T res = T::from_bits(
-				static_cast<D>((uint64_t(dump.frac_part) * INV_POW10_TABLE[dump.num_frac_digits]) >> 32)
-			) + static_cast<T>(dump.digit_part);
+				static_cast<D>((uint64_t(dump.fract_part) * INV_POW10_TABLE[dump.num_frac_digits]) >> 32)
+			) + static_cast<T>(dump.trunc_part);
 
 			return apply_sign(res);
 		}
@@ -454,7 +454,7 @@ struct [[nodiscard]] FixedPointDeformatter final:public BasicFixedPointDeformatt
 	static constexpr uint32_t DIGIT_MAX = uint32_t(
 		std::numeric_limits<math::fixed<NUM_Q, D>>::max());	
 
-	static constexpr DestringResult<T> parse(const StringView str){
+	static constexpr ParseNumericResult<T> parse(const StringView str){
 		//从字符串dump出相关信息
 		const FstrDump dump = ({
 			const auto res = FstrDump::parse(str);
@@ -465,20 +465,20 @@ struct [[nodiscard]] FixedPointDeformatter final:public BasicFixedPointDeformatt
 
 		//进行防溢出检查
 		if constexpr(std::is_unsigned_v<D>){
-			if(dump.is_negative) return Err(DeformatError::NegForUnsigned);
-			if(dump.digit_part > DIGIT_MAX) return Err(DeformatError::Overflow);
+			if(dump.is_negative) return Err(ParseNumericError::NegForUnsigned);
+			if(dump.trunc_part > DIGIT_MAX) return Err(ParseNumericError::Overflow);
 		}else{
 			if(dump.is_negative){
-				if(dump.digit_part > static_cast<uint32_t>(DIGIT_MAX + 1u)){
-					return Err(DeformatError::Underflow);
+				if(dump.trunc_part > static_cast<uint32_t>(DIGIT_MAX + 1u)){
+					return Err(ParseNumericError::Underflow);
 				}
 			}else{
-				if(dump.digit_part > DIGIT_MAX) return Err(DeformatError::Overflow);
+				if(dump.trunc_part > DIGIT_MAX) return Err(ParseNumericError::Overflow);
 			}
 		}
 
 		if(dump.num_frac_digits >= TABLE_LEN){
-			return Err(DeformatError::FracTooLong);
+			return Err(ParseNumericError::FractToolong);
 		}
 
 		return Ok(FixedPointSynthesizer<NUM_Q, D>::synthesize(
@@ -502,7 +502,7 @@ struct [[nodiscard]] FloatDeformatter final{
 		return ret;
 	}();
 
-	static constexpr DestringResult<T> parse(const StringView str){
+	static constexpr ParseNumericResult<T> parse(const StringView str){
 		//从字符串dump出相关信息
 		const FstrDump dump = ({
 			const auto res = FstrDump::parse(str);
@@ -516,10 +516,10 @@ struct [[nodiscard]] FloatDeformatter final{
 		};
 		
 		if (dump.num_frac_digits == 0){
-			return Ok(static_cast<T>(conv_ret(dump.digit_part)));
+			return Ok(static_cast<T>(conv_ret(dump.trunc_part)));
 		}else{
-			const T frac_part = dump.frac_part * TABLE[dump.num_frac_digits];
-			return Ok(conv_ret(frac_part + static_cast<T>(dump.digit_part)));
+			const T fract_part = dump.fract_part * TABLE[dump.num_frac_digits];
+			return Ok(conv_ret(fract_part + static_cast<T>(dump.trunc_part)));
 		}
 	}
 };
@@ -669,14 +669,14 @@ struct DefmtStrDispatcher;
 
 template<>
 struct DefmtStrDispatcher<StringView>{
-	static constexpr DestringResult<StringView> defmt_from_str(StringView str){
+	static constexpr ParseNumericResult<StringView> defmt_from_str(StringView str){
 		return Ok(str);
 	}
 };
 
 template<size_t Q, typename D>
 struct DefmtStrDispatcher<math::fixed<Q, D>>{
-	static constexpr DestringResult<math::fixed<Q, D>> defmt_from_str(StringView str){
+	static constexpr ParseNumericResult<math::fixed<Q, D>> defmt_from_str(StringView str){
 		return FixedPointDeformatter<Q, D>::parse(str);
 	}
 };
@@ -684,7 +684,7 @@ struct DefmtStrDispatcher<math::fixed<Q, D>>{
 template<typename T>
 requires std::is_integral_v<T>	
 struct DefmtStrDispatcher<T>{
-	static constexpr DestringResult<T> defmt_from_str(StringView str){
+	static constexpr ParseNumericResult<T> defmt_from_str(StringView str){
 		return IntDeformatter<T>::parse(str);
 	}
 };
@@ -692,7 +692,7 @@ struct DefmtStrDispatcher<T>{
 template<typename T>
 requires std::is_floating_point_v<T>	
 struct DefmtStrDispatcher<T>{
-	static constexpr DestringResult<T> defmt_from_str(StringView str){
+	static constexpr ParseNumericResult<T> defmt_from_str(StringView str){
 		const auto res = FloatDeformatter::parse(str);
 		if(res.is_err()) return Err(res.unwrap_err());
 		return Ok(res.unwrap());
@@ -701,7 +701,7 @@ struct DefmtStrDispatcher<T>{
 
 
 template<typename T>
-static constexpr DestringResult<T> defmt_from_str(StringView str){
+static constexpr ParseNumericResult<T> defmt_from_str(StringView str){
 	return DefmtStrDispatcher<T>::defmt_from_str(str);
 }
 

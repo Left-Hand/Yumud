@@ -148,6 +148,7 @@ void DmaChannel::launch_transfer(uintptr_t dst_addr, uintptr_t src_addr, const s
 
 
 void DmaChannel::init(const Config & cfg){
+    DMA_DeInit(SPL_INST(p_inst_));
     enable_rcc(EN);
     mode_ = cfg.mode;
     DMA_InitTypeDef DMA_InitStructure;

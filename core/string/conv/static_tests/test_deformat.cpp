@@ -16,13 +16,13 @@ static constexpr D err_bits(const D a, const D b){
 namespace {
 
 [[maybe_unused]] static void test_radix(){
-    static_assert(IntDeformatterGeneric::parse_radix("0x").unwrap_err() == DeformatError::HexBaseOnly);
-    static_assert(IntDeformatterGeneric::parse_radix("0b").unwrap_err() == DeformatError::BinBaseOnly);
-    static_assert(IntDeformatterGeneric::parse_radix("0o").unwrap_err() == DeformatError::OctBaseOnly);
+    static_assert(IntDeformatterGeneric::parse_radix("0x").unwrap_err() == ParseNumericError::HexBaseOnly);
+    static_assert(IntDeformatterGeneric::parse_radix("0b").unwrap_err() == ParseNumericError::BinBaseOnly);
+    static_assert(IntDeformatterGeneric::parse_radix("0o").unwrap_err() == ParseNumericError::OctBaseOnly);
 
-    static_assert(IntDeformatterGeneric::parse_radix("0X").unwrap_err() == DeformatError::HexBaseOnly);
-    static_assert(IntDeformatterGeneric::parse_radix("0B").unwrap_err() == DeformatError::BinBaseOnly);
-    static_assert(IntDeformatterGeneric::parse_radix("0O").unwrap_err() == DeformatError::OctBaseOnly);
+    static_assert(IntDeformatterGeneric::parse_radix("0X").unwrap_err() == ParseNumericError::HexBaseOnly);
+    static_assert(IntDeformatterGeneric::parse_radix("0B").unwrap_err() == ParseNumericError::BinBaseOnly);
+    static_assert(IntDeformatterGeneric::parse_radix("0O").unwrap_err() == ParseNumericError::OctBaseOnly);
 
     static_assert(IntDeformatterGeneric::parse_radix("0B101").unwrap() == Radix(Radix::Kind::Bin));
     static_assert(IntDeformatterGeneric::parse_radix("0x123").unwrap() == Radix(Radix::Kind::Hex));
@@ -44,7 +44,7 @@ namespace {
     static_assert(IntDeformatterGeneric::parse_bare_hex32("00", str::IntMetaInfo::from<uint8_t>()).unwrap() == 0x00);
     static_assert(IntDeformatterGeneric::parse_bare_hex32("f0", str::IntMetaInfo::from<uint8_t>()).unwrap() == 0xf0);
     static_assert(IntDeformatterGeneric::parse_bare_hex32("ff", str::IntMetaInfo::from<uint8_t>()).unwrap() == 0xff);
-    static_assert(IntDeformatterGeneric::parse_bare_hex32("fff", str::IntMetaInfo::from<uint8_t>()).unwrap_err() == DeformatError::StrTooLong);
+    static_assert(IntDeformatterGeneric::parse_bare_hex32("fff", str::IntMetaInfo::from<uint8_t>()).unwrap_err() == ParseNumericError::StrToolong);
 }
 
 [[maybe_unused]] static void test_oct(){
@@ -58,16 +58,16 @@ namespace {
     // 8位类型测试
     static_assert(IntDeformatterGeneric::parse_bare_oct32("000", str::IntMetaInfo::from<uint8_t>()).unwrap() == 0x00);
     static_assert(IntDeformatterGeneric::parse_bare_oct32("377", str::IntMetaInfo::from<uint8_t>()).unwrap() == 0xff);  // 377 octal = 255 decimal
-    static_assert(IntDeformatterGeneric::parse_bare_oct32("400", str::IntMetaInfo::from<uint8_t>()).unwrap_err() == DeformatError::Overflow);  // 400 > 377
+    static_assert(IntDeformatterGeneric::parse_bare_oct32("400", str::IntMetaInfo::from<uint8_t>()).unwrap_err() == ParseNumericError::Overflow);  // 400 > 377
 
     // 边界和错误测试
-    static_assert(IntDeformatterGeneric::parse_bare_oct32("", str::IntMetaInfo::from<uint8_t>()).unwrap_err() == DeformatError::EmptyString);
-    static_assert(IntDeformatterGeneric::parse_bare_oct32("1234", str::IntMetaInfo::from<uint8_t>()).unwrap_err() == DeformatError::StrTooLong);  // 4 > max_digits(3)
-    static_assert(IntDeformatterGeneric::parse_bare_oct32("8", str::IntMetaInfo::from<uint8_t>()).unwrap_err() == DeformatError::DigitExceedsOct);  // 无效八进制字符
-    static_assert(IntDeformatterGeneric::parse_bare_oct32("9", str::IntMetaInfo::from<uint8_t>()).unwrap_err() == DeformatError::DigitExceedsOct);
+    static_assert(IntDeformatterGeneric::parse_bare_oct32("", str::IntMetaInfo::from<uint8_t>()).unwrap_err() == ParseNumericError::EmptyString);
+    static_assert(IntDeformatterGeneric::parse_bare_oct32("1234", str::IntMetaInfo::from<uint8_t>()).unwrap_err() == ParseNumericError::StrToolong);  // 4 > max_digits(3)
+    static_assert(IntDeformatterGeneric::parse_bare_oct32("8", str::IntMetaInfo::from<uint8_t>()).unwrap_err() == ParseNumericError::DigitExceedsOct);  // 无效八进制字符
+    static_assert(IntDeformatterGeneric::parse_bare_oct32("9", str::IntMetaInfo::from<uint8_t>()).unwrap_err() == ParseNumericError::DigitExceedsOct);
 
     // 前导零测试
-    static_assert(IntDeformatterGeneric::parse_bare_oct32("0017777", str::IntMetaInfo::from<uint16_t>()).unwrap_err() == DeformatError::StrTooLong);  // 前导零
+    static_assert(IntDeformatterGeneric::parse_bare_oct32("0017777", str::IntMetaInfo::from<uint16_t>()).unwrap_err() == ParseNumericError::StrToolong);  // 前导零
     static_assert(IntDeformatterGeneric::parse_bare_oct32("17777", str::IntMetaInfo::from<uint16_t>()).unwrap() == 017777);    // 无前导零
 
     // 各种值测试
@@ -77,7 +77,7 @@ namespace {
 
     // 最大长度测试
     static_assert(IntDeformatterGeneric::parse_bare_oct32("77777777777", str::IntMetaInfo::from<uint32_t>()).unwrap_err() 
-        == DeformatError::Overflow);  // 超过32位
+        == ParseNumericError::Overflow);  // 超过32位
 }
 
 [[maybe_unused]] static void test_bin(){
@@ -92,13 +92,13 @@ namespace {
     static_assert(IntDeformatterGeneric::parse_bare_bin32("00000000", str::IntMetaInfo::from<uint8_t>()).unwrap() == 0x00);
     static_assert(IntDeformatterGeneric::parse_bare_bin32("11110000", str::IntMetaInfo::from<uint8_t>()).unwrap() == 0xf0);
     static_assert(IntDeformatterGeneric::parse_bare_bin32("11111111", str::IntMetaInfo::from<uint8_t>()).unwrap() == 0xff);
-    static_assert(IntDeformatterGeneric::parse_bare_bin32("111111111", str::IntMetaInfo::from<uint8_t>()).unwrap_err() == DeformatError::StrTooLong);  // 9 > 8
+    static_assert(IntDeformatterGeneric::parse_bare_bin32("111111111", str::IntMetaInfo::from<uint8_t>()).unwrap_err() == ParseNumericError::StrToolong);  // 9 > 8
 
     // 边界和错误测试
-    static_assert(IntDeformatterGeneric::parse_bare_bin32("", str::IntMetaInfo::from<uint8_t>()).unwrap_err() == DeformatError::EmptyString);
-    static_assert(IntDeformatterGeneric::parse_bare_bin32("2", str::IntMetaInfo::from<uint8_t>()).unwrap_err() == DeformatError::DigitExceedsBin);  // 无效二进制字符
-    static_assert(IntDeformatterGeneric::parse_bare_bin32("a", str::IntMetaInfo::from<uint8_t>()).unwrap_err() == DeformatError::InvalidChar);
-    static_assert(IntDeformatterGeneric::parse_bare_bin32("10101012", str::IntMetaInfo::from<uint8_t>()).unwrap_err() == DeformatError::DigitExceedsBin);
+    static_assert(IntDeformatterGeneric::parse_bare_bin32("", str::IntMetaInfo::from<uint8_t>()).unwrap_err() == ParseNumericError::EmptyString);
+    static_assert(IntDeformatterGeneric::parse_bare_bin32("2", str::IntMetaInfo::from<uint8_t>()).unwrap_err() == ParseNumericError::DigitExceedsBin);  // 无效二进制字符
+    static_assert(IntDeformatterGeneric::parse_bare_bin32("a", str::IntMetaInfo::from<uint8_t>()).unwrap_err() == ParseNumericError::InvalidChar);
+    static_assert(IntDeformatterGeneric::parse_bare_bin32("10101012", str::IntMetaInfo::from<uint8_t>()).unwrap_err() == ParseNumericError::DigitExceedsBin);
 
     // 各种模式测试
     static_assert(IntDeformatterGeneric::parse_bare_bin32("10101010", str::IntMetaInfo::from<uint8_t>()).unwrap() == 0xaa);
@@ -134,9 +134,9 @@ namespace {
         .unwrap().to_bits(), (-1.7_iq16).to_bits()) < 2);
     static_assert(err_bits(FixedPointDeformatter<16, int32_t>::parse("11111.7")
         .unwrap().to_bits(), (11111.7_iq16).to_bits()) < 2);
-    static_assert(FixedPointDeformatter<16, int32_t>::parse("41111.5").unwrap_err() == DeformatError::Overflow);
-    static_assert(FixedPointDeformatter<16, int32_t>::parse("-41111.5").unwrap_err() == DeformatError::Underflow);
-    static_assert(FixedPointDeformatter<16, uint32_t>::parse("-41111.5").unwrap_err() == DeformatError::NegForUnsigned);
+    static_assert(FixedPointDeformatter<16, int32_t>::parse("41111.5").unwrap_err() == ParseNumericError::Overflow);
+    static_assert(FixedPointDeformatter<16, int32_t>::parse("-41111.5").unwrap_err() == ParseNumericError::Underflow);
+    static_assert(FixedPointDeformatter<16, uint32_t>::parse("-41111.5").unwrap_err() == ParseNumericError::NegForUnsigned);
     static_assert(FixedPointDeformatter<16, int32_t>::DIGIT_MAX == 32767);
 
 }

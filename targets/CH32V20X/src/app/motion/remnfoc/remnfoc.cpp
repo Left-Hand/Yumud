@@ -1719,11 +1719,12 @@ void remnfoc_main(){
 
     const auto TEMP_TRIMER = hal::TemperatureTrimer::load();
 
-
+    // DEBUG_PRINTLN("pwup");
 
     [[maybe_unused]] auto poll_repl_activity = [&]{
         [[maybe_unused]] static repl::ReplServer repl_server{&DBG_UART, &DBG_UART};
         repl_server.enable_echo(DISEN);
+        // repl_server.enable_echo(EN);
 
         [[maybe_unused]] static const auto list = script::make_list(
             "root",
@@ -1757,10 +1758,14 @@ void remnfoc_main(){
                 fn_switches_.encoder_harmonic_suppression_en = en;
             }),
 
+            script::make_function(StringView("echo"), [&](StringView str){
+                DEBUG_PRINTLN(str);
+            }),
             
             script::make_function(StringView("rst"), [&](){
                 sys::reset();
             })
+
         );
 
         repl_server.invoke(list);
@@ -1825,7 +1830,7 @@ void remnfoc_main(){
         #endif
 
 
-        if(true)DEBUG_PRINTLN(
+        if(false)DEBUG_PRINTLN(
             math::fixed_downcast<16>(state.traj_state.x1),
             // state.traj_state.x1,
             math::fixed_downcast<16>(state.presmooth_traj_state.x1),

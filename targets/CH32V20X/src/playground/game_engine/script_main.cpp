@@ -52,7 +52,7 @@ private:
 };
 
 template<typename T>
-using DestringResult = strconv::DestringResult<T>;
+using ParseNumericResult = strconv::ParseNumericResult<T>;
 
 
 #if 0
@@ -61,7 +61,7 @@ template<typename T>
 struct StringEntitySeeker{
 
     template<typename SpBeginner, typename SpTerminator>
-    static constexpr DestringResult<std::tuple<size_t, size_t>> match(
+    static constexpr ParseNumericResult<std::tuple<size_t, size_t>> match(
         const StringView str,
         const SpBeginner && beginner,
         const SpBeginner && terminator
@@ -85,7 +85,7 @@ struct StringEntitySeeker{
 template<>
 struct StringEntitySeeker<StringView>{
     template<typename SpBeginner, typename SpTerminator>
-    static constexpr DestringResult<std::tuple<size_t, size_t>> match(
+    static constexpr ParseNumericResult<std::tuple<size_t, size_t>> match(
         const StringView str,
         const SpBeginner && beginner,
         const SpBeginner && terminator
@@ -110,12 +110,12 @@ struct StringEntitySeeker<StringView>{
 
 // struct StringDeformatIterator{
 //     template<typename T>
-//     using DestringResult = strconv::DestringResult;
+//     using ParseNumericResult = strconv::ParseNumericResult;
 
 //     explicit constexpr StringDeformatIterator(StringView str):str_(str){}
 
 //     template<typename T, typename SpSeeker>
-//     constexpr DestringResult<T> next(SpSeeker && sperator_Seeker){
+//     constexpr ParseNumericResult<T> next(SpSeeker && sperator_Seeker){
 //     }
 // private:
 //     StringView str_;
@@ -136,7 +136,7 @@ struct StringEntitySpawner{
     // 输入待序列化对象的可变引用, 以及包含待序列化的对象及后续子句字符串
     // 返回后续子句字符串或错误
     template<typename T>
-    DestringResult<StringView> spawn(T & obj, const StringView str){
+    ParseNumericResult<StringView> spawn(T & obj, const StringView str){
 
         return Ok(str);
     }
