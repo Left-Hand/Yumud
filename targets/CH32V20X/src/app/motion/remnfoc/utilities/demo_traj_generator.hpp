@@ -110,9 +110,10 @@ calc_demo_traj(const uq16 t, const DemoTrajPattern demo_pattern){
             // constexpr auto side_amplitude = 0.0016_iq16;
 
             // constexpr auto freq = 10;
-            constexpr auto freq = 10;
+            constexpr auto freq = 5;
             // constexpr auto side_amplitude = 0.016_iq16;
-            constexpr auto side_amplitude = 0.062_iq16;
+            // constexpr auto side_amplitude = 0.062_iq16;
+            constexpr auto side_amplitude = 0.162_iq16;
 
             const auto p = bool(squpu(freq * t)) * side_amplitude;
 

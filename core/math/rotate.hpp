@@ -38,12 +38,12 @@ static constexpr std::array<int32_t, 2> rotate_bits_sincos_iq31(
     math::fixed<31, int32_t> c
 ){
     int32_t half_x_bits = 0;
-    half_x_bits += intrinsics::mul32hss(x, c.to_bits());
-    half_x_bits += intrinsics::mul32hss(y, -s.to_bits());
+    half_x_bits += fxmath::intrinsics::mul32hss(x, c.to_bits());
+    half_x_bits += fxmath::intrinsics::mul32hss(y, -s.to_bits());
 
     int32_t half_y_bits = 0;
-    half_y_bits += intrinsics::mul32hss(x, s.to_bits());
-    half_y_bits += intrinsics::mul32hss(y, c.to_bits());
+    half_y_bits += fxmath::intrinsics::mul32hss(x, s.to_bits());
+    half_y_bits += fxmath::intrinsics::mul32hss(y, c.to_bits());
 
     return {
         (half_x_bits << 1),

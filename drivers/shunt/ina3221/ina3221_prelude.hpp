@@ -88,7 +88,7 @@ public:
         constexpr AverageTimes(Kind kind):kind_(kind){;}
 
         static constexpr AverageTimes from_times(uint8_t times){
-            uint8_t temp = CTZ(times);
+            uint8_t temp = __builtin_ctz(times);
             uint8_t temp2;
         
             if(times <= 64){

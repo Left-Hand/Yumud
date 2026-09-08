@@ -182,26 +182,6 @@ T RSHIFT(const T x, const int s){
     }
 }
 
-[[nodiscard]] __attribute__((always_inline)) constexpr 
-uint32_t NEXT_POWER_OF_2(const uint32_t x) {
-    return ((x == 0) ? 1 : (1 << (32 - __builtin_clz(x - 1))));
-}
-
-[[nodiscard]] __attribute__((always_inline)) constexpr 
-uint32_t PREV_POWER_OF_2(const uint32_t x) {
-    return (1 << (31 - __builtin_clz(x)));
-}
-
-
-#ifndef CTZ
-#define CTZ(x) __builtin_ctz((size_t)(x))
-#endif
-
-
-#ifndef CLZ
-#define CLZ(x) __builtin_clz(((size_t)(x)) << (PLAT_WIDTH - BITS(x)))
-#endif
-
 
 static constexpr double DEG2RAD_RATIO = (TAU / 360);
 static constexpr double RAD2DEG_RATIO = (360 / TAU);

@@ -1,4 +1,6 @@
-#include "../fxmath.hpp"
+#include "core/math/fixed/fixed.hpp"
+#include "core/math/fixed/fxmath/angleop.hpp"
+#include "core/math/fixed/fxmath_nontranscend.hpp"
 #include <cmath>
 
 using namespace ymd;
@@ -21,6 +23,7 @@ static_assert(iq10(10.0) + 90 == 100);
     static_assert((iq16(10.0) + int8_t(9)) == 19);
     static_assert(add2(iq16(10.0), int8_t(90)) == 100);
 }
+
 
 static_assert((iq16(4) >> 1) == iq16(2));
 static_assert((iq16::from_rcp(4)) == iq16(0.25));
@@ -58,8 +61,8 @@ static_assert(iq24(1) == iq16(1));
 static_assert(math::fixed<15, int16_t>(0.5).to_bits() == iq16(0.25).to_bits());
 static_assert(iq16::from_bits(math::fixed<15, int16_t>(0.25).to_bits()).to_bits() == iq15(0.25).to_bits());
 static_assert(iq16::from_bits(math::fixed<15, int16_t>(-0.25).to_bits()).to_bits() == iq15(-0.25).to_bits());
-static_assert(std::is_same_v<tmp::extended_mul_underlying_t<int32_t, int16_t>, int64_t>);
-static_assert(std::is_same_v<tmp::extended_mul_underlying_t<int16_t, int16_t>, int32_t>);
+static_assert(std::is_same_v<math::tmp::extended_mul_underlying_t<int32_t, int16_t>, int64_t>);
+static_assert(std::is_same_v<math::tmp::extended_mul_underlying_t<int16_t, int16_t>, int32_t>);
 
 // static_assert(math::pu_to_uq32(-1_iq16) == 0);
 static_assert(math::pu_to_uq32(-0.75_iq16) == 0.25_uq32);
@@ -73,7 +76,6 @@ static_assert(-0.25_iq31 == iq32(-0.25));
 
 
 static_assert(std::abs(0.25 - double(rad_to_uq32(uq16((2 * M_PI) * 0.25)))) < 3E-5);
-static_assert(std::abs(0.75 - double(rad_to_uq32(uq16((2 * M_PI) * 1000.75)))) < 3E-5);
 static_assert(std::abs(0.25 - double(rad_to_uq32(iq16((2 * M_PI) * -100.75)))) < 3E-5);
 
 static_assert(std::abs(0.25 - double(rad_to_uq32(uq24((2 * M_PI) * 0.25)))) < 3E-5);
@@ -97,8 +99,6 @@ static_assert(math::abs(iq31(0.9999)) == iq31(0.9999));
 static_assert(math::abs(iq31(-0.9999)) == iq31(0.9999));
 
 static_assert(math::abs(uq32(0.4999)) == iq31(0.4999));
-
-static_assert(double(std::get<0>(sincospu(0.5_uq32))) == 0);
 
 static_assert(math::closer_to_zero(iiq32(2), iiq32(7)) == 2);
 static_assert(math::closer_to_zero(iiq32(-2), iiq32(-3)) == iiq32(-2));

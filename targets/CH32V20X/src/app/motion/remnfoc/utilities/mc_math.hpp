@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/math/realmath.hpp"
+#include "core/math/fixed/fixed_tmp.hpp"
 
 namespace ymd::mc_math{
 
@@ -188,7 +189,7 @@ warp_index(const size_t x, const size_t len){
 
 template<size_t Q1, size_t Q2, 
     typename D1, typename D2, 
-    typename D = tmp::extended_mul_underlying_t<D1, D2>
+    typename D = math::tmp::extended_mul_underlying_t<D1, D2>
     >
 static constexpr math::fixed<Q1 + Q2, D> mul_extended_roundlsb(const math::fixed<Q1, D1> a, const math::fixed<Q2, D2> b) {
     return math::fixed<Q1 + Q2, D>::from_bits(static_cast<D>(a.to_bits()) * static_cast<D>(b.to_bits()));
@@ -327,23 +328,23 @@ static constexpr uq32 sat_ucircle(const uq32 x){
     // \left(-0.125x-0.125\right)x^{4}-\frac{1}{2}x^{2}
 
     const uint32_t x_u32 = x.to_bits();
-    const uint32_t x2_u32 = intrinsics::mul32hu(x_u32, x_u32);
-    const uint32_t x4_u32 = intrinsics::mul32hu(x2_u32, x2_u32);
+    const uint32_t x2_u32 = fxmath::intrinsics::mul32hu(x_u32, x_u32);
+    const uint32_t x4_u32 = fxmath::intrinsics::mul32hu(x2_u32, x2_u32);
 
     uint32_t res1 = (1 << (32 - 3));
 
     // -0.125x-0.125
-    res1 = intrinsics::mul32hu(res1, x_u32) + (1 << (32 - 3));
+    res1 = fxmath::intrinsics::mul32hu(res1, x_u32) + (1 << (32 - 3));
     // \left(-0.125x-0.125\right)x
-    res1 = intrinsics::mul32hu(res1, x4_u32);
+    res1 = fxmath::intrinsics::mul32hu(res1, x4_u32);
 
     res1 += (x2_u32 >> 1);
     res1 = ~res1;
     
     const uint32_t one_minus_x4_u32 = ~x4_u32;
-    const uint32_t x8_u32 = intrinsics::mul32hu(x4_u32, x4_u32);
+    const uint32_t x8_u32 = fxmath::intrinsics::mul32hu(x4_u32, x4_u32);
     uint32_t res2 = one_minus_x4_u32;
-    res2 += intrinsics::mul32hu(x8_u32 >> 1, one_minus_x4_u32);
+    res2 += fxmath::intrinsics::mul32hu(x8_u32 >> 1, one_minus_x4_u32);
 
     return uq32::from_bits(std::min(res1, res2));
 }
@@ -359,9 +360,9 @@ static constexpr math::fixed<Q, uint32_t> heightleg(
     if(hypotenuse_sq64 <= baseside_sq64) return 0;
 
     return math::fixed<Q, uint32_t>::from_bits(
-        fxmath::details::IqSqrtIntermediate::template 
-            from_sqsum64u_nonzero<Q, fxmath::details::SqrtNormStrategy::MAG>(hypotenuse_sq64 - baseside_sq64)
-        .template compute<Q, fxmath::details::SqrtNormStrategy::MAG>()
+        fxmath::impl::SqrtIntermediate::template 
+            from_sqsum64u_nonzero<Q, fxmath::impl::SqrtNormStrategy::MAG>(hypotenuse_sq64 - baseside_sq64)
+        .template compute<Q, fxmath::impl::SqrtNormStrategy::MAG>()
     );
 }
 

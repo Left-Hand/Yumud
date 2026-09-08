@@ -231,11 +231,11 @@ struct GcodeValue{
     constexpr T to_numeric() const noexcept {
         if constexpr(std::is_floating_point_v<T>){
             return to_floating<T>();
-        }else if constexpr(tmp::is_fixed_point_v<T>){
-            static constexpr size_t Q_NUM = tmp::fixed_point_qnum_v<T>;
+        }else if constexpr(tmp::is_fixedpoint_v<T>){
+            static constexpr size_t Q_NUM = tmp::fixedpoint_qnum_v<T>;
             return to_fixed<
                 Q_NUM, 
-                tmp::fixed_point_underlying_type_t<T>
+                tmp::fixedpoint_underlying_type_t<T>
             >();
         }
         __builtin_unreachable();

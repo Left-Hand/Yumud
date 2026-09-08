@@ -199,6 +199,19 @@ uint32_t sys::clock::get_ahb_clk_freq(){
 }
 
 
+[[nodiscard]] __attribute__((always_inline)) constexpr 
+uint32_t NEXT_POWER_OF_2(const uint32_t x) {
+    return ((x == 0) ? 1 : (1 << (32 - __builtin_clz(x - 1))));
+}
+
+[[nodiscard]] __attribute__((always_inline)) constexpr 
+uint32_t PREV_POWER_OF_2(const uint32_t x) {
+    return (1 << (31 - __builtin_clz(x)));
+}
+
+
+
+
 void sys::clock::set_ahb_div(const uint8_t _div){
 
     uint8_t div = NEXT_POWER_OF_2(_div);

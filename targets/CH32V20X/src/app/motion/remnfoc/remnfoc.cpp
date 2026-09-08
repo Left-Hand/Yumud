@@ -756,7 +756,6 @@ __no_inline static void setup_adc(){
 
     lld::adc_enable_scan(p_inst_, EN);  
 
-
     ADC_ExternalTrigConvCmd((p_inst_), ENABLE);
     ADC_ExternalTrigInjectedConvCmd((p_inst_), ENABLE);
 
@@ -1343,7 +1342,7 @@ void remnfoc_main(){
 
 
         auto calc_encoder_eps = [](const iq32 * table_data, const uq32 raw_turns) -> iq32{
-            auto index = intrinsics::mul32hu(SIDESHAFT_EPS_TABLE_LENGTH, raw_turns.to_bits());
+            auto index = fxmath::intrinsics::mul32hu(SIDESHAFT_EPS_TABLE_LENGTH, raw_turns.to_bits());
             const auto frac = (raw_turns * SIDESHAFT_EPS_TABLE_LENGTH);
 
             auto next_index = mc_math::warp_index(index + 1, SIDESHAFT_EPS_TABLE_LENGTH);
@@ -1598,7 +1597,7 @@ void remnfoc_main(){
                     const auto mech_eps = warp_encoder_err(cmd_mech_turns, encoder_position_raw);
 
                     const auto frac = (encoder_position_raw * SIDESHAFT_EPS_TABLE_LENGTH);
-                    const auto index = intrinsics::mul32hu(SIDESHAFT_EPS_TABLE_LENGTH, encoder_position_raw.to_bits());
+                    const auto index = fxmath::intrinsics::mul32hu(SIDESHAFT_EPS_TABLE_LENGTH, encoder_position_raw.to_bits());
 
                     const auto table_index = mc_math::warp_index(index + (frac >= 0.5_uq32), SIDESHAFT_EPS_TABLE_LENGTH);
 
@@ -1723,8 +1722,8 @@ void remnfoc_main(){
 
     [[maybe_unused]] auto poll_repl_activity = [&]{
         [[maybe_unused]] static repl::ReplServer repl_server{&DBG_UART, &DBG_UART};
-        repl_server.enable_echo(DISEN);
-        // repl_server.enable_echo(EN);
+        // repl_server.enable_echo(DISEN);
+        repl_server.enable_echo(EN);
 
         [[maybe_unused]] static const auto list = script::make_list(
             "root",
@@ -1818,7 +1817,7 @@ void remnfoc_main(){
             static constexpr size_t LG2_RESOLUTION = 12;
             static constexpr size_t Q_NUM = 20;
             static constexpr size_t LEFT_SHIFTS = LG2_RESOLUTION + (32u - Q_NUM); 
-            int32_t bits = intrinsics::mul32hsu(curr_err.to_bits(), 1u << LEFT_SHIFTS);
+            int32_t bits = fxmath::intrinsics::mul32hsu(curr_err.to_bits(), 1u << LEFT_SHIFTS);
             return int16_t(bits);
         };
 
@@ -1830,7 +1829,8 @@ void remnfoc_main(){
         #endif
 
 
-        if(false)DEBUG_PRINTLN(
+        if(true)DEBUG_PRINTLN(
+        // if(false)DEBUG_PRINTLN(
             math::fixed_downcast<16>(state.traj_state.x1),
             // state.traj_state.x1,
             math::fixed_downcast<16>(state.presmooth_traj_state.x1),

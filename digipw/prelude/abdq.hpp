@@ -144,7 +144,7 @@ struct [[nodiscard]] alignas(sizeof(T)) AlphaBetaCoord final{
     }
 
 private:
-    using factor_type = std::conditional_t<tmp::is_fixed_point_v<T>, uq32, T>;
+    using factor_type = std::conditional_t<tmp::is_fixedpoint_v<T>, uq32, T>;
     static constexpr factor_type TWO_BY_3 = factor_type(2.0/3);
     static constexpr factor_type SQRT3_BY_3 = factor_type(1.73205080757 / 3);
     static constexpr factor_type SQRT3_BY_2 = factor_type(1.73205080757 / 2);
@@ -187,7 +187,7 @@ struct [[nodiscard]] alignas(sizeof(T)) AlphaBetaZeroCoord final{
     }
 
 private:
-    using factor_type = std::conditional_t<tmp::is_fixed_point_v<T>, uq32, T>;
+    using factor_type = std::conditional_t<tmp::is_fixedpoint_v<T>, uq32, T>;
     static constexpr factor_type TWO_BY_3 = static_cast<factor_type>(2.0/3);
     static constexpr factor_type SQRT3_BY_3 = static_cast<factor_type>(1.73205080757 / 3);
     static constexpr factor_type SQRT3_BY_2 = static_cast<factor_type>(1.73205080757 / 2);

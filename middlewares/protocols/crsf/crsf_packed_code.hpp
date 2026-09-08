@@ -308,9 +308,9 @@ struct [[nodiscard]] GpsCoordinateCode final{
         if constexpr(std::is_floating_point_v<T>){
             constexpr T FACTOR = static_cast<T>(1.0 / 10000000.0 / 360);
             return bits * FACTOR;
-        }else if constexpr(tmp::is_fixed_point_v<T>){ 
+        }else if constexpr(tmp::is_fixedpoint_v<T>){ 
             static constexpr uint32_t FACTOR = 
-                static_cast<uint32_t>(1ull << (tmp::fixed_point_qnum_v<T> + 32)) / (1E7 * 360);
+                static_cast<uint32_t>(1ull << (tmp::fixedpoint_qnum_v<T> + 32)) / (1E7 * 360);
 
             const auto ret_bits = 
                 static_cast<int32_t>((static_cast<int64_t>(bits) * FACTOR) >> 32);

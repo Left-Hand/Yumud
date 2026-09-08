@@ -1,17 +1,16 @@
 #pragma once
 
-#include "../fxmath/fconv.hpp"
-#include "../fxmath/div.hpp"
-#include "../fixed.hpp"
+#include "../fconv.hpp"
+#include "../div.hpp"
+#include "core/math/fixed/fixed.hpp"
 
 
 #include <cmath>
 
 using namespace ymd;
 using namespace ymd::fxmath;
-using namespace ymd::fxmath::details;
+using namespace ymd::fxmath::impl;
 using namespace ymd::literals;
-
 
 
 template<typename T>
