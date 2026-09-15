@@ -4,7 +4,7 @@
 #include "core/math/real.hpp"
 
 #include "hal/conn/can/hw_singleton.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 
 using namespace ymd;
 
@@ -54,6 +54,8 @@ void can_tb( hal::Can & can, bool is_tx){
         while(true);
     }
 
+    const auto led_pin_ = hal::PC<13>().into();
+    const auto led2_pin_ = hal::PC<13>().into();
     while(1){
         if(is_tx){
             static uint8_t cnt = 0;
@@ -74,18 +76,18 @@ void can_tb( hal::Can & can, bool is_tx){
             // }
 
             while(can.available()){
-                hal::ClassicCanFrame frame_r = can.try_read().unwrap().clone();
-                DEBUG_PRINTLN("rx", frame_r);
+                hal::ClassicCanFrame rx_frame = can.try_read().unwrap().clone();
+                DEBUG_PRINTLN("rx", rx_frame);
             }
 
             cnt++;
             clock::delay(200ms);
-            hal::PC<13>().write(~hal::PC<13>().read());
+            led_pin_.write(~led_pin_.read());
         }else{
             DEBUG_PRINTLN("ava", can.available());
             while(can.available()){
-                const hal::ClassicCanFrame frame_r = can.try_read().unwrap().clone();
-                DEBUG_PRINTLN("rx", frame_r);
+                const hal::ClassicCanFrame rx_frame = can.try_read().unwrap().clone();
+                DEBUG_PRINTLN("rx", rx_frame);
             }
 
             const auto frame = hal::ClassicCanFrame::from_parts(
@@ -96,7 +98,7 @@ void can_tb( hal::Can & can, bool is_tx){
             can.try_write(frame).examine();
 
             clock::delay(200ms);
-            hal::PC<14>().toggle();
+            led2_pin_.write(~led2_pin_.read());
         }
     }
 }

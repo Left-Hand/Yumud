@@ -1,13 +1,14 @@
 #pragma once
 
 #include "../uart_base.hpp"
-#include "hal/gpio/gpio.hpp"
+#include "hal/gpio/pin.hpp"
 
 namespace ymd::hal{
 class SoftUart final: public UartBase{
 public:
 
-    SoftUart(Gpio & tx_pin, Gpio & rx_pin): tx_pin_(tx_pin), rx_pin_(rx_pin){;}
+    SoftUart(hal::PinErased  & tx_pin, hal::PinErased  & rx_pin): 
+        tx_pin_(tx_pin), rx_pin_(rx_pin){;}
 
     void init(const Config & cfg);
 
@@ -25,13 +26,13 @@ public:
         return tx_queue_.try_push(byte);
     }
 
-    Gpio & tx_pin(){return tx_pin_;}
-    Gpio & rx_pin(){return rx_pin_;}
+    hal::PinErased  & tx_pin(){return tx_pin_;}
+    hal::PinErased  & rx_pin(){return rx_pin_;}
     void set_parity(const Parity parity);
 
 private:
-    Gpio tx_pin_;
-    Gpio rx_pin_;
+    hal::PinErased  tx_pin_;
+    hal::PinErased  rx_pin_;
     Parity parity_ = Parity::None;
 
     enum class ByteProg: int8_t{

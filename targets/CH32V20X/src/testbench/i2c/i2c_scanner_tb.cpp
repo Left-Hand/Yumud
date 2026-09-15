@@ -10,7 +10,7 @@
 #include "hal/conn/i2c/i2cdrv.hpp"
 
 #include "hal/conn/uart/hw_singleton.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 
 
 #include <bitset>
@@ -89,8 +89,8 @@ void i2c_scanner_main(){
     });
     DEBUGGER.retarget(&DEBUGGER_INST);
     // DEBUGGER.force_sync();
-    auto scl_pin_ = SCL_PIN;
-    auto sda_pin_ = SDA_PIN;
+    auto scl_pin_ = SCL_PIN.into().erase();
+    auto sda_pin_ = SDA_PIN.into().erase();
     hal::SoftI2c i2c{scl_pin_, sda_pin_};
     i2c.init({
         .baudrate = hal::NearestFreq(200_KHz)

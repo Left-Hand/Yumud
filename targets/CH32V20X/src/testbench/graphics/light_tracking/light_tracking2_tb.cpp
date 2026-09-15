@@ -29,12 +29,12 @@ using namespace ymd::math;
 
 [[maybe_unused]] __no_inline
 static void filter(const std::span<RGB565> row) {
-    static constexpr size_t WINDOW_SIZE = 3; // 3x3 ��ֵ�˲�����
+    static constexpr size_t WINDOW_SIZE = 3; // 3x3 閿熸枻鎷峰€奸敓鍓胯鎷烽敓鏂ゆ嫹閿熸枻鎷�
     static constexpr size_t HALF_WINDOW = WINDOW_SIZE / 2;
 
 
     if (row.size() < WINDOW_SIZE) {
-        // ����г���С��3���޷�������ֵ�˲�
+        // 閿熸枻鎷烽敓鏂ゆ嫹璋愰敓鏂ゆ嫹閿熷彨鈽呮嫹閿燂拷3閿熸枻鎷烽敓鐫嚖鎷烽敓鏂ゆ嫹閿熸枻鎷烽敓鏂ゆ嫹鍊奸敓鍓胯鎷�
         return;
     }
 
@@ -42,7 +42,7 @@ static void filter(const std::span<RGB565> row) {
     std::array<RGB565, WINDOW_SIZE> window;
 
     for (size_t i = 0; i < row.size(); ++i) {
-        // �ռ������ڵ�����
+        // 閿熺Ц纭锋嫹閿熸枻鎷烽敓鏂ゆ嫹閿熻妭纰夋嫹閿熸枻鎷烽敓鏂ゆ嫹
         for (size_t j = 0; j < WINDOW_SIZE; ++j) {
             size_t index = i + j - HALF_WINDOW;
             if (index < 0) {
@@ -53,10 +53,10 @@ static void filter(const std::span<RGB565> row) {
             window[j] = row[index];
         }
 
-        // �Դ����ڵ����ؽ�������
+        // 閿熺殕杈炬嫹閿熸枻鎷烽敓鑺傜鎷烽敓鏂ゆ嫹閿熸埅鏂ゆ嫹閿熸枻鎷烽敓鏂ゆ嫹閿熸枻鎷�
         std::sort(window.begin(), window.end());
 
-        // ȡ��ֵ
+        // 鍙栭敓鏂ゆ嫹鍊�
         row[i] = window[HALF_WINDOW];
     }
 }
@@ -430,35 +430,15 @@ void light_tracking_main(void){
     auto dev_rst = hal::PB<7>();
     #else
     auto & spi = hal::spi1;
-    auto lcd_blk = hal::PA<10>();
-    auto lcd_cs = hal::PA<15>();
-    auto lcd_dc = hal::PA<11>();
-    auto dev_rst = hal::PA<12>();
+    auto lcd_blk = hal::PA<10>().into().erase();
+    auto lcd_cs = hal::PA<15>().into().erase();
+    auto lcd_dc = hal::PA<11>().into().erase();
+    auto dev_rst = hal::PA<12>().into().erase();
     
 
-    lcd_blk.outpp(HIGH);
+    lcd_blk.mode_outpp();
+    lcd_blk.set_high();
     #endif
-
-    // lcd_cs.outpp();
-    // while(true){
-    //     lcd_cs = HIGH;
-    //     lcd_cs = LOW;
-    //     lcd_cs = HIGH;
-    //     lcd_cs = LOW;
-    //     lcd_cs = HIGH;
-    //     lcd_cs = LOW;
-    //     clock::delay(20us);
-    //     for(size_t i = 0; i < 100; i++){
-    //         lcd_cs.set();
-    //         __nopn(4);
-    //         lcd_cs.clr();
-    //         __nopn(4);
-    //     }
-    //     clock::delay(20us);
-    // }
-
-    // spi.bind_cs_pin(lcd_cs, 0);
-    const auto spi_rank = spi.allocate_cs_pin(&lcd_cs).unwrap();
     // spi.init(144_MHz, CommStrategy::Blocking);
 
     hal::spi1.init({
@@ -471,12 +451,13 @@ void light_tracking_main(void){
 
     // ST7789 displayer({{spi, 0}, lcd_dc, dev_rst}, {240, 134});
     
+    spi.bind_cs_pin(0_nth, lcd_cs);
     ST7789 displayer(
         ST7789_Transport{
             &spi, 
-            spi_rank, 
-            &lcd_dc, 
-            &dev_rst
+            hal::SpiSlaveRank{0}, 
+            lcd_dc, 
+            dev_rst
         }, 
         {240, 135}
     );

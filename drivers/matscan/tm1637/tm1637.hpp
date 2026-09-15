@@ -17,7 +17,7 @@ class TM1637 final:public _TM1637_Prelude{
 public:
     using Phy = TM1637_Transport;
 
-    TM1637(hal::Gpio & scl_pin, hal::Gpio & sda_pin): 
+    TM1637(hal::PinErased  scl_pin, hal::PinErased  sda_pin): 
         transport_(TM1637_Transport(scl_pin, sda_pin)){;}
 
 

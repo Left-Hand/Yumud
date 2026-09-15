@@ -20,7 +20,7 @@
 #include "hal/conn/i2c/soft/soft_i2c.hpp"
 #include "hal/conn/uart/hw_singleton.hpp"
 #include "hal/conn/spi/hw_singleton.hpp"
-#include "hal/gpio/gpio.hpp"
+#include "hal/gpio/pin.hpp"
 
 #include "drivers/encoder/magnetic/MT6816/mt6816.hpp"
 #include "drivers/Storage/EEprom/AT24CXX/at24cxx.hpp"
@@ -397,8 +397,8 @@ static void motorcheck_tb(drivers::EncoderIntf & encoder,digipw::StepperPwmGen &
     clock::delay(400ms);
 
     {
-        hal::Gpio ena_gpio = hal::PB<0>();
-        hal::Gpio enb_gpio = hal::PA<7>();
+        hal::Pin ena_gpio = hal::PB<0>();
+        hal::Pin enb_gpio = hal::PA<7>();
         ena_gpio.outpp(HIGH);
         enb_gpio.outpp(HIGH);
     }
@@ -474,7 +474,7 @@ static void motorcheck_tb(drivers::EncoderIntf & encoder,digipw::StepperPwmGen &
     auto & inj_b = adc.inj<2>();
 
     auto isr_trig_gpio = hal::PC<13>();
-    isr_trig_gpio.outpp();
+    isr_trig_gpio.mode_outpp();
 
     adc.register_nvic(hal::NvicPriorityCode::highest(),  EN);
     adc.enable_interrupt(hal::AdcIT::JEOC, EN);
@@ -533,8 +533,8 @@ void mystepper_main(){
     // DEBUG_PRINTLN(hash(.unwrap()));
     clock::delay(400ms);
 
-    hal::Gpio ena_gpio = hal::PB<0>();
-    hal::Gpio enb_gpio = hal::PA<7>();
+    hal::Pin ena_gpio = hal::PB<0>();
+    hal::Pin enb_gpio = hal::PA<7>();
     ena_gpio.outpp(HIGH);
     enb_gpio.outpp(HIGH);
 
@@ -630,7 +630,7 @@ void mystepper_main(){
     [[maybe_unused]] auto isr_trig_gpio = hal::PC<13>();
     [[maybe_unused]] auto PROGRAM_FAULT_LED = hal::PC<14>();
 
-    isr_trig_gpio.outpp();
+    isr_trig_gpio.mode_outpp();
 
     auto & spi = hal::spi1;
     spi.init({

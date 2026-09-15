@@ -6,7 +6,7 @@
 #include "core/clock/time.hpp"
 #include "core/stream/buf_stream.hpp"
 
-#include "hal/gpio/gpio.hpp"
+#include "hal/gpio/pin.hpp"
 #include "hal/conn/spi/hw_singleton.hpp"
 #include "hal/conn/uart/hw_singleton.hpp"
 #include "hal/conn/i2c/i2cdrv.hpp"
@@ -184,29 +184,31 @@ void smc2025_main(){
         .baudrate = hal::NearestFreq(144_MHz)
     });
     
-    auto lcd_blk = hal::PD<0>();
-    lcd_blk.outpp(HIGH);
+    auto lcd_blk = hal::PD<0>().into();
+    lcd_blk.mode_outpp();
+    lcd_blk.set_high();
 
-    auto lcd_dc = hal::PD<7>();
-    auto dev_rst = hal::PB<7>();
-    auto spi_cs_gpio = hal::PD<4>();
-    const auto spi_rank = spi.allocate_cs_pin(&spi_cs_gpio).unwrap();
+    auto lcd_dc = hal::PD<7>().into().erase();
+    auto dev_rst = hal::PB<7>().into().erase();
+    auto spi_cs_pin = hal::PD<4>().into().erase();
+    spi.bind_cs_pin(0_nth, spi_cs_pin);
+    const auto spi_rank = hal::SpiSlaveRank(0);
 
     drivers::ST7789 tft{
-        drivers::ST7789_Transport{&spi, spi_rank, &lcd_dc, &dev_rst}, 
+        drivers::ST7789_Transport{&spi, spi_rank, lcd_dc, hal::NullablePinErased::from(dev_rst)}, 
         {240, 240}
     };
 
     tft.init(drivers::st7789_preset::_320X170{}).examine();
 
-    auto cam_i2c_scl = hal::PD<2>();
-    auto cam_i2c_sda = hal::PC<12>();
-    hal::SoftI2c cam_i2c{cam_i2c_scl, cam_i2c_sda};
+    auto cam_i2c_scl = hal::PD<2>().into().erase();
+    auto cam_i2c_sda = hal::PC<12>().into().erase();
+    auto cam_i2c = hal::SoftI2c{cam_i2c_scl, cam_i2c_sda};
     cam_i2c.init({.baudrate = hal::NearestFreq(100_KHz)});
 
-    auto i2c_scl = hal::PB<3>();
-    auto i2c_sda = hal::PB<5>();
-    hal::SoftI2c i2c{i2c_scl, i2c_sda};
+    auto i2c_scl = hal::PB<3>().into().erase();
+    auto i2c_sda = hal::PB<5>().into().erase();
+    auto i2c = hal::SoftI2c{i2c_scl, i2c_sda};
     i2c.init({.baudrate = hal::NearestFreq(400_KHz)});
     
     #if 0

@@ -12,7 +12,7 @@
 #include "hal/conn/i2c/soft/soft_i2c.hpp"
 #include "hal/conn/i2c/i2cdrv.hpp"
 #include "hal/timer/hw_singleton.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 #include "hal/conn/uart/hw_singleton.hpp"
 
 #include "drivers/radio/LT8960L/lt8960l.hpp"
@@ -68,7 +68,7 @@ private:
     uint32_t state;
 };
 
-// 扰砝函数
+// 鎵扮牆鍑芥暟
 void scramble(std::span<uint8_t> data) {
     LFSR lfsr;
     for (auto& byte : data) {
@@ -78,7 +78,7 @@ void scramble(std::span<uint8_t> data) {
     }
 }
 
-// 坝扰砝函�?
+// 鍧濇壈鐮濆嚱锟�?
 void descramble(std::span<uint8_t> data) {
     LFSR lfsr;
     for (auto& byte : data) {
@@ -123,14 +123,14 @@ static constexpr Option<std::tuple<Ts...>> make_tuple_from_payload(std::span<con
 
 void lt8960_tb(){
 
-    auto led = hal::PC<13>();
-    led.outpp();
+    auto led_pin_ = hal::PC<13>().into().erase();
+    led_pin_.mode_outpp();
 
-    auto scl1_pin_ = hal::PB<6>();
-    auto sda1_pin_ = hal::PB<7>();
+    auto scl1_pin_ = hal::PB<6>().into().erase();
+    auto sda1_pin_ = hal::PB<7>().into().erase();
 
-    auto scl2_pin_ = hal::PA<9>();
-    auto sda2_pin_ = hal::PA<10>();
+    auto scl2_pin_ = hal::PA<9>().into().erase();
+    auto sda2_pin_ = hal::PA<10>().into().erase();
 
     LT8960L tx_ltr{scl1_pin_, sda1_pin_};
     LT8960L rx_ltr{scl2_pin_, sda2_pin_};
@@ -191,7 +191,7 @@ void lt8960_tb(){
         );
 
         tx_ltr.transmit_rf(std::span(payload)).unwrap();
-        led.toggle();
+        led_pin_.write(~led_pin_.read());
     };
     
     // iq16 mdur;
@@ -216,7 +216,7 @@ void lt8960_tb(){
                 DEBUG_PRINTLN(std::dec, u, v);
             }
         }
-        led.toggle();
+        led_pin_.write(~led_pin_.read());
     };
 
 

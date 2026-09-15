@@ -9,7 +9,7 @@
 #include "core/utils/Result.hpp"
 #include "core/utils/Errno.hpp"
 
-#include "hal/gpio/gpio_intf.hpp"
+
 #include "hal/conn/i2c/i2cdrv.hpp"
 
 #include "hal/conn/i2c/soft/soft_i2c.hpp"
@@ -118,7 +118,7 @@ private:
     hal::SoftI2c i2c_;
 public:
 
-    explicit TM1650_Transport(const hal::Gpio & scl_pin, const hal::Gpio & sda_pin):
+    explicit TM1650_Transport(hal::PinErased scl_pin, hal::PinErased sda_pin):
         i2c_{scl_pin, sda_pin}{;}
 
     IResult<> write_screen(const DisplayCommand cmd, const std::span<const uint8_t, 4> pbuf){
@@ -183,7 +183,7 @@ public:
 
     static constexpr auto NAME = "TM1650";
 
-    explicit TM1650(const hal::Gpio & scl_pin, const hal::Gpio & sda_pin):
+    explicit TM1650(hal::PinErased scl_pin, hal::PinErased sda_pin):
         transport_(scl_pin, sda_pin){;}
 
     IResult<> write_screen(

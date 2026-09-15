@@ -36,63 +36,63 @@ struct OpaGpioMapping{
 
 template<>
 struct OpaGpioMapping<1, -1, 0>{
-    using IoTag = GpioTag<GpioTags::PB, GpioTags::_10>;
+    using IoTag = PinTag<PortSource('B'), 10>;
 };
 
 template<>
 struct OpaGpioMapping<1, -1, 1>{
-    using IoTag = GpioTag<GpioTags::PB, GpioTags::_10>;
+    using IoTag = PinTag<PortSource('B'), 10>;
 };
 
 template<>
 struct OpaGpioMapping<1, 0, 0>{
-    using IoTag = GpioTag<GpioTags::PB, GpioTags::_10>;
+    using IoTag = PinTag<PortSource('B'), 10>;
 };
 
 template<>
 struct OpaGpioMapping<1, 0, 1>{
-    using IoTag = GpioTag<GpioTags::PB, GpioTags::_10>;
+    using IoTag = PinTag<PortSource('B'), 10>;
 };
 
 template<>
 struct OpaGpioMapping<1, 1, 0>{
-    using IoTag = GpioTag<GpioTags::PB, GpioTags::_10>;
+    using IoTag = PinTag<PortSource('B'), 10>;
 };
 
 template<>
 struct OpaGpioMapping<1, 1, 1>{
-    using IoTag = GpioTag<GpioTags::PB, GpioTags::_10>;
+    using IoTag = PinTag<PortSource('B'), 10>;
 };
 
 
 template<>
 struct OpaGpioMapping<2, -1, 0>{
-    using IoTag = GpioTag<GpioTags::PB, GpioTags::_10>;
+    using IoTag = PinTag<PortSource('B'), 10>;
 };
 
 template<>
 struct OpaGpioMapping<2, -1, 1>{
-    using IoTag = GpioTag<GpioTags::PB, GpioTags::_10>;
+    using IoTag = PinTag<PortSource('B'), 10>;
 };
 
 template<>
 struct OpaGpioMapping<2, 0, 0>{
-    using IoTag = GpioTag<GpioTags::PB, GpioTags::_10>;
+    using IoTag = PinTag<PortSource('B'), 10>;
 };
 
 template<>
 struct OpaGpioMapping<2, 0, 1>{
-    using IoTag = GpioTag<GpioTags::PB, GpioTags::_10>;
+    using IoTag = PinTag<PortSource('B'), 10>;
 };
 
 template<>
 struct OpaGpioMapping<2, 1, 0>{
-    using IoTag = GpioTag<GpioTags::PB, GpioTags::_10>;
+    using IoTag = PinTag<PortSource('B'), 10>;
 };
 
 template<>
 struct OpaGpioMapping<2, 1, 1>{
-    using IoTag = GpioTag<GpioTags::PB, GpioTags::_10>;
+    using IoTag = PinTag<PortSource('B'), 10>;
 };
 
 }

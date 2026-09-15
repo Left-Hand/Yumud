@@ -9,32 +9,7 @@
 #include "core/utils/Errno.hpp"
 
 #include "hal/conn/i2c/i2cdrv.hpp"
-#include "hal/gpio/gpio_intf.hpp"
 
-namespace ymd::hal{
-class InterruptInput final{
-public:
-    constexpr InterruptInput(hal::GpioIntf & gpio):
-        gpio_(gpio){;}
-
-    constexpr InterruptInput(const InterruptInput &) = default;
-    constexpr InterruptInput(InterruptInput &&) = default;
-
-
-    [[nodiscard]] bool is_active(){
-        if(active_level_is_high_) return gpio_.read() == HIGH;
-        else return gpio_.read() == LOW;
-    }
-
-    void set_active_level(BoolLevel level){
-        active_level_is_high_ = level == HIGH;
-    }
-private:
-    hal::GpioIntf & gpio_;
-    bool active_level_is_high_ = false;
-};
-
-}
 
 
 namespace ymd::drivers{
@@ -301,11 +276,9 @@ struct HT16K33_Regset:public HT16K33_Prelude{
 class HT16K33_Transport final:public HT16K33_Prelude{
 public:
     HT16K33_Transport(
-        const hal::I2cDrv i2c_drv, 
-        const Option<hal::InterruptInput> int_input
+        const hal::I2cDrv i2c_drv
     ):
-        i2c_drv_(i2c_drv),
-        int_input_(int_input){;}
+        i2c_drv_(i2c_drv){;}
 
     IResult<> write_command(const Command cmd){
         if(const auto res = i2c_drv_.write_blocks<>(cmd.to_u8(), std::endian::little);
@@ -356,17 +329,17 @@ public:
         return Ok();
     }
 
-    [[nodiscard]] bool is_int_io_active(){
-        return int_input_.is_some() and 
-            int_input_.unwrap().is_active();
-    }
+    // [[nodiscard]] bool is_int_io_active(){
+    //     return int_input_.is_some() and 
+    //         int_input_.unwrap().is_active();
+    // }
 
-    [[nodiscard]] bool has_int_io() const noexcept {
-        return int_input_.is_some();
-    }
+    // [[nodiscard]] bool has_int_io() const noexcept {
+    //     return int_input_.is_some();
+    // }
 private:
     hal::I2cDrv i2c_drv_;
-    Option<hal::InterruptInput> int_input_;
+    // Option<hal::InterruptInput> int_input_;
 };
 
 }

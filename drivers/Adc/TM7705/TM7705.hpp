@@ -86,11 +86,11 @@ public:
         drdy_pin_{cfg.drdy_pin.deref()}
         {;}
 private:
-    hal::Gpio & sclk_pin_;
-    hal::Gpio & dout_pin_;
-    hal::Gpio & din_pin_;
-    hal::Gpio & cs_pin_;
-    hal::Gpio & drdy_pin_;
+    hal::PinErased  sclk_pin_;
+    hal::PinErased  dout_pin_;
+    hal::PinErased  din_pin_;
+    hal::PinErased  cs_pin_;
+    hal::PinErased  drdy_pin_;
 
     IResult<> write_byte(uint8_t dat1);
     IResult<> read_byte(uint8_t & ret);

@@ -3,7 +3,7 @@
 #include "can_layout.hpp"
 
 #include "hal/sysmisc/nvic/nvic.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 
 #include "core/debug/debug.hpp"
 #include "core/utils/scope_guard.hpp"

@@ -51,7 +51,7 @@ struct ST7789V3_Transport final:
     explicit ST7789V3_Transport(
         Some<hal::Spi *> spi,
         const hal::SpiSlaveRank rank,
-        Option<hal::Gpio &> may_nrst_gpio = None
+        Option<hal::PinErased > may_nrst_gpio = None
     ):  
         spi_(spi.deref()), 
         rank_(rank), 
@@ -59,19 +59,22 @@ struct ST7789V3_Transport final:
         {};
 
     IResult<> init(){
-        if(may_nrst_pin_.is_some())
-            may_nrst_pin_.unwrap().outpp(HIGH);
+        if(may_nrst_pin_.is_some()){
+            auto pin = may_nrst_pin_.unwrap();
+            pin.mode_outpp();
+            pin.set_high();
+        }
 
         return reset();
     }
 
     IResult<> reset(){
         if(may_nrst_pin_.is_none()) return Ok();
-        auto & nrst_gpio = may_nrst_pin_.unwrap();
+        auto & nrst_pin = may_nrst_pin_.unwrap();
         clock::delay(10ms);
-        nrst_gpio.set_low();
+        nrst_pin.set_low();
         clock::delay(10ms);
-        nrst_gpio.set_high();
+        nrst_pin.set_high();
         return Ok();
     }
 
@@ -136,7 +139,7 @@ private:
     hal::Spi & spi_;
     hal::SpiSlaveRank rank_;
 
-    Option<hal::Gpio &> may_nrst_pin_;
+    Option<hal::PinErased > may_nrst_pin_;
 
     template<hal::valid_spi_data T>
     [[nodiscard]] hal::HalResult transport_write_single(

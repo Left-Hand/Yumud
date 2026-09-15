@@ -15,7 +15,7 @@
 #include "core/string/utils/simularity/ngram.hpp"
 
 #include "hal/conn/uart/hw_singleton.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 
 #include "drivers/lidar/STL06N/stl06n_lidar.hpp"
 
@@ -76,8 +76,8 @@ void stl06n_main(){
         .finalize();
 
 
-    auto watch_pin_ = hal::PA<11>();
-    watch_pin_.set_mode(hal::GpioMode::OutPP);
+    auto watch_pin_ = hal::PA<11>().into();
+    watch_pin_.mode_outpp();
     watch_pin_.set_low();
 
     volatile size_t lidar_sector_count_ = 0;
@@ -239,8 +239,8 @@ void stl06n_main(){
 
     repl_server.enable_echo(EN);
 
-    auto led = hal::PC<13>();
-    led.outpp();
+    auto led_pin_ = hal::PC<13>().into().erase();
+    led_pin_.mode_outpp();
 
 
     auto add2 = [&](const iq24 a, const int8_t b) -> iq16 {return a + b;};
@@ -250,7 +250,7 @@ void stl06n_main(){
             script::make_function("rst", [](){sys::reset();}),
             script::make_function("outen", [&](){repl_server.enable_echo(EN);}),
             script::make_function("outdis", [&](){repl_server.enable_echo(DISEN);}),
-            script::make_function("led", [&](const bool on){led.write(on ? HIGH : LOW);}),
+            script::make_function("led", [&](const bool on){led_pin_.write(on ? HIGH : LOW);}),
             script::make_function("add2", add2),
             script::make_function("add", [&](const uint8_t a, const uint8_t b){return a + b;}),
             script::make_function("add3", [&](const float a, const float b){return a + b;}),

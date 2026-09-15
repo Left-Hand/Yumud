@@ -19,11 +19,11 @@
 
 
 
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 #include "hal/conn/uart/hw_singleton.hpp"
 #include "hal/timer/timer.hpp"
 #include "hal/analog/adc/hw_singleton.hpp"
-#include "hal/gpio/gpio.hpp"
+#include "hal/gpio/pin.hpp"
 #include "hal/conn/spi/hw_singleton.hpp"
 #include "hal/conn/uart/hw_singleton.hpp"
 #include "hal/conn/i2c/i2cdrv.hpp"
@@ -73,7 +73,8 @@ void render_main(){
 
 
     auto lcd_blk_pin = hal::PD<0>();
-    lcd_blk_pin.outpp(HIGH);
+    lcd_blk_pin.mode_outpp();
+    lcd_blk_pin.set_high();
 
     auto lcd_dc_pin = hal::PD<7>();
     auto lcd_nrst_pin = hal::PB<7>();
@@ -86,25 +87,27 @@ void render_main(){
         .baudrate = hal::NearestFreq(72_MHz)
     });
 
-    auto lcd_blk_pin = hal::PD<0>();
-    lcd_blk_pin.outpp(HIGH);
+    auto lcd_blk_pin = hal::PD<0>().into();
+    lcd_blk_pin.mode_outpp();
+    lcd_blk_pin.set_high();
 
-    auto lcd_dc_pin = hal::PD<7>();
-    auto lcd_nrst_pin = hal::PB<7>();
-    auto lcd_cs_pin = hal::PD<4>();
+    auto lcd_dc_pin = hal::PD<7>().into().erase();
+    auto lcd_nrst_pin = hal::PB<7>().into().erase();
+    auto lcd_cs_pin = hal::PD<4>().into().erase();
     #endif
 
-    lcd_nrst_pin.outpp();
+    lcd_nrst_pin.mode_outpp();
     lcd_nrst_pin.set_low();
     clock::delay(10ms);
     lcd_nrst_pin.set_high();
 
 
 
-    const auto spi_rank = spi.allocate_cs_pin(&lcd_cs_pin).unwrap();
+    spi.bind_cs_pin(0_nth, lcd_cs_pin);
+    const auto spi_rank = hal::SpiSlaveRank(0);
 
     drivers::ST7789 tft{
-        drivers::ST7789_Transport{&spi, spi_rank, &lcd_dc_pin, &lcd_nrst_pin}, 
+        drivers::ST7789_Transport{&spi, spi_rank, lcd_dc_pin, lcd_nrst_pin}, 
         {LCD_WIDTH, LCD_HEIGHT}
     };
 

@@ -8,7 +8,7 @@ struct Key final{
 
 public:
     struct Config{
-        hal::Gpio & gpio;
+        hal::PinErased  gpio;
         BoolLevel act_level;
 		uint8_t flip_threshold = 2;
 		uint8_t pipe_length = 8;
@@ -39,12 +39,12 @@ public:
         return now_state == true;
     }
 
-    hal::Gpio & io(){
+    hal::PinErased  io(){
         return gpio_;
     }
 
 private:
-    hal::Gpio & gpio_;
+    hal::PinErased  gpio_;
     BoolLevel act_level_;
     dsp::DebounceFilter filter_;
 

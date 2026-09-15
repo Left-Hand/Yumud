@@ -3,7 +3,7 @@
 #include "core/utils/default.hpp"
 #include "hal/conn/uart/hw_singleton.hpp"
 #include "hal/conn/i2c/soft/soft_i2c.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 
 #include "src/testbench/tb.h"
 
@@ -35,24 +35,24 @@ void vl53l5cx_main(){
 
 
     // DEBUGGER.no_brackets();
-    auto scl_pin_ = SCL_PIN;
-    auto sda_pin_ = SDA_PIN;
+    auto scl_pin_ = SCL_PIN.into().erase();
+    auto sda_pin_ = SDA_PIN.into().erase();
     hal::SoftI2c i2c{scl_pin_, sda_pin_};
     i2c.init({
         .baudrate = hal::NearestFreq(400_KHz)
     });
 
-    auto red_led_pin_ = hal::PC<13>();
-    auto blue_led_pin_ = hal::PC<14>();
-    red_led_pin_.outpp();
-    blue_led_pin_.outpp();
+    auto red_led_pin_ = hal::PC<13>().into();
+    auto blue_led_pin_ = hal::PC<14>().into();
+    red_led_pin_.mode_outpp();
+    blue_led_pin_.mode_outpp();
+
 
     auto blink_service_poller = [&]{
-
-        red_led_pin_ = BoolLevel::from((
-            uint32_t(clock::millis().count()) % 200) > 100);
-        blue_led_pin_ = BoolLevel::from((
-            uint32_t(clock::millis().count()) % 400) > 200);
+        const auto millis_u32 = uint32_t(clock::millis().count());
+        red_led_pin_.write(BoolLevel::from((millis_u32 % 200) > 100));
+        blue_led_pin_.write(BoolLevel::from((
+            uint32_t(clock::millis().count()) % 400) > 200));
     };
 
 

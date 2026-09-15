@@ -1,6 +1,6 @@
 #pragma once
 
-#include "hal/gpio/gpio_intf.hpp"
+
 #include "primitive/pwm_channel.hpp"
 
 

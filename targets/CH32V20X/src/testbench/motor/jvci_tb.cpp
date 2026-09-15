@@ -12,7 +12,7 @@
 
 #include "hal/timer/hw_singleton.hpp"
 #include "hal/conn/uart/hw_singleton.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 #include "hal/conn/can/hw_singleton.hpp"
 
 #include "robots/vendor/jvci/jvci_primitive.hpp"
@@ -45,12 +45,12 @@ void jvci_main(){
         .force_sync(EN)
         .finalize();
 
-    auto led_pin = hal::PC<13>();
-    led_pin.outpp();
+    auto led_pin_ = hal::PC<13>().into();
+    led_pin_.mode_outpp();
 
     auto poll_led = [&]{
         const uint32_t now_millis = static_cast<uint32_t>(clock::millis().count());
-        led_pin.write(BoolLevel::from(now_millis % 200 > 100));
+        led_pin_.write(BoolLevel::from(now_millis % 200 > 100));
     };
 
 

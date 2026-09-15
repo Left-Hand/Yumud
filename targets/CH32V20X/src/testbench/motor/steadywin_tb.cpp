@@ -12,7 +12,7 @@
 
 #include "hal/timer/hw_singleton.hpp"
 #include "hal/conn/uart/hw_singleton.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 #include "hal/conn/can/hw_singleton.hpp"
 
 #include "robots/vendor/steadywin/can_simple/steadywin_can_simple_msgs.hpp"
@@ -438,8 +438,8 @@ void steadywin_main(){
     setup_motors(left_factory);
     setup_motors(right_factory);
 
-    auto led_pin = hal::PC<13>();
-    led_pin.outpp();
+    auto led_pin = hal::PC<13>().into();
+    led_pin.mode_outpp();
 
 
 

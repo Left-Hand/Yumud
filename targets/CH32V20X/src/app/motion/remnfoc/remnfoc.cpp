@@ -15,7 +15,7 @@
 #include "hal/sysmisc/rcc/rcc_lld.hpp"
 #include "hal/timer/hw_singleton.hpp"
 #include "hal/conn/uart/hw_singleton.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 #include "hal/analog/adc/hw_singleton.hpp"
 #include "hal/conn/uart/hw_singleton.hpp"
 #include "hal/conn/spi/hw_singleton.hpp"
@@ -902,37 +902,47 @@ static void start_pwm(){
 static void setup_drv8323(){
 
 
-    auto drv8323_en_pin_ = hal::PA<11>();
-    auto drv8323_slp_pin_ = hal::PA<12>();
-    auto drv8323_nfault_pin_ = hal::PA<6>();
-    drv8323_nfault_pin_.inpu();
+    auto drv8323_en_pin_ = hal::PA<11>().into();
+    auto drv8323_slp_pin_ = hal::PA<12>().into();
+    auto drv8323_nfault_pin_ = hal::PA<6>().into();
+    drv8323_nfault_pin_.mode_inpu();
 
-    drv8323_en_pin_.outpp(LOW);
-    drv8323_slp_pin_.outpp(LOW);
+    drv8323_en_pin_.mode_outpp();
+    drv8323_en_pin_.set_low();
+    drv8323_slp_pin_.mode_outpp();
+    drv8323_slp_pin_.set_low();
 
-    auto drv8323_mode_pin_      = hal::PB<4>();
-    auto drv8323_vds_pin_       = hal::PB<3>();
-    auto drv8323_idrive_pin_    = hal::PB<5>();
-    auto drv8323_gain_pin_      = hal::PA<15>();
+    auto drv8323_mode_pin_      = hal::PB<4>().into();
+    auto drv8323_vds_pin_       = hal::PB<3>().into();
+    auto drv8323_idrive_pin_    = hal::PB<5>().into();
+    auto drv8323_gain_pin_      = hal::PA<15>().into();
 
-    drv8323_mode_pin_.outpp(LOW);      //6x pwm
+    drv8323_mode_pin_.mode_outpp();      //6x pwm
+    drv8323_mode_pin_.set_low();      //6x pwm
     // drv8323_mode_pin_.outpp(HIGH);    //independent
 
-    // drv8323_gain_pin_.outpp(LOW);
-    // drv8323_gain_pin_.outpp(LOW);
+    // drv8323_gain_pin_.mode_outpp();
+    // drv8323_gain_pin_.set_low();
+    // drv8323_gain_pin_.mode_outpp();
+    // drv8323_gain_pin_.set_low();
     // drv8323_gain_pin_.inpd();//10x
-    // drv8323_gain_pin_.inflt();//20x
-    drv8323_gain_pin_.outpp(HIGH);//40x
+    // drv8323_gain_pin_.mode_inflt();//20x
+
+    //40x
+    drv8323_gain_pin_.mode_outpp();
+    drv8323_gain_pin_.set_high();
 
 
     //使用更小的拉灌电流有助于减小mcu侧的adc毛刺
     // drv8323_idrive_pin_.outpp(HIGH);//Sink 2A / Source1A
-    drv8323_idrive_pin_.inpu();
-    // drv8323_idrive_pin_.inflt();//Sink 240mA/ Source 120mA
-    // drv8323_idrive_pin_.outpp(LOW);
+    drv8323_idrive_pin_.mode_inpu();
+    // drv8323_idrive_pin_.mode_inflt();//Sink 240mA/ Source 120mA
+    // drv8323_idrive_pin_.mode_outpp();
+    // drv8323_idrive_pin_.set_low();
 
 
-    drv8323_vds_pin_.outpp(LOW); //10A保护
+    drv8323_vds_pin_.mode_outpp(); //10A保护
+    drv8323_vds_pin_.set_low(); //10A保护
     // drv8323_vds_pin_.outpp(HIGH); //dangerous no ocp protect!!!!
 }
 
@@ -1074,7 +1084,7 @@ void remnfoc_main(){
     // #region 初始化定时器
 
     setup_timer();
-    hal::PA<6>().inflt();
+    hal::PA<6>().into().mode_inflt();
 
     stop_pwm();
 
@@ -1083,13 +1093,13 @@ void remnfoc_main(){
 
     // #endregion 初始化定时器
 
-    auto timming_watch_pin_ = hal::PA<12>();
-    timming_watch_pin_.outpp();
+    auto timming_watch_pin_ = hal::PA<12>().into();
+    timming_watch_pin_.mode_outpp();
 
     // #region 配置编码器
 
-    auto mag_encoder_cs_pin_ = hal::PB<12>();
-    mag_encoder_cs_pin_.outpp();
+    auto mag_encoder_cs_pin_ = hal::PB<12>().into().erase();
+    mag_encoder_cs_pin_.mode_outpp();
 
 
     auto & spi = hal::spi2;
@@ -1103,19 +1113,10 @@ void remnfoc_main(){
     using MagEncoder = drivers::VCE2755;
 
 
-    // struct [[nodiscard]] FutureAngle{
-    //     MagEncoder mag_encoder_;
+    spi.bind_cs_pin(0_nth, mag_encoder_cs_pin_);
+    const auto spi_rank = hal::SpiSlaveRank(0);
 
-    //     Angular<uq32> get(){
-    //         return mag_encoder_.get_angle().examine().parse().unwrap();
-    //     }
-    // };
-
-    auto mag_encoder_ = MagEncoder{
-        &spi,
-        spi.allocate_cs_pin(&mag_encoder_cs_pin_)
-            .unwrap()
-    };
+    auto mag_encoder_ = MagEncoder{&spi, spi_rank};
 
     mag_encoder_.init(Default).examine();
     mag_encoder_.set_direction(CW).examine();
@@ -1143,19 +1144,19 @@ void remnfoc_main(){
 
 
     // #region 初始化LED
-    auto led_blue_pin_ = hal::PC<13>();
-    auto led_red_pin_ = hal::PC<14>();
-    auto led_green_pin_ = hal::PC<15>();
+    auto led_blue_pin_ = hal::PC<13>().into();
+    auto led_red_pin_ = hal::PC<14>().into();
+    auto led_green_pin_ = hal::PC<15>().into();
 
-    led_red_pin_.outpp();
-    led_blue_pin_.outpp();
-    led_green_pin_.outpp();
+    led_red_pin_.mode_outpp();
+    led_blue_pin_.mode_outpp();
+    led_green_pin_.mode_outpp();
 
     [[maybe_unused]] auto poll_led_blink = [&]{
         const auto millis_u32 = uint32_t(clock::millis().count());
-        led_red_pin_ = BoolLevel::from((millis_u32 % 200u) > 100u);
-        led_blue_pin_ = BoolLevel::from((millis_u32 % 400u) > 200u);
-        led_green_pin_ = BoolLevel::from((millis_u32 % 800u) > 400u);
+        led_red_pin_.write(BoolLevel::from((millis_u32 % 200u) > 100u));
+        led_blue_pin_.write(BoolLevel::from((millis_u32 % 400u) > 200u));
+        led_green_pin_.write(BoolLevel::from((millis_u32 % 800u) > 400u));
     };
 
 
@@ -1368,7 +1369,7 @@ void remnfoc_main(){
             }
         };
 
-        
+        state.encoder_raw_abs_position32 = encoder_position_raw;
         const auto encoder_abs_position32 = correct_encoder_position(
             state.encoder_calibrate_state.eps_table.data(), encoder_position_raw);
             
@@ -1831,11 +1832,12 @@ void remnfoc_main(){
 
         if(true)DEBUG_PRINTLN(
         // if(false)DEBUG_PRINTLN(
-            math::fixed_downcast<16>(state.traj_state.x1),
+            state.encoder_raw_abs_position32,
+            // math::fixed_downcast<16>(state.traj_state.x1),
             // state.traj_state.x1,
-            math::fixed_downcast<16>(state.presmooth_traj_state.x1),
-            math::fixed_downcast<16>(state.curve_state.x1),
-            math::fixed_downcast<16>(state.relinit_ltd_state.x1),
+            // math::fixed_downcast<16>(state.presmooth_traj_state.x1),
+            // math::fixed_downcast<16>(state.curve_state.x1),
+            // math::fixed_downcast<16>(state.relinit_ltd_state.x1),
             state.constrain_min_relinit,
             // state.constrain_max_relinit,
             state.curve_state.x2,

@@ -2,16 +2,17 @@
 
 #include "../spi_base.hpp"
 #include "core/clock/clock.hpp"
-#include "hal/gpio/gpio.hpp"
+#include "hal/gpio/pin.hpp"
 
 namespace ymd::hal{
 
+
+#if 0
 class SoftSpi final: public SpiBase{
 protected:
-    volatile int8_t occupied = -1;
-    hal::Gpio & sclk_pin_;
-    hal::Gpio & mosi_pin_;
-    hal::Gpio & miso_pin_;
+    hal::PinErased  sclk_pin_;
+    hal::PinErased  mosi_pin_;
+    hal::PinErased  miso_pin_;
 
     uint16_t delays = 100;
     SpiWordSize wordsize_ = SpiWordSize::OneByte;
@@ -35,24 +36,13 @@ protected :
 public:
 
     SoftSpi(
-        Some<hal::Gpio *> sclk_gpio,
-        Some<hal::Gpio *> mosi_gpio,
-        Some<hal::Gpio *> miso_gpio
+        hal::PinErased  sclk_pin,
+        hal::PinErased  mosi_pin,
+        hal::PinErased  miso_pin,
     ):
-        sclk_pin_(sclk_gpio.deref()),
-        mosi_pin_(mosi_gpio.deref()), 
-        miso_pin_(miso_gpio.deref()){;}
-
-    SoftSpi(
-        Some<hal::Gpio *> sclk_gpio,
-        Some<hal::Gpio *> mosi_gpio,
-        Some<hal::Gpio *> miso_gpio,
-        Some<hal::Gpio *> cs_gpio
-    ):
-        SoftSpi(sclk_gpio, mosi_gpio, miso_gpio)
-    {
-        bind_cs_pin(&cs_gpio.deref(), 0_nth);
-    }
+        sclk_pin_(sclk_pin),
+        mosi_pin_(mosi_pin), 
+        miso_pin_(miso_pin){;}
 
     SoftSpi(const SoftSpi &) = delete;
     SoftSpi(SoftSpi &&) = delete;
@@ -88,5 +78,6 @@ public:
 };
 
 
+#endif
 
 }

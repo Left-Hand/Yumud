@@ -1,7 +1,7 @@
 #include "src/testbench/tb.h"
 
 #include "hal/conn/uart/hw_singleton.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 #include "hal/dma/dma.hpp"
 
 #include "core/clock/clock.hpp"
@@ -62,10 +62,10 @@ struct [[nodiscard]] Mk8Measurement{
 
 
 struct BlinkActivity{
-    hal::Gpio & blue_led_pin_;
+    hal::PinErased blue_led_pin_;
     void resume(){
-        blue_led_pin_ = BoolLevel::from((
-            uint32_t(clock::millis().count()) % 400) > 200);
+        blue_led_pin_.write(BoolLevel::from((
+            uint32_t(clock::millis().count()) % 400) > 200));
     }
 };
 
@@ -280,8 +280,9 @@ void alx_aoa_main(){
         .force_sync(EN)
         .finalize();
 
-    auto blue_led_pin_ = hal::PC<13>();
-    blue_led_pin_.outpp();
+    auto blue_led_pin_ = hal::PC<13>().into();
+    blue_led_pin_.mode_outpp();
+    blue_led_pin_.set_high();
 
     hal::usart1.init({
         .remap = hal::USART1_REMAP_PA9_PA10,

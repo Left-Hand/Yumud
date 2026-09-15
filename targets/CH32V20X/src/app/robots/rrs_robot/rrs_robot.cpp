@@ -5,7 +5,7 @@
 #include "hal/conn/uart/hw_singleton.hpp"
 
 #include "hal/conn/i2c/soft/soft_i2c.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 #include "hal/timer/hw_singleton.hpp"
 
 #include "drivers/ioexpand/PCA9685/pca9685.hpp"
@@ -53,9 +53,7 @@ public:
 
 class Environment{
 public:
-    hal::Gpio scl_pin = SCL_PIN;
-    hal::Gpio sda_pin = SDA_PIN;
-    hal::SoftI2c i2c = hal::SoftI2c{scl_pin, sda_pin};
+    hal::SoftI2c i2c = hal::SoftI2c{SCL_PIN.into().erase(), SDA_PIN.into().erase()};
     PCA9685 pca{&i2c};
 
 

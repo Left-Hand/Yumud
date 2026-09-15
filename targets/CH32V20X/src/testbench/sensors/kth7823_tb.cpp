@@ -6,7 +6,7 @@
 #include "hal/conn/spi/hw_singleton.hpp"
 
 #include "drivers/encoder/magnetic/KTH7823/KTH7823.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 
 using namespace ymd;
 using namespace ymd::drivers;
@@ -31,11 +31,12 @@ void kth7823_main(){
         .baudrate = hal::NearestFreq(9_MHz)
     });
 
-    auto spi_cs_gpio = hal::PA<15>();
+    auto spi_cs_pin = hal::PA<15>().into().erase();
+    spi.bind_cs_pin(0_nth, spi_cs_pin);
 
     kth7823::KTH7823 mag_enc{
         &spi, 
-        spi.allocate_cs_pin(&spi_cs_gpio).examine()
+        hal::SpiSlaveRank(0)
     };
 
     while(true){

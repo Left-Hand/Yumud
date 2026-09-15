@@ -8,9 +8,9 @@
 //     Gpio & i2sSck = hal::PA<1>();
 //     Gpio & i2sSda = hal::PA<0>();
 //     Gpio & i2sWs = hal::PA<4>();
-//     i2sSck.outpp();
-//     i2sSda.outpp();
-//     i2sWs.outpp();
+//     i2sSck.mode_outpp();
+//     i2sSda.mode_outpp();
+//     i2sWs.mode_outpp();
 //     I2sSw i2sSw(i2sSck, i2sSda, i2sWs);
 //     i2sSw.init(114514);
 //     // I2sDrv i2sDrvTm = I2sDrv(i2sSw);

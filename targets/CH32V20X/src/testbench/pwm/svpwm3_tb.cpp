@@ -5,7 +5,7 @@
 #include "core/math/realmath.hpp"
 #include "core/utils/default.hpp"
 
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 #include "hal/conn/uart/hw_singleton.hpp"
 #include "hal/timer/hw_singleton.hpp"
 #include "hal/analog/adc/hw_singleton.hpp"
@@ -151,8 +151,8 @@ void svpwm3_main(){
 
     adc.enable_auto_inject(DISEN);
 
-    auto trig_gpio = hal::PC<13>();
-    trig_gpio.outpp();
+    auto trig_pin = hal::PC<13>().into();
+    trig_pin.mode_outpp();
 
     adc.register_nvic(hal::NvicPriorityCode::highest(),  EN);
     adc.enable_interrupt(hal::AdcIT::JEOC, EN);
@@ -160,7 +160,7 @@ void svpwm3_main(){
         [&](const hal::AdcEvent ev){
             switch(ev){
             case hal::AdcEvent::EndOfInjectedConversion:{
-                trig_gpio.write(~trig_gpio.read());
+                trig_pin.write(~trig_pin.read());
                 break;}
             default: break;
             }

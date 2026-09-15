@@ -13,7 +13,7 @@
 
 #include "robots/gesture/mahony.hpp"
 #include "hal/conn/uart/hw_singleton.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 
 using namespace ymd;
 
@@ -176,8 +176,8 @@ void mpu6050_main(){
         .no_fieldname(EN)
         .force_sync(EN)
         .finalize();
-    auto scl_pin_ = SCL_PIN;
-    auto sda_pin_ = SDA_PIN;
+    auto scl_pin_ = SCL_PIN.into().erase();
+    auto sda_pin_ = SDA_PIN.into().erase();
     hal::SoftI2c i2c{scl_pin_, sda_pin_};
     // i2c.init(400_KHz);
     i2c.init({

@@ -3,7 +3,7 @@
 #include "ral/uart.hpp"
 
 #include "hal/dma/dma.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 
 #include "core/sdk.hpp"
 #include "core/intrinsics/volatile.hpp"
@@ -98,79 +98,90 @@ static void notify_volatile_readed(volatile T * p_reg){
 #endif
 
 
+template<typename T>
+static NullablePinErased into_erased_pin(){
+    if constexpr(std::is_same_v<std::decay_t<T>, void>){
+        return NullablePinErased::from_null();
+    }else{
+        const auto tag = T();
+        return NullablePinErased::from(tag.into().erase());
+    }
+}
+
+
 template<UartRemap REMAP>
-[[maybe_unused]] static Gpio _uart_to_tx_pin(const Nth nth){
+[[maybe_unused]] static hal::NullablePinErased _uart_to_tx_pin(const Nth nth){
     switch(nth.count()){
         #ifdef USART1_PRESENT
         case 1:
-            return pintag_to_pin<uart::tx_pin_t<1, REMAP>>();
+            return into_erased_pin<uart::tx_pin_t<1, REMAP>>();
         #endif
         #ifdef USART2_PRESENT
         case 2:
-            return pintag_to_pin<uart::tx_pin_t<2, REMAP>>();
+            return into_erased_pin<uart::tx_pin_t<2, REMAP>>();
         #endif
         #ifdef USART3_PRESENT
         case 3:
-            return pintag_to_pin<uart::tx_pin_t<3, REMAP>>();
+            return into_erased_pin<uart::tx_pin_t<3, REMAP>>();
         #endif
         #ifdef UART4_PRESENT
         case 4:
-            return pintag_to_pin<uart::tx_pin_t<4, REMAP>>();
+            return into_erased_pin<uart::tx_pin_t<4, REMAP>>();
         #endif
         #ifdef UART5_PRESENT
         case 5:
-            return pintag_to_pin<uart::tx_pin_t<5, REMAP>>();
+            return into_erased_pin<uart::tx_pin_t<5, REMAP>>();
         #endif
         #ifdef UART6_PRESENT
         case 6:
-            return pintag_to_pin<uart::tx_pin_t<6, REMAP>>();
+            return into_erased_pin<uart::tx_pin_t<6, REMAP>>();
         #endif
         #ifdef UART7_PRESENT
         case 7:
-            return pintag_to_pin<uart::tx_pin_t<7, REMAP>>();
+            return into_erased_pin<uart::tx_pin_t<7, REMAP>>();
         #endif
         #ifdef UART8_PRESENT
         case 8:
-            return pintag_to_pin<uart::tx_pin_t<8, REMAP>>();
+            return into_erased_pin<uart::tx_pin_t<8, REMAP>>();
         #endif
     }
     UNREACHABLE();
 }
 
 template<UartRemap REMAP>
-[[maybe_unused]] static Gpio _uart_to_rx_pin(const Nth nth){
+[[maybe_unused]] static hal::NullablePinErased _uart_to_rx_pin(const Nth nth){
     switch(nth.count()){
         #ifdef USART1_PRESENT
         case 1:
-            return pintag_to_pin<uart::rx_pin_t<1, REMAP>>();
+            return into_erased_pin<uart::rx_pin_t<1, REMAP>>();
         #endif
         #ifdef USART2_PRESENT
         case 2:
-            return pintag_to_pin<uart::rx_pin_t<2, REMAP>>();
+            return into_erased_pin<uart::rx_pin_t<2, REMAP>>();
         #endif
         #ifdef USART3_PRESENT
         case 3:
-            return pintag_to_pin<uart::rx_pin_t<3, REMAP>>();
+            return into_erased_pin<uart::rx_pin_t<3, REMAP>>();
         #endif
         #ifdef UART4_PRESENT
         case 4:
-            return pintag_to_pin<uart::rx_pin_t<4, REMAP>>();
+            return into_erased_pin<uart::rx_pin_t<4, REMAP>>();
         #endif
         #ifdef UART5_PRESENT
         case 5:
-            return pintag_to_pin<uart::rx_pin_t<5, REMAP>>();
+            return into_erased_pin<uart::rx_pin_t<5, REMAP>>();
         #endif
         #ifdef UART6_PRESENT
         case 6:
-            return pintag_to_pin<uart::rx_pin_t<6, REMAP>>();
+            return into_erased_pin<uart::rx_pin_t<6, REMAP>>();
         #endif
         #ifdef UART7_PRESENT
         case 7:
-            return pintag_to_pin<uart::rx_pin_t<7, REMAP>>();
+            return into_erased_pin<uart::rx_pin_t<7, REMAP>>();
         #endif
         #ifdef UART8_PRESENT
         case 8:
-            return pintag_to_pin<uart::rx_pin_t<8, REMAP>>();
+            return into_erased_pin<uart::rx_pin_t<8, REMAP>>();
         #endif
     }
     UNREACHABLE();
@@ -178,7 +189,7 @@ template<UartRemap REMAP>
 
 
 #define DEF_UART_BIND_PIN_LAYOUTER(name)\
-[[maybe_unused]] static Gpio uart_to_##name##_pin(const Nth nth, const UartRemap remap){\
+[[maybe_unused]] static hal::NullablePinErased uart_to_##name##_pin(const Nth nth, const UartRemap remap){\
     switch(remap){\
         case UartRemap::_0: return _uart_to_##name##_pin<UartRemap::_0>(nth);\
         case UartRemap::_1: return _uart_to_##name##_pin<UartRemap::_1>(nth);\
@@ -308,16 +319,23 @@ void Uart::init(const Config & cfg){
 
     //setup tx pin
     if(cfg.tx_strategy != CommStrategy::Disabled){
-        auto tx_pin = uart_to_tx_pin(inst_nth_, cfg.remap);
-        tx_pin.afpp();
+        auto tx_pin = ({
+            const auto may_pin = uart_to_tx_pin(inst_nth_, cfg.remap);
+            if(may_pin.is_null()) return;
+            may_pin.unwrap_unchecked();
+        });
+        tx_pin.mode_afpp();
     }
 
     //setup rx pin
     if(cfg.rx_strategy != CommStrategy::Disabled){
-        auto rx_pin = uart_to_rx_pin(inst_nth_, cfg.remap);
-
+        auto rx_pin = ({
+            const auto may_pin = uart_to_rx_pin(inst_nth_, cfg.remap);
+            if(may_pin.is_null()) return;
+            may_pin.unwrap_unchecked();
+        });
         //串口的物理层是低有效
-        rx_pin.inpu();
+        rx_pin.mode_inpu();
         // rx_pin.inflt();
     }
 

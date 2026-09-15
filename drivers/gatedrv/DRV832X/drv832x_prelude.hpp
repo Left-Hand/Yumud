@@ -4,7 +4,6 @@
 #include <array>
 
 #include "hal/conn/spi/spidrv.hpp"
-#include "hal/gpio/gpio.hpp"
 
 #include "core/utils/Result.hpp"
 #include "core/utils/errno.hpp"

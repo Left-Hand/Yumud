@@ -4,7 +4,7 @@
 #include "core/math/realmath.hpp"
 #include "core/utils/default.hpp"
 
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 #include "hal/conn/spi/hw_singleton.hpp"
 #include "hal/conn/i2c/soft/soft_i2c.hpp"
 #include "hal/conn/uart/hw_singleton.hpp"
@@ -42,11 +42,6 @@ void bmi160_main(){
         .force_sync(EN)
         .finalize();
 
-    // hal::spi1.init({18'000'000});
-    hal::spi1.init({
-        .remap = hal::SPI1_REMAP_PB3_PB4_PB5_PA15,
-        .baudrate = hal::NearestFreq(2'000'000)
-    });
 
     
     #if PHY_SEL == PHY_SEL_SPI
@@ -55,10 +50,19 @@ void bmi160_main(){
     // SPI1_CS_GPIO pa15
     // SPI1_SCLK_GPIO pb3
 
-    auto bmi_cs_pin_ = hal::PA<15>();
+    auto & spi = hal::spi1;
+    // hal::spi1.init({18'000'000});
+    spi.init({
+        .remap = hal::SPI1_REMAP_PB3_PB4_PB5_PA15,
+        .baudrate = hal::NearestFreq(2'000'000)
+    });
+
+
+    auto bmi_cs_pin_ = hal::PA<15>().into().erase();
+    spi.bind_cs_pin(0_nth, bmi_cs_pin_);
     bmi160::BMI160 bmi{{
-        &hal::spi1, 
-        hal::spi1.allocate_cs_pin(&bmi_cs_pin_).unwrap()
+        &spi, 
+        hal::SpiSlaveRank(0)
     }};
     #elif PHY_SEL == PHY_SEL_I2C
 
@@ -75,20 +79,20 @@ void bmi160_main(){
     #endif
     bmi.init(Default).examine();
 
-    auto red_led_pin_ = hal::PC<13>();
-    auto blue_led_pin_ = hal::PC<14>();
-    auto green_led_pin_ = hal::PC<15>();
+    auto red_led_pin_ = hal::PC<13>().into();
+    auto blue_led_pin_ = hal::PC<14>().into();
+    auto green_led_pin_ = hal::PC<15>().into();
 
-    red_led_pin_.outpp(); 
-    blue_led_pin_.outpp(); 
-    green_led_pin_.outpp();
-    hal::PA<7>().inana();
+    red_led_pin_.mode_outpp(); 
+    blue_led_pin_.mode_outpp(); 
+    green_led_pin_.mode_outpp();
+    hal::PA<7>().into().mode_inana();
 
 
     while(true){
-        red_led_pin_ = BoolLevel::from((clock::millis() % 200).count() > 100);
-        blue_led_pin_ = BoolLevel::from((clock::millis() % 400).count() > 200);
-        green_led_pin_ = BoolLevel::from((clock::millis() % 800).count() > 400);
+        red_led_pin_.write(BoolLevel::from((clock::millis() % 200).count() > 100));
+        blue_led_pin_.write(BoolLevel::from((clock::millis() % 400).count() > 200));
+        green_led_pin_.write(BoolLevel::from((clock::millis() % 800).count() > 400));
 
         clock::delay(20ms);
         bmi.update().examine();

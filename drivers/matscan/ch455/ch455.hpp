@@ -18,8 +18,8 @@ namespace ymd::drivers{
 class CH455 final:public CH455_Prelude{
 public:
     struct Config{
-        const hal::Gpio & scl_pin;
-        const hal::Gpio & sda_pin;
+        hal::PinErased scl_pin;
+        hal::PinErased sda_pin;
     };
 
     explicit CH455(const Config & cfg)

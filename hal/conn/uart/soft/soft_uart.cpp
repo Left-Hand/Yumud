@@ -1,5 +1,5 @@
 #include "soft_uart.hpp"
-#include "hal/gpio/gpio.hpp"
+#include "hal/gpio/pin.hpp"
 
 using namespace ymd::hal;
 
@@ -43,10 +43,11 @@ void SoftUart::tick(){
 
 void SoftUart::set_tx_strategy(const CommStrategy tx_strategy){
     (void)(tx_strategy);
-    tx_pin_.outpp(HIGH);
+    tx_pin_.mode_outpp();
+    tx_pin_.set_high();
 }
 
 void SoftUart::set_rx_strategy(const CommStrategy rx_strategy){
     (void)(rx_strategy);
-    rx_pin_.inpu();
+    rx_pin_.mode_inpu();
 }

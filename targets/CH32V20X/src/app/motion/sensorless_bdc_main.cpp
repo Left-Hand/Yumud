@@ -7,7 +7,7 @@
 #include "core/clock/time.hpp"
 #include "core/utils/default.hpp"
 
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 #include "hal/conn/uart/hw_singleton.hpp"
 #include "hal/timer/bipolarity_abstract.hpp"
 #include "hal/timer/hw_singleton.hpp"
@@ -36,7 +36,7 @@ static constexpr iq16 VOLT_BAIS = 1.65_iq16;
 
 
 
-iq16 volt_2_current(iq16 volt){
+static iq16 volt_2_current(iq16 volt){
     static constexpr auto INV_SCALE = 1 / (SAMPLE_RES * INA240_BETA);
     return (volt - VOLT_BAIS) *INV_SCALE;
 }
@@ -67,7 +67,7 @@ void at8222_tb(){
 
     auto & timer = hal::timer3;
 
-    //因为是中心对齐的顶部触发 所以频率翻�?
+    //鍥犱负鏄腑蹇冨榻愮殑椤堕儴瑙﹀彂 鎵€浠ラ鐜囩炕锟�?
     timer.init({
         .remap = hal::TIM3_REMAP_B4_B5_B0_B1,
         .count_freq = hal::NearestFreq(ISR_FREQ * 2),
@@ -199,8 +199,8 @@ void at8222_tb(){
     iq16 trackin_sig = 0;
     iq16 volt = 0;
 
-    auto watch_gpio = hal::PA<3>();
-    watch_gpio.outpp();
+    auto watch_gpio = hal::PA<3>().into();
+    watch_gpio.mode_outpp();
 
 
     hal::adc1.register_nvic(hal::NvicPriorityCode::highest(),  EN);

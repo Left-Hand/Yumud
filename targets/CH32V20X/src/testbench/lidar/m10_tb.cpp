@@ -1,7 +1,7 @@
 #include "src/testbench/tb.h"
 
 #include "hal/conn/uart/hw_singleton.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 
 #include "core/clock/clock.hpp"
 #include "core/debug/debug.hpp"
@@ -60,17 +60,17 @@ void m10_main(){
     });
 
 
-    auto red_led_pin_ = hal::PC<13>();
-    auto blue_led_pin_ = hal::PC<14>();
-    red_led_pin_.outpp();
-    blue_led_pin_.outpp();
+    auto red_led_pin_ = hal::PC<13>().into();
+    auto blue_led_pin_ = hal::PC<14>().into();
+    red_led_pin_.mode_outpp();
+    blue_led_pin_.mode_outpp();
 
     auto blink_service_poller = [&]{
 
-        red_led_pin_ = BoolLevel::from((
-            uint32_t(clock::millis().count()) % 200) > 100);
-        blue_led_pin_ = BoolLevel::from((
-            uint32_t(clock::millis().count()) % 400) > 200);
+        red_led_pin_.write(BoolLevel::from((
+            uint32_t(clock::millis().count()) % 200) > 100));
+        blue_led_pin_.write(BoolLevel::from((
+            uint32_t(clock::millis().count()) % 400) > 200));
     };
 
     m10_uart_.set_isr_callback([&](const hal::UartEvent ev){

@@ -18,25 +18,25 @@ public:
     explicit ST7789_Transport(
         Some<hal::Spi *> spi,
         const hal::SpiSlaveRank rank,
-        Some<hal::Gpio *> dc_pin, 
-        Option<hal::GpioIntf &> nrst_pin = None
+        hal::PinErased  dc_pin, 
+        hal::NullablePinErased nrst_pin = hal::NullablePinErased::from_null()
     ):  
         spi_(spi.deref()), 
         rank_(rank), 
-        dc_pin_(dc_pin.deref()), 
+        dc_pin_(dc_pin), 
         nrst_pin_(nrst_pin)
         {};
 
     IResult<> init(){
-        dc_pin_.outpp();
+        dc_pin_.mode_outpp();
 
         return reset();
     }
 
     IResult<> reset(){
-        if(nrst_pin_.is_none()) return Ok();
-        auto & nrst_pin = nrst_pin_.unwrap();
-        nrst_pin.outpp(HIGH);
+        if(nrst_pin_.is_null()) return Ok();
+        auto nrst_pin = nrst_pin_.unwrap_unchecked();
+        nrst_pin.mode_outpp();
         nrst_pin.set_high();
         clock::delay(10ms);
         nrst_pin.set_low();
@@ -74,8 +74,8 @@ private:
     hal::Spi & spi_;
     hal::SpiSlaveRank rank_;
 
-    hal::Gpio & dc_pin_;
-    Option<hal::GpioIntf &>nrst_pin_;
+    hal::PinErased  dc_pin_;
+    hal::NullablePinErased nrst_pin_;
 
     template <hal::valid_spi_data T, typename U>
     IResult<> spi_fast_write_bulk(

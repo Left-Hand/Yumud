@@ -64,35 +64,36 @@ void st7789_main(void){
     auto & spi = hal::spi2;
     auto lcd_blk = hal::PC<7>();
     
-    lcd_blk.outpp(HIGH);
+    lcd_blk.mode_outpp();
+    lcd_blk.set_high();
 
     auto lcd_cs = hal::PD<6>();
     auto lcd_dc = hal::PD<7>();
     auto dev_rst = hal::PB<7>();
     #else
     auto & spi = hal::spi1;
-    auto lcd_blk = hal::PA<10>();
-    auto lcd_cs = hal::PA<15>();
-    auto lcd_dc = hal::PA<11>();
-    auto dev_rst = hal::PA<12>();
+    auto lcd_blk = hal::PA<10>().into().erase();
+    auto lcd_cs = hal::PA<15>().into().erase();
+    auto lcd_dc = hal::PA<11>().into().erase();
+    auto dev_rst = hal::PA<12>().into().erase();
 
 
-    lcd_blk.outpp(HIGH);
+    lcd_blk.mode_outpp();
+    lcd_blk.set_high();
     #endif
 
     spi.init({
         hal::SPI1_REMAP_PB3_PB4_PB5_PA15,
         hal::NearestFreq(144_MHz)
     });
-    // spi.init(36_MHz, CommStrategy::Blocking, CommStrategy::None);
 
-    // ST7789 tft({{spi, 0}, lcd_dc, dev_rst}, {240, 134});
+    spi.bind_cs_pin(0_nth, lcd_cs);
     drivers::ST7789 tft(
 		drivers::ST7789_Transport{
 			&spi, 
-			spi.allocate_cs_pin(&lcd_cs).unwrap(), 
-			&lcd_dc, 
-			&dev_rst
+            hal::SpiSlaveRank(0),
+			lcd_dc, 
+			dev_rst
 		}, 
 		{240, 135});
 

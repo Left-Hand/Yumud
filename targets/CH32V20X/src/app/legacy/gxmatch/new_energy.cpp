@@ -9,7 +9,7 @@
 #include "core/clock/time.hpp"
 #include "core/string/view/string_view.hpp"
 
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 #include "hal/timer/timer.hpp"
 #include "hal/conn/uart/uartsw.hpp"
 #include "hal/conn/uart/hw_singleton.hpp"
@@ -633,10 +633,10 @@ public:
 class StatLed{
 public:
 
-    StatLed(hal::GpioIntf & gpio):gpio_(gpio){;}
+    StatLed(hal::PinIntf & gpio):gpio_(gpio){;}
 
     void init(){
-        gpio_.outpp();
+        gpio_.mode_outpp();
     }
 
     void blocking_blink(const size_t times){
@@ -665,7 +665,7 @@ public:
     }
 
 private:
-    hal::GpioIntf & gpio_;
+    hal::PinIntf & gpio_;
 };
 
 class LedService final{

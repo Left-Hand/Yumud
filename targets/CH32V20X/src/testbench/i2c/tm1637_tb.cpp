@@ -2,7 +2,7 @@
 
 #include "hal/conn/uart/hw_singleton.hpp"
 #include "hal/conn/i2c/soft/soft_i2c.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 
 #include "src/testbench/tb.h"
 
@@ -15,8 +15,8 @@ using namespace ymd::drivers;
 #define UART hal::usart2
 
 static void tm1637_tb(){
-    auto scl_pin_ = hal::PB<0>();
-    auto sda_pin_ = hal::PB<1>();
+    auto scl_pin_ = hal::PB<0>().into().erase();
+    auto sda_pin_ = hal::PB<1>().into().erase();
     TM1637 tm1637{scl_pin_, sda_pin_};
 
     while(true){

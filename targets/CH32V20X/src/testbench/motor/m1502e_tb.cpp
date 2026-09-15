@@ -5,7 +5,7 @@
 #include "core/math/realmath.hpp"
 #include "core/async/timer.hpp"
 
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 #include "hal/conn/can/hw_singleton.hpp"
 #include "hal/conn/uart/hw_singleton.hpp"
 #include "hal/timer/hw_singleton.hpp"
@@ -179,8 +179,9 @@ void m1502e_main(){
         .no_fieldname(EN)
         .force_sync(EN)
         .finalize();
-    auto led = hal::PC<14>();
-    led.outpp(HIGH);
+    auto led_pin_ = hal::PC<14>().into();
+    led_pin_.mode_outpp();
+    led_pin_.set_high();
 
     auto & timer = hal::timer2;
     auto & can = hal::can1;

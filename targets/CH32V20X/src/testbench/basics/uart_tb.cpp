@@ -1,7 +1,7 @@
 #include "src/testbench/tb.h"
 
 #include "hal/conn/uart/hw_singleton.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 
 #include "core/clock/clock.hpp"
 #include "core/debug/debug.hpp"
@@ -15,10 +15,10 @@ using namespace ymd;
 [[maybe_unused]] static void uart_tb(hal::Uart & uart){
     #ifdef UART_TB_ECHO
 
-    auto tx_led = hal::PC<13>();
-    auto rx_led = hal::PC<14>();
-    tx_led.outpp();
-    rx_led.outpp();
+    auto tx_led = hal::PC<13>().into();
+    auto rx_led = hal::PC<14>().into();
+    tx_led.mode_outpp();
+    rx_led.mode_outpp();
 
     uart.set_isr_callback([&](const hal::UartEvent& ev){
         switch(ev.kind()){
@@ -81,7 +81,7 @@ using namespace ymd;
     DEBUGGER.no_brackets(EN);
     // DEBUGGER.force_sync(EN);
     auto led = hal::PC<13>();
-    led.outpp();
+    led.mode_outpp();
 
     while(true){
         led.set_high();

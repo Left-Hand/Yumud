@@ -9,7 +9,7 @@
 #include "can_layout.hpp"
 
 #include "hal/sysmisc/nvic/nvic.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 
 
 using namespace ymd;
@@ -130,20 +130,30 @@ static constexpr uint32_t CAN_RFIFO_FFULL_MASK =  0b00'1000;
 static constexpr uint32_t CAN_RFIFO_FOV_MASK =  0b01'0000;
 
 
+template<typename T>
+static NullablePinErased into_erased_pin(){
+    if constexpr(std::is_same_v<std::decay_t<T>, void>){
+        return NullablePinErased::from_null();
+    }else{
+        const auto tag = T();
+        return NullablePinErased::from(tag.into().erase());
+    }
+}
+
 template<CanRemap REMAP>
-[[maybe_unused]] static Gpio _can_to_tx_pin(const Nth nth){
+[[maybe_unused]] static NullablePinErased _can_to_tx_pin(const Nth nth){
     switch(nth.count()){
         #ifdef CAN1_PRESENT
         case 1:
-            return pintag_to_pin<can::tx_pin_t<1, REMAP>>();
+            return into_erased_pin<can::tx_pin_t<1, REMAP>>();
         #endif
         #ifdef CAN2_PRESENT
         case 2:
-            return pintag_to_pin<can::tx_pin_t<2, REMAP>>();
+            return into_erased_pin<can::tx_pin_t<2, REMAP>>();
         #endif
         #ifdef CAN3_PRESENT
         case 3:
-            return pintag_to_pin<can::tx_pin_t<3, REMAP>>();
+            return into_erased_pin<can::tx_pin_t<3, REMAP>>();
         #endif
 
     }
@@ -151,19 +161,19 @@ template<CanRemap REMAP>
 }
 
 template<CanRemap REMAP>
-[[maybe_unused]] static Gpio _can_to_rx_pin(const Nth nth){
+[[maybe_unused]] static NullablePinErased _can_to_rx_pin(const Nth nth){
     switch(nth.count()){
         #ifdef CAN1_PRESENT
         case 1:
-            return pintag_to_pin<can::rx_pin_t<1, REMAP>>();
+            return into_erased_pin<can::rx_pin_t<1, REMAP>>();
         #endif
         #ifdef CAN2_PRESENT
         case 2:
-            return pintag_to_pin<can::rx_pin_t<2, REMAP>>();
+            return into_erased_pin<can::rx_pin_t<2, REMAP>>();
         #endif
         #ifdef CAN3_PRESENT
         case 3:
-            return pintag_to_pin<can::rx_pin_t<3, REMAP>>();
+            return into_erased_pin<can::rx_pin_t<3, REMAP>>();
         #endif
 
     }
@@ -171,7 +181,7 @@ template<CanRemap REMAP>
 }
 
 #define DEF_CAN_BIND_PIN_LAYOUTER(name)\
-[[maybe_unused]] static Gpio can_to_##name##_pin(const Nth nth, const CanRemap remap){\
+[[maybe_unused]] static hal::NullablePinErased can_to_##name##_pin(const Nth nth, const CanRemap remap){\
     switch(remap){\
         case CanRemap::_0: return _can_to_##name##_pin<CanRemap::_0>(nth);\
         case CanRemap::_1: return _can_to_##name##_pin<CanRemap::_1>(nth);\
@@ -406,8 +416,19 @@ void Can::init_interrupts(){
 }
 
 void Can::alter_to_pins(const CanRemap remap){
-    can_to_tx_pin(inst_nth_, remap).afpp();
-    can_to_rx_pin(inst_nth_, remap).afpp();
+
+    auto pin_to_afpp = [](hal::NullablePinErased may_pin){
+        if(may_pin.is_null()){
+            return;
+        }
+
+        auto pin = may_pin.unwrap_unchecked();
+        pin.mode_afpp();
+    };
+
+
+    pin_to_afpp(can_to_tx_pin(inst_nth_, remap));
+    pin_to_afpp(can_to_rx_pin(inst_nth_, remap));
 }
 
 void Can::enable_rcc(const Enable en){

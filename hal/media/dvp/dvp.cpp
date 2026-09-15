@@ -1,8 +1,8 @@
 #include "dvp.hpp"
 #include "core/debug/debug.hpp"
 
-#include "hal/gpio/gpio.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
+#include "hal/gpio/pin.hpp"
 
 using namespace ymd;
 using namespace ymd::hal;

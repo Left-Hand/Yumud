@@ -1,6 +1,6 @@
 #pragma once
 
-#include "primitive/gpio/pin_source.hpp"
+#include "hal/gpio/pin.hpp"
 #include "hal/dma/hw_singleton.hpp"
 
 #define TIM1_CH1_DMA_CH hal::dma1_ch2
@@ -254,55 +254,55 @@ struct Layout{
 // TIM1 Remap 0
 template<>
 struct Layout<1, Remap::_0> {
-    using ch1_pin_type = PinTag<PortSource::PA, PinSource::_8>;
-    using ch2_pin_type = PinTag<PortSource::PA, PinSource::_9>;
-    using ch3_pin_type = PinTag<PortSource::PA, PinSource::_10>;
-    using ch4_pin_type = PinTag<PortSource::PA, PinSource::_11>;
+    using ch1_pin_type = PinTag<PortSource('A'), 8>;
+    using ch2_pin_type = PinTag<PortSource('A'), 9>;
+    using ch3_pin_type = PinTag<PortSource('A'), 10>;
+    using ch4_pin_type = PinTag<PortSource('A'), 11>;
 
-    using ch1n_pin_type = PinTag<PortSource::PB, PinSource::_13>;
-    using ch2n_pin_type = PinTag<PortSource::PB, PinSource::_14>;
-    using ch3n_pin_type = PinTag<PortSource::PB, PinSource::_15>;
+    using ch1n_pin_type = PinTag<PortSource('B'), 13>;
+    using ch2n_pin_type = PinTag<PortSource('B'), 14>;
+    using ch3n_pin_type = PinTag<PortSource('B'), 15>;
 
-    using bkin_pin_type = PinTag<PortSource::PB, PinSource::_12>;
+    using bkin_pin_type = PinTag<PortSource('B'), 12>;
 };
 
 // TIM1 Remap 1
 template<>
 struct Layout<1, Remap::_1> {
-    using ch1_pin_type = PinTag<PortSource::PA, PinSource::_8>;
-    using ch2_pin_type = PinTag<PortSource::PA, PinSource::_9>;
-    using ch3_pin_type = PinTag<PortSource::PA, PinSource::_10>;
-    using ch4_pin_type = PinTag<PortSource::PA, PinSource::_11>;
+    using ch1_pin_type = PinTag<PortSource('A'), 8>;
+    using ch2_pin_type = PinTag<PortSource('A'), 9>;
+    using ch3_pin_type = PinTag<PortSource('A'), 10>;
+    using ch4_pin_type = PinTag<PortSource('A'), 11>;
 
-    using ch1n_pin_type = PinTag<PortSource::PA, PinSource::_7>;
-    using ch2n_pin_type = PinTag<PortSource::PB, PinSource::_0>;
-    using ch3n_pin_type = PinTag<PortSource::PB, PinSource::_1>;
+    using ch1n_pin_type = PinTag<PortSource('A'), 7>;
+    using ch2n_pin_type = PinTag<PortSource('B'), 0>;
+    using ch3n_pin_type = PinTag<PortSource('B'), 1>;
 
-    using bkin_pin_type = PinTag<PortSource::PA, PinSource::_6>;
+    using bkin_pin_type = PinTag<PortSource('A'), 6>;
 };
 
 // TIM1 Remap 3 
 template<>
 struct Layout<1, Remap::_3> {
-    using ch1_pin_type = PinTag<PortSource::PE, PinSource::_9>;
-    using ch2_pin_type = PinTag<PortSource::PE, PinSource::_11>;
-    using ch3_pin_type = PinTag<PortSource::PE, PinSource::_13>;
-    using ch4_pin_type = PinTag<PortSource::PE, PinSource::_14>;
+    using ch1_pin_type = PinTag<PortSource('E'), 9>;
+    using ch2_pin_type = PinTag<PortSource('E'), 11>;
+    using ch3_pin_type = PinTag<PortSource('E'), 13>;
+    using ch4_pin_type = PinTag<PortSource('E'), 14>;
 
-    using ch1n_pin_type = PinTag<PortSource::PE, PinSource::_8>;
-    using ch2n_pin_type = PinTag<PortSource::PE, PinSource::_10>;
-    using ch3n_pin_type = PinTag<PortSource::PE, PinSource::_12>;
+    using ch1n_pin_type = PinTag<PortSource('E'), 8>;
+    using ch2n_pin_type = PinTag<PortSource('E'), 10>;
+    using ch3n_pin_type = PinTag<PortSource('E'), 12>;
 
-    using bkin_pin_type = PinTag<PortSource::PE, PinSource::_15>;
+    using bkin_pin_type = PinTag<PortSource('E'), 15>;
 };
 
 // TIM2 Remap 0
 template<>
 struct Layout<2, Remap::_0> {
-    using ch1_pin_type = PinTag<PortSource::PA, PinSource::_0>;
-    using ch2_pin_type = PinTag<PortSource::PA, PinSource::_1>;
-    using ch3_pin_type = PinTag<PortSource::PA, PinSource::_2>;
-    using ch4_pin_type = PinTag<PortSource::PA, PinSource::_3>;
+    using ch1_pin_type = PinTag<PortSource('A'), 0>;
+    using ch2_pin_type = PinTag<PortSource('A'), 1>;
+    using ch3_pin_type = PinTag<PortSource('A'), 2>;
+    using ch4_pin_type = PinTag<PortSource('A'), 3>;
     using ch1n_pin_type = void;
     using ch2n_pin_type = void;
     using ch3n_pin_type = void;
@@ -311,10 +311,10 @@ struct Layout<2, Remap::_0> {
 // TIM2 Remap 1
 template<>
 struct Layout<2, Remap::_1> {
-    using ch1_pin_type = PinTag<PortSource::PA, PinSource::_15>;
-    using ch2_pin_type = PinTag<PortSource::PB, PinSource::_3>;
-    using ch3_pin_type = PinTag<PortSource::PA, PinSource::_2>;
-    using ch4_pin_type = PinTag<PortSource::PA, PinSource::_3>;
+    using ch1_pin_type = PinTag<PortSource('A'), 15>;
+    using ch2_pin_type = PinTag<PortSource('B'), 3>;
+    using ch3_pin_type = PinTag<PortSource('A'), 2>;
+    using ch4_pin_type = PinTag<PortSource('A'), 3>;
     using ch1n_pin_type = void;
     using ch2n_pin_type = void;
     using ch3n_pin_type = void;
@@ -323,10 +323,10 @@ struct Layout<2, Remap::_1> {
 // TIM2 Remap 2
 template<>
 struct Layout<2, Remap::_2> {
-    using ch1_pin_type = PinTag<PortSource::PA, PinSource::_0>;
-    using ch2_pin_type = PinTag<PortSource::PA, PinSource::_1>;
-    using ch3_pin_type = PinTag<PortSource::PB, PinSource::_10>;
-    using ch4_pin_type = PinTag<PortSource::PB, PinSource::_11>;
+    using ch1_pin_type = PinTag<PortSource('A'), 0>;
+    using ch2_pin_type = PinTag<PortSource('A'), 1>;
+    using ch3_pin_type = PinTag<PortSource('B'), 10>;
+    using ch4_pin_type = PinTag<PortSource('B'), 11>;
     using ch1n_pin_type = void;
     using ch2n_pin_type = void;
     using ch3n_pin_type = void;
@@ -335,10 +335,10 @@ struct Layout<2, Remap::_2> {
 // TIM2 Remap 3
 template<>
 struct Layout<2, Remap::_3> {
-    using ch1_pin_type = PinTag<PortSource::PA, PinSource::_15>;
-    using ch2_pin_type = PinTag<PortSource::PB, PinSource::_3>;
-    using ch3_pin_type = PinTag<PortSource::PB, PinSource::_10>;
-    using ch4_pin_type = PinTag<PortSource::PB, PinSource::_11>;
+    using ch1_pin_type = PinTag<PortSource('A'), 15>;
+    using ch2_pin_type = PinTag<PortSource('B'), 3>;
+    using ch3_pin_type = PinTag<PortSource('B'), 10>;
+    using ch4_pin_type = PinTag<PortSource('B'), 11>;
     using ch1n_pin_type = void;
     using ch2n_pin_type = void;
     using ch3n_pin_type = void;
@@ -347,10 +347,10 @@ struct Layout<2, Remap::_3> {
 // TIM3 Remap 0
 template<>
 struct Layout<3, Remap::_0> {
-    using ch1_pin_type = PinTag<PortSource::PA, PinSource::_6>;
-    using ch2_pin_type = PinTag<PortSource::PA, PinSource::_7>;
-    using ch3_pin_type = PinTag<PortSource::PB, PinSource::_0>;
-    using ch4_pin_type = PinTag<PortSource::PB, PinSource::_1>;
+    using ch1_pin_type = PinTag<PortSource('A'), 6>;
+    using ch2_pin_type = PinTag<PortSource('A'), 7>;
+    using ch3_pin_type = PinTag<PortSource('B'), 0>;
+    using ch4_pin_type = PinTag<PortSource('B'), 1>;
     using ch1n_pin_type = void;
     using ch2n_pin_type = void;
     using ch3n_pin_type = void;
@@ -359,10 +359,10 @@ struct Layout<3, Remap::_0> {
 // TIM3 Remap 2
 template<>
 struct Layout<3, Remap::_2> {
-    using ch1_pin_type = PinTag<PortSource::PB, PinSource::_4>;
-    using ch2_pin_type = PinTag<PortSource::PB, PinSource::_5>;
-    using ch3_pin_type = PinTag<PortSource::PB, PinSource::_0>;
-    using ch4_pin_type = PinTag<PortSource::PB, PinSource::_1>;
+    using ch1_pin_type = PinTag<PortSource('B'), 4>;
+    using ch2_pin_type = PinTag<PortSource('B'), 5>;
+    using ch3_pin_type = PinTag<PortSource('B'), 0>;
+    using ch4_pin_type = PinTag<PortSource('B'), 1>;
     using ch1n_pin_type = void;
     using ch2n_pin_type = void;
     using ch3n_pin_type = void;
@@ -371,10 +371,10 @@ struct Layout<3, Remap::_2> {
 // TIM4 Remap 0
 template<>
 struct Layout<4, Remap::_0> {
-    using ch1_pin_type = PinTag<PortSource::PB, PinSource::_6>;
-    using ch2_pin_type = PinTag<PortSource::PB, PinSource::_7>;
-    using ch3_pin_type = PinTag<PortSource::PB, PinSource::_8>;
-    using ch4_pin_type = PinTag<PortSource::PB, PinSource::_9>;
+    using ch1_pin_type = PinTag<PortSource('B'), 6>;
+    using ch2_pin_type = PinTag<PortSource('B'), 7>;
+    using ch3_pin_type = PinTag<PortSource('B'), 8>;
+    using ch4_pin_type = PinTag<PortSource('B'), 9>;
     using ch1n_pin_type = void;
     using ch2n_pin_type = void;
     using ch3n_pin_type = void;
@@ -383,10 +383,10 @@ struct Layout<4, Remap::_0> {
 // TIM4 Remap 1
 template<>
 struct Layout<4, Remap::_1> {
-    using ch1_pin_type = PinTag<PortSource::PD, PinSource::_12>;
-    using ch2_pin_type = PinTag<PortSource::PD, PinSource::_13>;
-    using ch3_pin_type = PinTag<PortSource::PD, PinSource::_14>;
-    using ch4_pin_type = PinTag<PortSource::PD, PinSource::_15>;
+    using ch1_pin_type = PinTag<PortSource('D'), 12>;
+    using ch2_pin_type = PinTag<PortSource('D'), 13>;
+    using ch3_pin_type = PinTag<PortSource('D'), 14>;
+    using ch4_pin_type = PinTag<PortSource('D'), 15>;
     using ch1n_pin_type = void;
     using ch2n_pin_type = void;
     using ch3n_pin_type = void;
@@ -395,10 +395,10 @@ struct Layout<4, Remap::_1> {
 // TIM5 Remap 0
 template<>
 struct Layout<5, Remap::_0> {
-    using ch1_pin_type = PinTag<PortSource::PA, PinSource::_0>;
-    using ch2_pin_type = PinTag<PortSource::PA, PinSource::_1>;
-    using ch3_pin_type = PinTag<PortSource::PA, PinSource::_2>;
-    using ch4_pin_type = PinTag<PortSource::PA, PinSource::_3>;
+    using ch1_pin_type = PinTag<PortSource('A'), 0>;
+    using ch2_pin_type = PinTag<PortSource('A'), 1>;
+    using ch3_pin_type = PinTag<PortSource('A'), 2>;
+    using ch4_pin_type = PinTag<PortSource('A'), 3>;
     using ch1n_pin_type = void;
     using ch2n_pin_type = void;
     using ch3n_pin_type = void;
@@ -407,76 +407,77 @@ struct Layout<5, Remap::_0> {
 // TIM8 Remap 0
 template<>
 struct Layout<8, Remap::_0> {
-    using ch1_pin_type = PinTag<PortSource::PC, PinSource::_6>;
-    using ch2_pin_type = PinTag<PortSource::PC, PinSource::_7>;
-    using ch3_pin_type = PinTag<PortSource::PC, PinSource::_8>;
-    using ch4_pin_type = PinTag<PortSource::PC, PinSource::_9>;
+    using ch1_pin_type = PinTag<PortSource('C'), 6>;
+    using ch2_pin_type = PinTag<PortSource('C'), 7>;
+    using ch3_pin_type = PinTag<PortSource('C'), 8>;
+    using ch4_pin_type = PinTag<PortSource('C'), 9>;
 
-    using ch1n_pin_type = PinTag<PortSource::PA, PinSource::_7>;
-    using ch2n_pin_type = PinTag<PortSource::PB, PinSource::_0>;
-    using ch3n_pin_type = PinTag<PortSource::PB, PinSource::_1>;
+    using ch1n_pin_type = PinTag<PortSource('A'), 7>;
+    using ch2n_pin_type = PinTag<PortSource('B'), 0>;
+    using ch3n_pin_type = PinTag<PortSource('B'), 1>;
 
-    using bkin_pin_type = PinTag<PortSource::PA, PinSource::_6>;
+    using bkin_pin_type = PinTag<PortSource('A'), 6>;
 };
 
 // TIM8 Remap 1
 template<>
 struct Layout<8, Remap::_1> {
-    using ch1_pin_type = PinTag<PortSource::PB, PinSource::_6>;
-    using ch2_pin_type = PinTag<PortSource::PB, PinSource::_7>;
-    using ch3_pin_type = PinTag<PortSource::PB, PinSource::_8>;
-    using ch4_pin_type = PinTag<PortSource::PC, PinSource::_13>;
+    using ch1_pin_type = PinTag<PortSource('B'), 6>;
+    using ch2_pin_type = PinTag<PortSource('B'), 7>;
+    using ch3_pin_type = PinTag<PortSource('B'), 8>;
+    using ch4_pin_type = PinTag<PortSource('C'), 13>;
 
-    using ch1n_pin_type = PinTag<PortSource::PA, PinSource::_13>;
-    using ch2n_pin_type = PinTag<PortSource::PA, PinSource::_14>;
-    using ch3n_pin_type = PinTag<PortSource::PA, PinSource::_15>;
+    using ch1n_pin_type = PinTag<PortSource('A'), 13>;
+    using ch2n_pin_type = PinTag<PortSource('A'), 14>;
+    using ch3n_pin_type = PinTag<PortSource('A'), 15>;
 
-    using bkin_pin_type = PinTag<PortSource::PB, PinSource::_9>;
+    using bkin_pin_type = PinTag<PortSource('B'), 9>;
 };
 
 // TIM9 Remap 0
 template<>
 struct Layout<9, Remap::_0> {
-    using ch1_pin_type = PinTag<PortSource::PA, PinSource::_2>;
-    using ch2_pin_type = PinTag<PortSource::PA, PinSource::_3>;
-    using ch3_pin_type = PinTag<PortSource::PA, PinSource::_4>;
-    using ch4_pin_type = PinTag<PortSource::PC, PinSource::_4>;
+    using ch1_pin_type = PinTag<PortSource('A'), 2>;
+    using ch2_pin_type = PinTag<PortSource('A'), 3>;
+    using ch3_pin_type = PinTag<PortSource('A'), 4>;
+    using ch4_pin_type = PinTag<PortSource('C'), 4>;
 
-    using ch1n_pin_type = PinTag<PortSource::PC, PinSource::_0>;
-    using ch2n_pin_type = PinTag<PortSource::PC, PinSource::_1>;
-    using ch3n_pin_type = PinTag<PortSource::PC, PinSource::_2>;
+    using ch1n_pin_type = PinTag<PortSource('C'), 0>;
+    using ch2n_pin_type = PinTag<PortSource('C'), 1>;
+    using ch3n_pin_type = PinTag<PortSource('C'), 2>;
 
-    using bkin_pin_type = PinTag<PortSource::PC, PinSource::_5>;
+    using bkin_pin_type = PinTag<PortSource('C'), 5>;
+
 };
 
 // TIM9 Remap 1
 template<>
 struct Layout<9, Remap::_1> {
-    using ch1_pin_type = PinTag<PortSource::PA, PinSource::_2>;
-    using ch2_pin_type = PinTag<PortSource::PA, PinSource::_3>;
-    using ch3_pin_type = PinTag<PortSource::PA, PinSource::_4>;
-    using ch4_pin_type = PinTag<PortSource::PC, PinSource::_14>;
+    using ch1_pin_type = PinTag<PortSource('A'), 2>;
+    using ch2_pin_type = PinTag<PortSource('A'), 3>;
+    using ch3_pin_type = PinTag<PortSource('A'), 4>;
+    using ch4_pin_type = PinTag<PortSource('C'), 14>;
 
-    using ch1n_pin_type = PinTag<PortSource::PB, PinSource::_0>;
-    using ch2n_pin_type = PinTag<PortSource::PB, PinSource::_1>;
-    using ch3n_pin_type = PinTag<PortSource::PB, PinSource::_2>;
+    using ch1n_pin_type = PinTag<PortSource('B'), 0>;
+    using ch2n_pin_type = PinTag<PortSource('B'), 1>;
+    using ch3n_pin_type = PinTag<PortSource('B'), 2>;
 
-    using bkin_pin_type = PinTag<PortSource::PA, PinSource::_1>;
+    using bkin_pin_type = PinTag<PortSource('A'), 1>;
 };
 
 // TIM9 Remap 2 and 3 
 template<>
 struct Layout<9, Remap::_2> {
-    using ch1_pin_type = PinTag<PortSource::PD, PinSource::_9>;
-    using ch2_pin_type = PinTag<PortSource::PD, PinSource::_11>;
-    using ch3_pin_type = PinTag<PortSource::PD, PinSource::_13>;
-    using ch4_pin_type = PinTag<PortSource::PD, PinSource::_15>;
+    using ch1_pin_type = PinTag<PortSource('D'), 9>;
+    using ch2_pin_type = PinTag<PortSource('D'), 11>;
+    using ch3_pin_type = PinTag<PortSource('D'), 13>;
+    using ch4_pin_type = PinTag<PortSource('D'), 15>;
 
-    using ch1n_pin_type = PinTag<PortSource::PD, PinSource::_8>;
-    using ch2n_pin_type = PinTag<PortSource::PD, PinSource::_10>;
-    using ch3n_pin_type = PinTag<PortSource::PD, PinSource::_12>;
+    using ch1n_pin_type = PinTag<PortSource('D'), 8>;
+    using ch2n_pin_type = PinTag<PortSource('D'), 10>;
+    using ch3n_pin_type = PinTag<PortSource('D'), 12>;
 
-    using bkin_pin_type = PinTag<PortSource::PD, PinSource::_14>;
+    using bkin_pin_type = PinTag<PortSource('D'), 14>;
 };
 
 template<>
@@ -486,47 +487,47 @@ struct Layout<9, Remap::_3>:public Layout<9, Remap::_2> {
 // TIM10 Remap 0
 template<>
 struct Layout<10, Remap::_0> {
-    using ch1_pin_type = PinTag<PortSource::PB, PinSource::_8>;
-    using ch2_pin_type = PinTag<PortSource::PB, PinSource::_9>;
-    using ch3_pin_type = PinTag<PortSource::PC, PinSource::_3>;
-    using ch4_pin_type = PinTag<PortSource::PC, PinSource::_11>;
+    using ch1_pin_type = PinTag<PortSource('B'), 8>;
+    using ch2_pin_type = PinTag<PortSource('B'), 9>;
+    using ch3_pin_type = PinTag<PortSource('C'), 3>;
+    using ch4_pin_type = PinTag<PortSource('C'), 11>;
 
-    using ch1n_pin_type = PinTag<PortSource::PA, PinSource::_12>;
-    using ch2n_pin_type = PinTag<PortSource::PA, PinSource::_13>;
-    using ch3n_pin_type = PinTag<PortSource::PA, PinSource::_14>;
+    using ch1n_pin_type = PinTag<PortSource('A'), 12>;
+    using ch2n_pin_type = PinTag<PortSource('A'), 13>;
+    using ch3n_pin_type = PinTag<PortSource('A'), 14>;
 
-    using bkin_pin_type = PinTag<PortSource::PC, PinSource::_12>;
+    using bkin_pin_type = PinTag<PortSource('C'), 12>;
 };
 
 // TIM10 Remap 1
 template<>
 struct Layout<10, Remap::_1> {
-    using ch1_pin_type = PinTag<PortSource::PB, PinSource::_3>;
-    using ch2_pin_type = PinTag<PortSource::PB, PinSource::_4>;
-    using ch3_pin_type = PinTag<PortSource::PB, PinSource::_5>;
-    using ch4_pin_type = PinTag<PortSource::PC, PinSource::_14>;
+    using ch1_pin_type = PinTag<PortSource('B'), 3>;
+    using ch2_pin_type = PinTag<PortSource('B'), 4>;
+    using ch3_pin_type = PinTag<PortSource('B'), 5>;
+    using ch4_pin_type = PinTag<PortSource('C'), 14>;
 
-    using ch1n_pin_type = PinTag<PortSource::PA, PinSource::_5>;
-    using ch2n_pin_type = PinTag<PortSource::PA, PinSource::_6>;
-    using ch3n_pin_type = PinTag<PortSource::PA, PinSource::_7>;
+    using ch1n_pin_type = PinTag<PortSource('A'), 5>;
+    using ch2n_pin_type = PinTag<PortSource('A'), 6>;
+    using ch3n_pin_type = PinTag<PortSource('A'), 7>;
 
-    using bkin_pin_type = PinTag<PortSource::PB, PinSource::_10>;
+    using bkin_pin_type = PinTag<PortSource('B'), 10>;
 };
 
 // TIM10 Remap 2 and 3
 template<>
 struct Layout<10, Remap::_2> {
-    using ch1_pin_type = PinTag<PortSource::PD, PinSource::_1>;
+    using ch1_pin_type = PinTag<PortSource('D'), 1>;
 
-    using ch1n_pin_type = PinTag<PortSource::PE, PinSource::_3>;
-    using ch2n_pin_type = PinTag<PortSource::PE, PinSource::_4>;
-    using ch3n_pin_type = PinTag<PortSource::PE, PinSource::_5>;
+    using ch1n_pin_type = PinTag<PortSource('E'), 3>;
+    using ch2n_pin_type = PinTag<PortSource('E'), 4>;
+    using ch3n_pin_type = PinTag<PortSource('E'), 5>;
 
-    using ch2_pin_type = PinTag<PortSource::PD, PinSource::_3>;
-    using ch3_pin_type = PinTag<PortSource::PD, PinSource::_5>;
-    using ch4_pin_type = PinTag<PortSource::PD, PinSource::_7>;
+    using ch2_pin_type = PinTag<PortSource('D'), 3>;
+    using ch3_pin_type = PinTag<PortSource('D'), 5>;
+    using ch4_pin_type = PinTag<PortSource('D'), 7>;
 
-    using bkin_pin_type = PinTag<PortSource::PE, PinSource::_2>;
+    using bkin_pin_type = PinTag<PortSource('E'), 2>;
 };
 
 template<>

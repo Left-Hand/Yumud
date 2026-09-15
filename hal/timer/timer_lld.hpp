@@ -1,7 +1,7 @@
 #pragma once
 
 #include "timer_primitive.hpp"
-#include "hal/gpio/gpio.hpp"
+#include "hal/gpio/pin.hpp"
 #include "timer_layout.hpp"
 #include "core/irqn.hpp"
 #include "core/utils/nth.hpp"

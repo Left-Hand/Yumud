@@ -9,7 +9,7 @@
 #include "core/utils/Errno.hpp"
 #include "hal/conn/i2c/i2cdrv.hpp"
 #include "hal/conn/spi/spidrv.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 
 #include "primitive/colors/rgb/rgb.hpp"
 

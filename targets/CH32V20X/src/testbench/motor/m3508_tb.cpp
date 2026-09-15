@@ -11,7 +11,7 @@
 
 #include "robots/vendor/dji/c620/c620.hpp"
 #include "robots/vendor/dji/dr16/dr16.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 
 using namespace ymd;
 
@@ -22,8 +22,9 @@ using namespace ymd::robots::dji;
 void m3508_main(){
     static constexpr size_t CB_FREQ = 200;
 
-    auto led = hal::PC<14>();
-    led.outpp(HIGH);
+    auto led_pin_ = hal::PC<14>().into();
+    led_pin_.mode_outpp();
+    led_pin_.set_high();
 
     // DEBUGGER_INST.init(DEBUG_UART_BAUD, CommStrategy::Blocking);
     auto & can = hal::can1;
@@ -85,7 +86,7 @@ void m3508_main(){
 
         write_can_frame(can_frame);
 
-        led = BoolLevel::from((clock::millis().count() % 400) > 200);
+        led_pin_.write(BoolLevel::from((clock::millis().count() % 400) > 200));
 
     }
 }

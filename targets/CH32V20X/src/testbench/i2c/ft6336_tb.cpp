@@ -14,7 +14,7 @@
 
 #include "hal/conn/uart/hw_singleton.hpp"
 #include "hal/conn/i2c/soft/soft_i2c.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 
 #include "drivers/touch/ft6336u/ft6336u.hpp"
 #include "drivers/displayer/ST7789/st7789v3_transport.hpp"
@@ -83,11 +83,11 @@ void ft6336_main(){
         .finalize();
 
     
-    auto led = hal::PA<15>();
-    led.outpp();
+    auto led = hal::PA<15>().into();
+    led.mode_outpp();
 
-    auto scl_pin_ = SCL_PIN;
-    auto sda_pin_ = SDA_PIN;
+    auto scl_pin_ = SCL_PIN.into().erase();
+    auto sda_pin_ = SDA_PIN.into().erase();
     hal::SoftI2c i2c{scl_pin_, sda_pin_};
 
     i2c.init({

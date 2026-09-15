@@ -10,7 +10,7 @@
 
 #include "hal/conn/uart/hw_singleton.hpp"
 #include "hal/conn/i2c/soft/soft_i2c.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 
 #include "primitive/hid_input/keycode.hpp"
 #include "primitive/hid_input/axis_input.hpp"
@@ -39,11 +39,11 @@ void st1615_main(){
     DEBUGGER.retarget(&UART);
 
     
-    auto led = hal::PA<15>();
-    led.outpp();
+    auto led_pin_ = hal::PA<15>().into();
+    led_pin_.mode_outpp();
 
-    auto scl_pin_ = SCL_PIN;
-    auto sda_pin_ = SDA_PIN;
+    auto scl_pin_ = SCL_PIN.into().erase();
+    auto sda_pin_ = SDA_PIN.into().erase();
 
     hal::SoftI2c i2c{scl_pin_, sda_pin_};
 
@@ -52,11 +52,11 @@ void st1615_main(){
     });
 
 
-    auto nrst_gpio = hal::PB<0>();
-    nrst_gpio.set_mode(hal::GpioMode::OutPP);
-    nrst_gpio.set_low();
+    auto nrst_pin_ = hal::PB<0>().into();
+    nrst_pin_.mode_outpp();
+    nrst_pin_.set_low();
     clock::delay(1ms);
-    nrst_gpio.set_high();
+    nrst_pin_.set_high();
     clock::delay(100ms);
 
     ST1615 st1615{&i2c};
@@ -70,7 +70,7 @@ void st1615_main(){
     };
 
     while(true){
-        led.toggle();
+        led_pin_.write(~led_pin_.read());
         for(size_t i = 0; i < 1; ++i){
             st1615.get_point(i).examine().inspect([&](math::Vec2i point) {
                 points[i] = point;

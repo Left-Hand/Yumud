@@ -1,6 +1,5 @@
 #include "timer_lld.hpp"
-#include "hal/gpio/gpio.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 #include "timer_layout.hpp"
 #include "core/sdk.hpp"
 

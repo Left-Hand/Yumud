@@ -77,8 +77,8 @@ struct CH455_Prelude{
 class CH455_Transport final :public CH455_Prelude{
 public:
     CH455_Transport(
-        const hal::Gpio & scl, 
-        const hal::Gpio & sda
+        hal::PinErased scl, 
+        hal::PinErased sda
     ):
         i2c_(scl, sda){;}
 

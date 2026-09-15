@@ -3,7 +3,7 @@
 #include "hal/conn/i2c/soft/soft_i2c.hpp"
 #include "hal/conn/i2c/i2cdrv.hpp"
 
-#include "hal/gpio/gpio_intf.hpp"
+
 #include "core/utils/Errno.hpp"
 
 namespace ymd::drivers{
@@ -139,8 +139,8 @@ struct LT8960L_Prelude{
 
 struct LT8960L_Transport final:public details::LT8960L_Prelude{
     explicit LT8960L_Transport(
-        const hal::Gpio & scl, 
-        const hal::Gpio & sda
+        hal::PinErased scl, 
+        hal::PinErased sda
     ):
         i2c_(hal::SoftI2c(scl, sda)){};
 

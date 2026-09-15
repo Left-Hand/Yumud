@@ -3,6 +3,7 @@
 
 #include "core/sdk.hpp"
 #include "hal/sysmisc/rcc/rcc_lld.hpp"
+#include "adc_utils.hpp"
 
 using namespace ymd;
 using namespace ymd::hal;

@@ -8,7 +8,7 @@
 
 #include "hal/timer/hw_singleton.hpp"
 #include "hal/conn/uart/hw_singleton.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 #include "hal/analog/adc/hw_singleton.hpp"
 #include "hal/conn/uart/hw_singleton.hpp"
 #include "hal/conn/spi/hw_singleton.hpp"
@@ -227,7 +227,7 @@ void axis3_main(){
 
     auto led_blue_pin_ = hal::PC<13>();
 
-    led_blue_pin_.outpp();
+    led_blue_pin_.mode_outpp();
 
     [[maybe_unused]] auto poll_led_blink = [&]{
         const auto millis_u32 = uint32_t(clock::millis().count());
@@ -242,7 +242,7 @@ void axis3_main(){
     init_pwmgen_timers_interleaved();
 
     auto timming_watch_pin_ = hal::PA<12>();
-    timming_watch_pin_.outpp();
+    timming_watch_pin_.mode_outpp();
 
 
 

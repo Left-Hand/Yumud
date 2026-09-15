@@ -492,6 +492,7 @@ struct alignas(4) [[nodiscard]] AllState{
 
     uq32 encoder_initial_abs_position32_raw;
     uq32 encoder_initial_abs_position32;
+    uq32 encoder_raw_abs_position32;
     struct alignas(4) {
         uint8_t encoder_correct_method_signature;
         bool is_encoder_initial_position_recorded;

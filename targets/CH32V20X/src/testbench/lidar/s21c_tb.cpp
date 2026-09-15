@@ -5,7 +5,7 @@
 #include "core/system.hpp"
 #include "core/utils/default.hpp"
 
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 #include "hal/timer/hw_singleton.hpp"
 #include "hal/conn/uart/hw_singleton.hpp"
 
@@ -20,7 +20,7 @@ enum class [[nodiscard]] State:uint8_t{
 
 struct S21C_RxActivity{
     struct Config{
-        hal::Gpio rx_pin;
+        hal::PinErased rx_pin;
     };
 
     explicit S21C_RxActivity(
@@ -64,8 +64,8 @@ struct S21C_RxActivity{
         return Some(Microseconds{end_us_ - begin_us_});
     }
 private:
-    // hal::Gpio tx_pin_;
-    hal::Gpio rx_pin_;
+    // hal::PinErased tx_pin_;
+    hal::PinErased rx_pin_;
     State state_;
     Microseconds begin_us_ = 0us;
     Microseconds end_us_ = 0us;
@@ -106,13 +106,13 @@ void s21c_main(){
 
     timer.register_nvic<hal::TimerIT::Update>(hal::NvicPriorityCode::highest(), EN);
 
-    auto s21c_tx_pin_ = hal::PC<2>();
-    auto s21c_tx_pin2_ = hal::PC<3>();
-    auto s21c_rx_pin_ = hal::PC<8>();
+    auto s21c_tx_pin_ = hal::PC<2>().into().erase();
+    auto s21c_tx_pin2_ = hal::PC<3>().into().erase();
+    auto s21c_rx_pin_ = hal::PC<8>().into().erase();
 
-    s21c_tx_pin_.outod();
-    s21c_tx_pin2_.outod();
-    s21c_rx_pin_.inpu();
+    s21c_tx_pin_.mode_outod();
+    s21c_tx_pin2_.mode_outod();
+    s21c_rx_pin_.mode_inpu();
 
     S21C_RxActivity s21c_({s21c_rx_pin_});
 
@@ -136,12 +136,12 @@ void s21c_main(){
 
             const bool is_emitting = frac_now_ticks < TX_BOARDCASTING_TICKS;
             if(is_emitting){
-                s21c_tx_pin_ = LOW;
-                s21c_tx_pin2_ = LOW;
+                s21c_tx_pin_.set_low();
+                s21c_tx_pin2_.set_low();
                 s21c_.reset();
             }else{
-                s21c_tx_pin_ = HIGH;
-                s21c_tx_pin2_ = HIGH;
+                s21c_tx_pin_.set_high();
+                s21c_tx_pin2_.set_high();
             }
 
             s21c_.resume();

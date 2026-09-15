@@ -5,7 +5,7 @@
 #include "hal/conn/can/hw_singleton.hpp"
 #include "hal/timer/hw_singleton.hpp"
 
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 #include "hal/conn/uart/hw_singleton.hpp"
 
 
@@ -27,8 +27,9 @@ void can_ring_main(){
         .force_sync(EN)
         .finalize();
     
-    auto led = hal::PC<14>();
-    led.outpp(HIGH);
+    auto led_pin_ = hal::PC<14>().into();
+    led_pin_.mode_outpp();
+    led_pin_.write(HIGH);
 
     auto & can = hal::can1;
     can.init({

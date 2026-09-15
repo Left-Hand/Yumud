@@ -1,108 +1,90 @@
 #pragma once
 
 #include <cstdint>
+#include <cstddef>
 #include <bit>
-#include "core/platform.hpp"
+#include "core/constants/enums.hpp"
 #include "core/utils/nth.hpp"
-#include "primitive/gpio/pin_source.hpp"
+
 
 namespace ymd::hal{
+
+using PortSource = char;
+// enum class [[nodiscard]] PortSource:uint8_t{
+//     PA = 'A',
+//     PB = 'B',
+//     PC = 'C',
+//     PD = 'D',
+//     PE = 'E',
+//     PF = 'F'
+// };
 
 
 struct [[nodiscard]] PinMask{
 public:
-    [[nodiscard]] constexpr PinMask(const PinSource nth):
-        bits_(std::bit_cast<uint16_t>(nth)){;}
+    uint16_t bits;
 
     [[nodiscard]] static constexpr PinMask zero(){
-        return PinMask(0);
-    }
-    [[nodiscard]] static constexpr PinMask from_u16(const uint16_t bits){
-        return PinMask(bits);
+        PinMask self;
+        self.bits = 0;
+        return self;
     }
 
-    [[nodiscard]] static constexpr PinMask from_nth(const Nth nth){
-        return PinMask::from_u16(uint16_t(1 << nth.count()));
+    [[nodiscard]] static constexpr PinMask from_bits(uint16_t b){
+        PinMask self;
+        self.bits = b;
+        return self;
     }
-    [[nodiscard]] constexpr uint16_t to_u16() const noexcept {return bits_;}
+
+    [[nodiscard]] static constexpr PinMask from_u16(uint16_t b){
+        return from_bits(b);
+    }
+
 
     [[nodiscard]] constexpr bool test(Nth nth) const noexcept {
-        return bits_ & (1 << nth.count());
+        return bits & (1 << nth.count());
     }
 
     [[nodiscard]] constexpr PinMask modify(Nth nth, const BoolLevel level) const noexcept {
-        if(level == HIGH) return PinMask(bits_ | (1 << nth.count()));
-        else return PinMask(bits_ & (~(1 << nth.count())));
+        if(level == HIGH) return PinMask::from_bits(bits | (1 << nth.count()));
+        else return PinMask::from_bits(bits & (~(1 << nth.count())));
     }
 
     [[nodiscard]] constexpr PinMask set_bit(Nth nth) const noexcept {
-        return PinMask(bits_ | (1 << nth.count()));
+        return PinMask::from_bits(bits | (1 << nth.count()));
     }
 
     [[nodiscard]] constexpr PinMask clr_bit(Nth nth) const noexcept {
-        return PinMask(bits_ & (~(1 << nth.count())));
+        return PinMask::from_bits(bits & (~(1 << nth.count())));
     }
 
     [[nodiscard]] constexpr PinMask operator | (const PinMask other) const noexcept {
-        return PinMask(bits_ | other.bits_);
+        return PinMask::from_bits(bits | other.bits);
     }
 
     [[nodiscard]] constexpr PinMask operator & (const PinMask other) const noexcept {
-        return PinMask(bits_ & other.bits_);
+        return PinMask::from_bits(bits & other.bits);
     }
 
     [[nodiscard]] constexpr PinMask operator ~() const noexcept {
-        return PinMask(~bits_);
+        return PinMask::from_bits(~bits);
     }
 
     [[nodiscard]] constexpr bool operator == (const PinMask & other) const noexcept {
-        return  bits_ == other.bits_;
+        return  bits == other.bits;
     }
 
     [[nodiscard]] explicit constexpr operator bool() const noexcept {
-        return bits_;
+        return bits;
     }
 
     [[nodiscard]] constexpr bool any() const noexcept {
-        return bits_;
+        return bits;
     }
 
-    struct [[nodiscard]] Iterator final{
-    public:
-        constexpr Iterator(uint16_t mask) : 
-            mask_(mask), 
-            pos_(next_set_bit(mask_, 0)) {}
-        [[nodiscard]] constexpr bool has_next() const noexcept {return pos_ < 16;}
-        constexpr hal::PinSource next(){
-            const uint16_t ret = 1 << pos_;
-            pos_ = next_set_bit(mask_, pos_ + 1);
-            return std::bit_cast<hal::PinSource>(ret);
-        }
-
-        [[nodiscard]] constexpr size_t index() const noexcept {
-            return pos_;
-        }
-    private:
-        uint16_t mask_;
-        size_t pos_;
-        
-        static constexpr size_t next_set_bit(uint16_t mask, size_t start) {
-            for (size_t i = start; i < 16; ++i) {
-                if (mask & (1 << i)) return i;
-            }
-            return 16; // End of mask
-        }
-    };
-
-    [[nodiscard]] constexpr Iterator iter() const noexcept {
-        return Iterator{bits_};
+    [[nodiscard]] constexpr uint16_t to_u16() const noexcept {
+        return bits;
     }
-private:
-    uint16_t bits_;
-
-    [[nodiscard]] explicit constexpr PinMask(const uint16_t bits):
-        bits_(bits){;}
-
 };
 
 
@@ -201,52 +183,3 @@ private:
 
 }
 
-namespace ymd::hal{
-namespace GpioTags{
-    enum PortSource:uint8_t{
-        PA,
-        PB,
-        PC,
-        PD,
-        PE,
-        PF,
-        PG,
-        PH,
-    };
-
-    enum PinSource:uint8_t{
-        _0,
-        _1,
-        _2,
-        _3,
-        _4,
-        _5,
-        _6,
-        _7,
-        _8,
-        _9,
-        _10,
-        _11,
-        _12,
-        _13,
-        _14,
-        _15,
-    };
-};
-
-enum class ClkSource:uint8_t{
-    AHB,
-    APB1,
-    APB2,
-};
-template<GpioTags::PortSource PORT_SOURCE,GpioTags::PinSource PIN_SOURCE>
-struct __GpioTag{
-    static constexpr auto port_source = PORT_SOURCE;
-    static constexpr auto pin_source = PIN_SOURCE;
-};
-
-template<GpioTags::PortSource PORT_SOURCE,GpioTags::PinSource PIN_SOURCE>
-struct GpioTag:public __GpioTag<PORT_SOURCE, PIN_SOURCE>{
-};
-
-}

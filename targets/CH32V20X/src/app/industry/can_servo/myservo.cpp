@@ -254,7 +254,7 @@ void myservo_main(){
     auto phase_gpio   = hal::PA<7>();
     // auto & en_gpio      = hal::PA<6>();
     // auto & mode2_gpio   = hal::PA<5>();
-    phase_gpio.outpp();
+    phase_gpio.mode_outpp();
 
     using ButterLpf = dsp::ButterLowpassFilter<iq16, 4>;
     using ButterLpfConfig = typename ButterLpf::Config;
@@ -337,7 +337,7 @@ void myservo_main(){
             }
         }
     );
-    led.outpp();
+    led.mode_outpp();
     while(true){
         led = BoolLevel::from((clock::millis() % 400).count() > 200);
             // auto pwm = hal::
