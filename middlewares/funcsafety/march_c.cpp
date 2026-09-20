@@ -3,7 +3,8 @@
 
 namespace ymd::funcsafety{
 
-uint8_t * march_c_test(uint8_t * const begin, uint8_t * const end){
+uint8_t * march_c_test(uint8_t * const begin, const unsigned len){
+    uint8_t * end = begin + len;
     uint8_t * p = begin;
     while (p < end) {
         *p = 0x00;

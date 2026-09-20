@@ -574,12 +574,12 @@ struct alignas(4) [[nodiscard]] AllState{
     struct Debug{
     };
 
-    Debug debug;
+    [[no_unique_address]] Debug debug;
 
     EncoderCalibrateState encoder_calibrate_state;
 
 
-    void reset(){
+    void fill_zero(){
         #pragma GCC diagnostic push
         #pragma GCC diagnostic ignored "-Wclass-memaccess"
         memset(this, 0, sizeof(*this));

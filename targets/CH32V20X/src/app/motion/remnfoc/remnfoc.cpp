@@ -1144,9 +1144,9 @@ void remnfoc_main(){
 
 
     // #region 初始化LED
-    auto led_blue_pin_ = hal::PC<13>().into();
-    auto led_red_pin_ = hal::PC<14>().into();
-    auto led_green_pin_ = hal::PC<15>().into();
+    auto led_blue_pin_ = hal::PC<14>().into();
+    auto led_red_pin_ = hal::PC<15>().into();
+    auto led_green_pin_ = hal::PC<13>().into();
 
     led_red_pin_.mode_outpp();
     led_blue_pin_.mode_outpp();
@@ -1195,16 +1195,23 @@ void remnfoc_main(){
     fn_switches_.sideshaft_compensate_en = false;
 
     static constexpr size_t HEAP_ARENA_SIZE = 4096;
-    auto p_arena_resource = std::make_unique<uint8_t[]>(HEAP_ARENA_SIZE);
 
-    if(auto p_broken_ram_byte = funcsafety::march_c_test(p_arena_resource.get(), p_arena_resource.get() + HEAP_ARENA_SIZE)){
+    #if 0
+    // auto arena_heap_resource = std::make_unique<uint8_t[]>(HEAP_ARENA_SIZE);
+    const auto arena_context = std::span(arena_heap_resource.get(), HEAP_ARENA_SIZE);
+    #else
+    static uint8_t arena_static_resource[HEAP_ARENA_SIZE];
+    const auto arena_context = std::span(arena_static_resource);
+    #endif
+
+    if(auto p_broken_ram_byte = funcsafety::march_c_test(arena_context.data(), HEAP_ARENA_SIZE)){
         PANIC{"march_c test failed", reinterpret_cast<uintptr_t>(p_broken_ram_byte)};
     }
-    auto arena_allocater = mem::ArenaAllocater::from(std::span(p_arena_resource.get(), HEAP_ARENA_SIZE));
+    auto arena_allocater = mem::ArenaAllocater::from(std::span(arena_context.data(), HEAP_ARENA_SIZE));
 
 
     auto & all_state_ = *reinterpret_cast<AllState *>(arena_allocater.allocate(sizeof(AllState)));
-    all_state_.reset();
+    all_state_.fill_zero();
     all_state_.torque_curr_cmd = 0.0_iq20;
 
     // auto & profiler_ = MyProfiler::try_from_arena_allocate(alloc, 8).unwrap();
