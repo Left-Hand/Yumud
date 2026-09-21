@@ -1,5 +1,6 @@
 #include "core/constants/enums.hpp"
 #include "adc_primitive.hpp"
+#include "core/utils/nth.hpp"
 
 namespace ymd::lld{
 
@@ -18,7 +19,7 @@ struct [[nodiscard]] AdcSamplingConfig final{
     }
 
     constexpr AdcSamplingConfig & 
-    add(const hal::AdcChannelSelection ch_sel, const hal::AdcSampleCycles sample_cycles){
+    set(const hal::AdcChannelSelection ch_sel, const hal::AdcSampleCycles sample_cycles){
         size_t shifts = static_cast<size_t>(ch_sel) * 3;
         size_t reg_index = 1;
 
@@ -110,6 +111,18 @@ struct [[nodiscard]] AdcRegularSequence final{
 
 #endif
 
+void adc_configure_ctrl1(void * p_inst, const hal::AdcCtrl1Flags flags);
+
+void adc_configure_ctrl2(void * p_inst, const hal::AdcCtrl2Flags flags);
+
+hal::AdcStatrFlags adc_get_status_flag(void * p_inst);
+
+hal::AdcStatrFlags adc_get_interrupt_flag(void * p_inst);
+
+void adc_enable_interrupts(void * p_inst, hal::AdcStatrFlags flags);
+
+void adc_clear_status_flag(void * p_inst, hal::AdcStatrFlags flags);
+
 void adc_set_regular_trigger(void * p_inst, const hal::AdcRegularTrigger trigger);
 
 void adc_set_injected_trigger(void * p_inst, const hal::AdcInjectedTrigger trigger);
@@ -119,15 +132,6 @@ void adc_configure_sampling(void * p_inst, const AdcSamplingConfig conf);
 void adc_configure_injected_sequence(void * p_inst, const AdcInjectedSequence seq);
 
 void adc_configure_regular_sequence(void * p_inst, const AdcRegularSequence seq);
-
-void adc_set_regular_quantity(void * p_inst, const uint8_t quantity);
-
-void adc_set_injected_quantity(void * p_inst, const uint8_t quantity);
-
-void adc_configure_regular_channel(void * p_inst, const uint8_t rank, const hal::AdcChannelConfig & cfg);
-
-void adc_configure_injected_channel(void * p_inst, const uint8_t rank, const hal::AdcChannelConfig & cfg);
-
 
 void adc_enable_auto_inject(void * p_inst, const Enable en);
 
@@ -140,7 +144,7 @@ void adc_enable_scan(void * p_inst, const Enable en);
 void adc_enable_temp_vref(void * p_inst, const Enable en);
 
 
-void adc_set_mode(void * p_inst, const hal::AdcMode mode);
+void adc_set_mode(void * p_inst, const hal::AdcDualMode mode);
 
 void adc_set_pga(void * p_inst, const hal::AdcPga pga);
 
@@ -153,27 +157,49 @@ void adc_cmd(void * p_inst, Enable en);
 void adc_enable_buffer(void * p_inst, Enable en);
 
 
-#if 0
-void adc_enable_regular_discontinuous(void * p_inst, const Enable en);
+// void adc_enable_awd(void * p_inst, const hal::AdcAnalogWatchdog awd);
 
-void adc_set_regular_discontinuous_count(void * p_inst, const uint8_t count);
+// low:[0, 2^12 - 1)
+// high:[0, 2^12 - 1)
+void adc_set_awd_thresholds(void * p_inst, const uint16_t low, const uint16_t high);
 
-void adc_enable_injected_discontinuous(void * p_inst, const Enable en);
-
-void adc_enable_awd(void * p_inst, const hal::AdcAnalogWatchdog awd);
-
-void adc_set_awd_thresholds(void * p_inst, const uint16_t high, const uint16_t low);
-
-void adc_set_awd_channel(void * p_inst, const hal::AdcChannelSelection ch);
-
+void adc_set_awd_dedicated_channel(void * p_inst, const hal::AdcChannelSelection ch);
 
 void adc_start_calibration(void * p_inst);
 
 void adc_reset_calibration(void * p_inst);
 
-bool adc_get_calibration_status(const void * p_inst);
+bool adc_get_calibration_status(void * p_inst);
 
-bool adc_get_reset_calibration_status(const void * p_inst);
+bool adc_get_calibration_reset_status(void * p_inst);
+
+[[nodiscard]] uint32_t adc_get_regular_conversion_value(void * p_inst);
+
+// datasheet@page153 规则组通道的数据寄存器 ADC_RDATAR 保存的是实际转换的 12 位数字值；而注入组通道的数据寄
+// 存器 ADC_IDATARx 是实际转换的数据减去 ADC_IOFRx 寄存器的定义的偏移量后写入的值，会存在正负
+// 情况，所以有符号位（SIGNB）。
+// rank:[0, 4)
+[[nodiscard]] int32_t adc_get_injected_conversion_value(void * p_inst, const Nth rank);
+
+[[nodiscard]] std::array<int32_t, 4> adc_get_injected_conversion_values(void * p_inst);
+
+// 这个值定义了用于从原始转换数据中减去的数值。
+// rank:[0, 4)
+// offset:[0, 2^12 - 1)
+void adc_set_injected_conversion_offset(void * p_inst, const Nth rank, const uint16_t offset);
+
+void adc_software_start_regular_conversion(void * p_inst);
+
+void adc_software_start_injected_conversion(void * p_inst);
+
+void adc_enable_regular_burst(void * p_inst, const Enable en);
+
+void adc_set_regular_burst_count(void * p_inst, const uint8_t count);
+
+void adc_enable_injected_burst(void * p_inst, const Enable en);
+
+#if 0
+
 
 
 void adc_enable_it(void * p_inst, const hal::AdcIT it, const Enable en);
@@ -190,7 +216,7 @@ void adc_clear_flag(void * p_inst, const hal::AdcFlag flag);
 
 void adc_software_start(void * p_inst);
 
-void adc_software_start_injected(void * p_inst);
+void adc_software_start_injected_conversion(void * p_inst);
 
 bool adc_get_software_start_status(const void * p_inst);
 #endif

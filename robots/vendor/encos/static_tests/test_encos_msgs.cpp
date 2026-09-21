@@ -1,1 +1,2 @@
-#include "../encos_msgs.hpp"
+#include "../encos_reqmsgs.hpp"
+#include "../encos_respmsgs.hpp"

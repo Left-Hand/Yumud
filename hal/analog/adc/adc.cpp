@@ -31,6 +31,7 @@ template<typename T>
 
 }
 
+#if 0
 void AdcPrimary::set_regular_channels(
     const std::initializer_list<AdcChannelConfig> & regular_list
 ){ 
@@ -237,3 +238,5 @@ void AdcPrimary::enable_temp_vref(const Enable en){
 void AdcPrimary::enable_interrupt(const AdcIT I, const Enable en){
     ADC_ITConfig(SPL_INST(p_inst_), std::bit_cast<uint16_t>(I), (en == EN));
 }
+
+#endif

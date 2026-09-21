@@ -713,24 +713,12 @@ __no_inline static void setup_adc(){
     lld::rcc_enable_periph(lld::RCC_PERIPH_ADC1);
     RCC_ADCCLKConfig(RCC_PCLK2_Div8);	
 
-    const ADC_InitTypeDef ADC_InitStructure = {
-        .ADC_Mode = ADC_Mode_Independent,
-        .ADC_ScanConvMode = DISABLE,
-        .ADC_ContinuousConvMode = DISABLE,
-        .ADC_ExternalTrigConv = ADC_ExternalTrigConv_None,
-        .ADC_DataAlign = ADC_DataAlign_Right,
-        .ADC_NbrOfChannel = 1,
-        .ADC_OutputBuffer = ADC_OutputBuffer_Disable,
-        .ADC_Pga = ADC_Pga_1,
-    };
-
-    ADC_Init((p_inst_), &ADC_InitStructure);
 
     constexpr auto adc_sampling_conf = lld::AdcSamplingConfig::from_default()
-        .add(hal::AdcChannelSelection::CH1, hal::AdcSampleCycles::T13_5)
-        .add(hal::AdcChannelSelection::CH4, hal::AdcSampleCycles::T13_5)
-        .add(hal::AdcChannelSelection::CH5, hal::AdcSampleCycles::T13_5)
-        .add(hal::AdcChannelSelection::TEMP, hal::AdcSampleCycles::T28_5)
+        .set(hal::AdcChannelSelection::CH1, hal::AdcSampleCycles::T13_5)
+        .set(hal::AdcChannelSelection::CH4, hal::AdcSampleCycles::T13_5)
+        .set(hal::AdcChannelSelection::CH5, hal::AdcSampleCycles::T13_5)
+        .set(hal::AdcChannelSelection::TEMP, hal::AdcSampleCycles::T28_5)
     ;
 
     constexpr auto adc_injected_seq = lld::AdcInjectedSequence::from_default()
@@ -948,96 +936,6 @@ static void setup_drv8323(){
 
 
 
-template<typename Derived, typename Record>
-struct [[nodiscard]] alignas(size_t) ProfilerBase {
-    Record* data;
-    size_t length;
-    size_t capacity;
-
-    template<typename Allocator>
-    static Option<Derived &> try_from_arena_allocate(Allocator& alloc, size_t capacity) noexcept {
-        const size_t nbytes = sizeof(Derived) + capacity * sizeof(Record);
-        auto* allocated = static_cast<uint8_t*>(alloc.allocate(nbytes));
-        if (!allocated) return None;
-        // 对齐偏移（假设 allocated 已满足最大对齐）
-        const size_t offset = (sizeof(Derived) + alignof(Record) - 1) & ~(alignof(Record) - 1);
-        auto* p_this = new (allocated) Derived{};
-        p_this->data = reinterpret_cast<Record*>(allocated + offset);
-        p_this->length = 0;
-        p_this->capacity = capacity;
-        return Some(p_this);
-    }
-
-    const Record& nth_record(size_t index) const noexcept {
-        if (index >= length) __builtin_abort();
-        return data[index];
-    }
-
-    const Option<Record&> try_nth_record(size_t index) const noexcept {
-        if (index >= length) return None;
-        return &data[index];
-    }
-
-    void reset(){length = 0;}
-
-    Record * begin() noexcept {return data;}
-    Record * end() noexcept {return data + length;}
-    const Record * begin() const noexcept {return data;}
-    const Record * end() const noexcept {return data + length;}
-
-protected:
-    // 禁止复制/移动
-    ProfilerBase() = default;
-    ~ProfilerBase() = default;
-    ProfilerBase(const ProfilerBase&) = delete;
-    ProfilerBase& operator=(const ProfilerBase&) = delete;
-    ProfilerBase(ProfilerBase&&) = delete;
-    ProfilerBase& operator=(ProfilerBase&&) = delete;
-};
-
-
-using ShortString8 = ThriftyInlineString<8>;
-
-struct [[nodiscard]] alignas(size_t) MyRecord final{
-    using Id = ShortString8;
-    
-    ShortString8 name;
-    TimerTick entry;
-    TimerTick exit;
-
-    MyRecord(ShortString8 _name, TimerTick _entry, TimerTick _exit):
-        name(_name), entry(_entry), exit(_exit){;}
-
-    __attribute__((always_inline)) 
-    MyRecord(const MyRecord & other){
-        const auto p_dst = reinterpret_cast<uint32_t *>(this);
-        const auto p_src = reinterpret_cast<const uint32_t *>(&other);
-        p_dst[0] = p_src[0];
-        p_dst[1] = p_src[1];
-        p_dst[2] = p_src[2];
-        p_dst[3] = p_src[3];
-    }
-        
-    friend OutputStream & operator <<(OutputStream & ostm, MyRecord & self){
-        return ostm << self.name.view() << tmrticks_to_us(self.entry) << tmrticks_to_us(self.exit);
-    }
-};
-
-struct MyProfiler : public ProfilerBase<MyProfiler, MyRecord> {
-    Result<void, void> try_push_record(MyRecord&& record) {
-        if (length >= capacity) return Err();
-        new (&data[length]) MyRecord(std::move(record));  // 构造
-        ++length;
-        return Ok();
-    }
-};
-
-
-
-__no_inline auto  profiler_push_record(MyProfiler & profiler, MyRecord && record){
-    return profiler.try_push_record(std::move(record));
-}
-
 
 void remnfoc_main(){
     //等待板载外围原件稳定（如SPI编码器）
@@ -1154,9 +1052,9 @@ void remnfoc_main(){
 
     [[maybe_unused]] auto poll_led_blink = [&]{
         const auto millis_u32 = uint32_t(clock::millis().count());
-        led_red_pin_.write(BoolLevel::from((millis_u32 % 200u) > 100u));
-        led_blue_pin_.write(BoolLevel::from((millis_u32 % 400u) > 200u));
-        led_green_pin_.write(BoolLevel::from((millis_u32 % 800u) > 400u));
+        led_red_pin_.write(BoolLevel::from((millis_u32 % 256u) > 128u));
+        led_blue_pin_.write(BoolLevel::from((millis_u32 % 512u) > 256u));
+        led_green_pin_.write(BoolLevel::from((millis_u32 % 1024u) > 512u));
     };
 
 
@@ -1194,31 +1092,26 @@ void remnfoc_main(){
     // fn_switches_.sideshaft_compensate_en = true;
     fn_switches_.sideshaft_compensate_en = false;
 
-    static constexpr size_t HEAP_ARENA_SIZE = 4096;
+    static constexpr size_t ARENA_SIZE = 4096;
 
     #if 0
-    // auto arena_heap_resource = std::make_unique<uint8_t[]>(HEAP_ARENA_SIZE);
-    const auto arena_context = std::span(arena_heap_resource.get(), HEAP_ARENA_SIZE);
+    // auto arena_heap_resource = std::make_unique<uint8_t[]>(ARENA_SIZE);
+    const auto arena_context = std::span(arena_heap_resource.get(), ARENA_SIZE);
     #else
-    static uint8_t arena_static_resource[HEAP_ARENA_SIZE];
+    alignas(4)  static  std::array<uint8_t, ARENA_SIZE> arena_static_resource;
     const auto arena_context = std::span(arena_static_resource);
     #endif
 
-    if(auto p_broken_ram_byte = funcsafety::march_c_test(arena_context.data(), HEAP_ARENA_SIZE)){
+    if(auto p_broken_ram_byte = funcsafety::march_c_test(arena_context.data(), ARENA_SIZE)){
         PANIC{"march_c test failed", reinterpret_cast<uintptr_t>(p_broken_ram_byte)};
     }
-    auto arena_allocater = mem::ArenaAllocater::from(std::span(arena_context.data(), HEAP_ARENA_SIZE));
+    auto arena_allocater = mem::ArenaAllocater::from(std::span(arena_context.data(), ARENA_SIZE));
 
 
     auto & all_state_ = *reinterpret_cast<AllState *>(arena_allocater.allocate(sizeof(AllState)));
     all_state_.fill_zero();
     all_state_.torque_curr_cmd = 0.0_iq20;
 
-    // auto & profiler_ = MyProfiler::try_from_arena_allocate(alloc, 8).unwrap();
-
-    // profiler_.reset();
-    // profiler_push_record(profiler_, MyRecord{ShortString8::try_from_cstr("MyTick00").unwrap(), get_tmrtick(), get_tmrtick()}).unwrap();
-    // profiler_push_record(profiler_, MyRecord{ShortString8::try_from_cstr("wtf").unwrap(), get_tmrtick(), get_tmrtick()}).unwrap();
     auto foc_ctrlloop = [&]{
 
         static constexpr size_t SIDESHAFT_EPS_TABLE_LENGTH = POLE_PAIRS * 6;
@@ -1339,11 +1232,6 @@ void remnfoc_main(){
         }
         #endif
 
-
-
-
-
-
         auto warp_encoder_err = [](const uq32 ref, const uq32 meas) -> iq32{
             return ((iq32(ref) - iq32(meas)) * POLE_PAIRS) * uq32(1.0 / POLE_PAIRS);
         };
@@ -1402,26 +1290,6 @@ void remnfoc_main(){
         state.encoder_abs_position32 = encoder_abs_position32;
 
 
-        #if 0
-
-        auto calc_encoder_correct_method_signature = [&] -> uint8_t{
-            return 0xf0 | is_sideshaft_calibrate_done;
-        };
-
-
-        const auto encoder_correct_method_signature = calc_encoder_correct_method_signature();
-
-        if(state.encoder_correct_method_signature != encoder_correct_method_signature){
-            state.encoder_initial_abs_position32 = correct_encoder_position(
-                state.encoder_calibrate_state.eps_table.data(), state.encoder_initial_abs_position32_raw);
-            
-            state.encoder_correct_method_signature = encoder_correct_method_signature;
-        }
-        #else
-
-        #endif
-
-
         if(not state.is_home_position_recorded){
             const auto home_method = 
                 HomeMethod::Nearest
@@ -1436,7 +1304,7 @@ void remnfoc_main(){
             );
 
             //使用原点绝对多圈位置推算原点相对多圈位置
-            state.home_relinit_position64 = home_abs_position64 - iiq32::from_bits(state.encoder_initial_abs_position32.to_bits());
+            state.home_relinit_position64 = home_abs_position64 - mc_math::make_iiq32(state.encoder_initial_abs_position32);
 
             state.is_home_position_recorded = true;
         }

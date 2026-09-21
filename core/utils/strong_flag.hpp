@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <cstddef>
 
 namespace ymd{
 
@@ -14,6 +15,14 @@ struct [[nodiscard]] alignas(sizeof(Bits)) StrongFlagBase /* final */{
         Derived self;
         self.bits = bits;
         return self;
+    }
+
+    static constexpr Derived zero(){
+        return from_bits(Bits(0));
+    }
+
+    constexpr Bits to_bits() const {
+        return bits;
     }
 
     friend constexpr Derived operator |(StrongFlagBase<Bits, Derived> self, const Derived other) {
@@ -40,9 +49,21 @@ struct [[nodiscard]] alignas(sizeof(Bits)) StrongFlagBase /* final */{
         return {Bits(self.bits & other.bits)};
     }
 
+    
+
     template<typename Self>
     constexpr Self operator ~(this const Self self) {
         return {Bits(~self.bits)};
+    }
+
+    template<typename Self>
+    constexpr Self operator <<(this const Self self, size_t shifts) {
+        return {Bits(self.bits << shifts)};
+    }
+
+    template<typename Self>
+    constexpr Self operator >>(this const Self self, size_t shifts) {
+        return {Bits(self.bits >> shifts)};
     }
 
     template<typename Self>

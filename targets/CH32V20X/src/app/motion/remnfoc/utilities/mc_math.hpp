@@ -83,13 +83,12 @@ sub_clamp2_downcast_iq20_roundlsb(iiq32 lhs, iiq32 rhs, int32_t ma){
 static_assert(sub_clamp2_downcast_iq20_roundlsb(iiq32(1000), iiq32(-200), (1000)).to_bits() == iq20(1000).to_bits());
 static_assert(sub_clamp2_downcast_iq20_roundlsb(iiq32(6000), iiq32(-800), (1000)).to_bits() == iq20(1000).to_bits());
 static_assert(sub_clamp2_downcast_iq20_roundlsb(iiq32(-6000), iiq32(-800), (1000)).to_bits() == iq20(-1000).to_bits());
-// static_assert(sub_clamp2_downcast_iq20_roundlsb(iiq32(3.5), iiq32(1.2), (1000)).to_bits() == iq20(2.3).to_bits());
-// static_assert(sub_clamp2_downcast_iq20_roundlsb(iiq32(13.5), iiq32(1.2), (1000)).to_bits() == iq20(12.3).to_bits());
 static_assert(sub_clamp2_downcast_iq20_roundlsb(iiq32(0), iiq32(-800), (1000)).to_bits() == iq20(800).to_bits());
 
 
 
 static constexpr size_t pow2(const size_t x){
+    [[assume(std::has_single_bit(x))]];
     return __builtin_ctz(x);
 }
 
@@ -203,6 +202,21 @@ static constexpr math::fixed<Q, int32_t> roundlsb_downcast(
     bits = (bits + 1) >> 1;
     return math::fixed<Q, int32_t>::from_bits(bits);
 }
+
+template<size_t S, typename T>
+static constexpr T rightshift_roundlsb(T x){
+    x >>= (S - 1);
+    x += 1;
+    x >>= 1;
+    return x;
+}
+
+static_assert(rightshift_roundlsb<2>(1022) == 256);
+static_assert(rightshift_roundlsb<2>(1021) == 255);
+static_assert(rightshift_roundlsb<2>(1024) == 256);
+static_assert(rightshift_roundlsb<2>(1025) == 256);
+static_assert(rightshift_roundlsb<2>(1027) == 257);
+static_assert(rightshift_roundlsb<2>(-1024) == -256);
 
 template<size_t Q, size_t P>
 static constexpr math::fixed<Q, int32_t> mul_roundlsb(

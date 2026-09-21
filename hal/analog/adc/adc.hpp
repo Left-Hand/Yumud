@@ -3,6 +3,7 @@
 #include <initializer_list>
 #include "hal/sysmisc/nvic/nvic.hpp"
 #include "adc_utils.hpp"
+#include <functional>
 
 #if defined(ADC1_PRESENT) || defined(ADC2_PRESENT)
 extern "C"{
@@ -27,7 +28,7 @@ struct Adc_Prelude{
     
     using ChannelSelection = AdcChannelSelection;
     using SampleCycles = AdcSampleCycles;
-    using Mode = AdcMode;
+    using DualMode = AdcDualMode;
     using IT = AdcIT;
 };
 
@@ -44,7 +45,7 @@ public:
         p_inst_(inst){;}
 
     struct Config{
-        Mode mode = Mode::Independent;
+        DualMode mode = DualMode::Independent;
     };
 
     void init(
@@ -65,7 +66,7 @@ public:
 
     void enable_interrupt(const AdcIT I, const Enable en);
 
-    void set_mode(const Mode mode);
+    void set_mode(const DualMode mode);
 
     void set_pga(const Pga pga);
 
