@@ -13,6 +13,7 @@
 
 namespace ymd::robots::encos{
 
+static constexpr size_t NUM_MAX_MOTORS = 8;
 static constexpr float KP_MIN = 0.0f;
 static constexpr float KP_MAX = 500.0f;
 static constexpr float KD_MIN = 0.0f;
@@ -43,7 +44,10 @@ enum class Command:uint8_t{
 
 // ack_status:0~3
 enum class AckStatus:uint8_t{
-
+    _0,
+    _1,
+    _2,
+    _3
 };
 
 // ctrl_status:
@@ -65,32 +69,71 @@ enum class CtrlStatus:uint8_t{
     Regenerative = 0x04
 };
 
-
-// param_cmd:1~9
-enum class ParamCmd:uint8_t{
-
+enum class [[nodiscard]] CommMode :uint8_t{
+    Response,          // 0x00
+    AutoFeedback,      // 0x01
 };
 
-struct CurrentCode{
+
+
+enum class [[nodiscard]] ParseFrameError : uint8_t {
+    Unhandled,
+    ExtendedFrame,
+    DlcShorter,
+    DlcLonger,
+    BadAckStatus,
+    BadInsCode,
+    BadMotorId,
+    InvalidMotorIndex
+};
+
+
+enum class [[nodiscard]] InsCode :uint8_t {
+    GetPosition,      // 1
+    GetSpeed,         // 2
+    GetCurrent,       // 3
+    GetPower,         // 4
+    GetAcceleration,  // 5
+    GetLinkageKp,     // 6
+    GetSpeedKi,       // 7
+    GetFeedbackKp,    // 8
+    GetFeedbackKd,    // 9
+};
+
+static constexpr bool canbe_inscode(const uint8_t b){
+    if(b == 0) return false;
+    if(b > static_cast<uint8_t>(InsCode::GetFeedbackKd)) return false;
+    return true;
+}
+
+struct [[nodiscard]] CurrentCode final{
     int16_t bits;
 };
 
-struct LinkageCode{
+struct [[nodiscard]] LinkageCode final{
     int16_t bits;
 };
 
-struct AccelerationCode{
+struct [[nodiscard]] AccelerationCode final{
     int16_t bits;
 };
 
-struct SpeedCode{
+struct [[nodiscard]] SpeedCode final{
     int16_t bits;
 };
 
 
 
-struct MotorId{
+struct [[nodiscard]] MotorId final{
     uint16_t raw;
+
+    static constexpr MotorId from_u16(const uint16_t raw){
+        return MotorId{raw};
+    } 
+
+    static constexpr MotorId zero(){
+        return MotorId{0};
+    }
 
     [[nodiscard]] constexpr uint8_t * push_into(uint8_t * cursor_ptr){
         cursor_ptr[0] = raw >> 8;

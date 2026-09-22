@@ -31,23 +31,22 @@ consteval bool check_format_specifier(char spec) {
 template <typename... Args>
 struct FormatPolicy {
 public:
-    const char* str;
+    const char* begin;
+    const char* end;
 
-    consteval FormatPolicy(const char * s) : str(s) {
-        const char* p = str;
-        // const char* p;
+    consteval FormatPolicy(std::string_view s) : begin(s.data()), end(s.data() + s.size()){
+        const char* cursor = begin;
         int arg_index = 0;
 
-        while (*p) {
-        // while(p < str.end()){
-            if (*p == '{') {
-                ++p;  // 跳过 '{'
+        for(; cursor != end; cursor ++){
+            if (*cursor == '{') {
+                ++cursor;  // 跳过 '{'
                 char spec = '\0';
-                if (*p != '}') {
-                    spec = *p;      // 暂只支持单字符说明符
-                    ++p;
+                if (*cursor != '}') {
+                    spec = *cursor;      // 暂只支持单字符说明符
+                    ++cursor;
                 }
-                if (*p != '}') {
+                if (*cursor != '}') {
                     THROW("缺少 '}'");   // 编译期直接报错
                 }
                 // 用 index_sequence 取出第 arg_index 个参数的类型并检查
@@ -61,10 +60,9 @@ public:
                     THROW("格式说明符与参数类型不匹配");   // 编译期报错
                 }
                 ++arg_index;
-            } else if (*p == '}') {
+            } else if (*cursor == '}') {
                 THROW("未配对的 '}'");
             }
-            ++p;
         }
 
         // （可选）严格检查占位符数量与参数数量一致
@@ -83,18 +81,28 @@ public:
 // 编译期字符串包装 - 用于 NTTP
 template <std::size_t N>
 struct FixedString {
-    char str[N];
+    std::array<char, N> raw;
+    size_t len;
 
     constexpr FixedString(const char (&s)[N]) {
-        std::copy_n(s, N, str);
+        std::copy_n(s, N, raw.data());
+        len = N - 1;
+    }
+
+    constexpr size_t length() const {
+        return len;
+    }
+
+    constexpr std::string_view view() const{
+        return std::string_view(raw.data(), len);
     }
 };
 
 // fmt 实现 - 格式串作为模板参数
-template <FixedString FmtStr, typename... Args>
+template <FixedString FMTSTR, typename... Args>
 void fmt_impl(Args&&... args) {
-    FormatPolicy<Args...> policy(FmtStr.str);
-    DEBUGGER << "格式串: " << FmtStr.str << "\n参数: ";
+    FormatPolicy<Args...> policy(FMTSTR.view());
+    DEBUGGER << "格式串: " << FMTSTR.view() << "\n参数: ";
     ((DEBUGGER << args << ' '), ...);
     DEBUGGER << '\n';
 }
@@ -107,7 +115,7 @@ void fmt_impl(Args&&... args) {
     fmt("Hello, {d}!", 42);               // ✅ 通过 - 编译期检查
     fmt("int{d}", 100);                   // ✅ 通过
     fmt("float{f}", 3.14159);             // ✅ 通过
-    fmt("str{s}", std::string_view("world")); // ✅ 通过
+    fmt("str{s}, {s}", std::string_view("hello"), std::string_view("world")); // ✅ 通过
 
     // 以下任何一条取消注释都会导致编译失败
     // fmt("{:d}", 3.14);                // ❌ double 不接受 'd'

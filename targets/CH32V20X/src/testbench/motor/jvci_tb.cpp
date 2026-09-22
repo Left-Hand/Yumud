@@ -16,7 +16,7 @@
 #include "hal/conn/can/hw_singleton.hpp"
 
 #include "robots/vendor/jvci/jvci_primitive.hpp"
-#include "robots/vendor/jvci/jvci_framefactory.hpp"
+#include "robots/vendor/jvci/jvci_api_facade.hpp"
 
 using namespace ymd;
 using namespace ymd::robots;
@@ -94,7 +94,7 @@ void jvci_main(){
         if(frame.length() != 8) PANIC{"can frame length is not 8", frame.length()};
 
         const auto node_id = ({
-            const auto may_node_id = jvci::exact_response_canid(frame.identifier().to_stdid());
+            const auto may_node_id = jvci::NodeId::try_from_response_canid(frame.identifier().to_stdid());
             if(may_node_id.is_none()) return;
             may_node_id.unwrap();
         });

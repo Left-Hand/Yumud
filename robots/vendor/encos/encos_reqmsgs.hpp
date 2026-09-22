@@ -24,7 +24,7 @@ struct [[nodiscard]] SendCommand final{
     }
 };
 
-struct ResetId{
+struct [[nodiscard]] ResetId final{
     static constexpr auto CAN_ID = CANID_7FF;
 
     constexpr hal::ClassicCanFrame to_canframe(){
@@ -44,7 +44,7 @@ struct ResetId{
 
 
 
-struct ReplaceId{
+struct [[nodiscard]] ReplaceId final{
     static constexpr auto CAN_ID = CANID_7FF;
     const MotorId desired_motor_id;
 
@@ -70,7 +70,7 @@ struct ReplaceId{
 // spd:0~18000
 // cur:0~3000
 // ack_status:0~3
-struct SetPosition{
+struct [[nodiscard]] SetPosition final{
     math::fp32 speed;
     CurrentCode current_code;
     AckStatus ack_status;
@@ -98,7 +98,7 @@ struct SetPosition{
 // spd:-18000~18000
 // cur:0~3000
 // ack_status:0~3
-struct SetSpeed{
+struct [[nodiscard]] SetSpeed final{
     math::fp32 position;
     SpeedCode speed_code;
     CurrentCode current_code;
@@ -128,7 +128,7 @@ struct SetSpeed{
 // This function use in ask communication mode.
 // motor_id:1~0x7FE
 // cur:-3000~3000
-struct SetCurrentTorque{
+struct [[nodiscard]] SetCurrentTorque final{
     CurrentCode current_code;
     CtrlStatus ctrl_status;
     AckStatus ack_status;
@@ -150,7 +150,7 @@ struct SetCurrentTorque{
 // This function use in ask communication mode.
 // motor_id:1~0x7FE
 // acc:0~2000
-struct SetAcceleration{
+struct [[nodiscard]] SetAcceleration final{
     AccelerationCode acceleration_code;
     AckStatus ack_status;
 
@@ -175,7 +175,7 @@ struct SetAcceleration{
 // motor_id:1~0x7FE
 // linkage:0~10000
 // speed_ki:0~10000
-struct SetLinkageKi{
+struct [[nodiscard]] SetLinkageKi final{
     LinkageCode linkage_code;
     uint16_t speed_ki;
     AckStatus ack_status;
@@ -205,7 +205,7 @@ struct SetLinkageKi{
 // fdbKP:0~10000
 // fbdKD:0~10000
 // ack_status:0/1
-struct SetFeedbackKpKd{
+struct [[nodiscard]] SetFeedbackKpKd final{
     uint16_t ki;
     uint16_t kd;
     AckStatus ack_status;
@@ -231,14 +231,14 @@ struct SetFeedbackKpKd{
 };
 
 
-struct GetParameter{
-    ParamCmd param_cmd;
+struct [[nodiscard]] GetParameter final{
+    InsCode ins_code;
 
     constexpr hal::ClassicCanFrame to_canframe(const MotorId motor_id){
 
         std::array<uint8_t, 2> payload_bytes;
         payload_bytes[0]=0xe0;
-        payload_bytes[1]=uint8_t(param_cmd);
+        payload_bytes[1]=uint8_t(ins_code);
         
         return hal::ClassicCanFrame::from_parts(
             motor_id.bitcast_to_canid(), hal::ClassicCanPayload::from_bytes(payload_bytes)
