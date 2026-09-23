@@ -65,7 +65,7 @@ static_assert(sub_clamp2_downcast(iiq32(0), iiq32(-800), iq20(1000)).to_bits() =
 __always_inline __attribute__((const, optimize( "-Ofast" )))
 static constexpr math::fixed<20, int32_t> 
 sub_clamp2_downcast_iq20_roundlsb(iiq32 lhs, iiq32 rhs, int32_t ma){
-    #if 1
+    #if 0
     constexpr size_t RIGHT_SHIFTS = (32 - 20) - 1;
 
     int64_t y_bits = int64_t((lhs.to_bits() - rhs.to_bits()));

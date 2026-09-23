@@ -155,10 +155,7 @@ struct alignas(4) [[nodiscard]] AlertFlags{
     uint32_t encoder_frequently_crc_err:1;
     uint32_t encoder_frequently_jitter:1;
 
-
     uint32_t distburnce_too_big:1;
-
-
 };
 
 static_assert(sizeof(AlertFlags) <= 4);
@@ -167,11 +164,11 @@ struct alignas(4) [[nodiscard]] OpFlags{
     using Self = OpFlags;
 
 
-    uint32_t dc_calibrate_unready:1;
-    uint32_t initial_encoder_dirtest:1;
-    uint32_t measure_resind:1;
-    uint32_t measure_flux:1;
-    uint32_t sideshaft_calibrate_unready:1;
+    uint32_t dc_calibrate_req:1;
+    uint32_t encoder_dirtest_req:1;
+    uint32_t resind_calibrate_req:1;
+    uint32_t flux_calibrate_req:1;
+    uint32_t sideshaft_calibrate_req:1;
 
     constexpr void reset(){
         *this = std::bit_cast<Self>(uint32_t(0));
@@ -192,6 +189,32 @@ struct alignas(4) [[nodiscard]] OpFlags{
     }
 };
 
+struct alignas(4) [[nodiscard]] IdentifactionFlag final{
+    using Self = IdentifactionFlag;
+
+    uint32_t is_dc_calibrated : 1;
+    uint32_t is_encoder_initial_position_recorded : 1;
+    uint32_t is_home_position_recorded : 1;
+    
+
+    constexpr void reset(){
+        *this = std::bit_cast<Self>(uint32_t(0));
+    }
+
+    constexpr bool any() const {
+        return std::bit_cast<uint32_t>(*this) != 0;
+    }
+
+    static constexpr Self zero(){
+        Self self;
+        self.reset();
+        return self;
+    }
+
+    static constexpr Self from_default(){
+        return zero();
+    }
+};
 
 struct alignas(4) [[nodiscard]] FnSwitches{
     using Self = FnSwitches;
@@ -251,18 +274,21 @@ static constexpr auto SIDESHAFT_CALIBRATE_SWITCHES = []{
 
 
 
-struct alignas(4) [[nodiscard]] DcCalibrateState{
+struct alignas(4) [[nodiscard]] DcCalibrateState final{
+    
+    size_t counter;
     std::array<int32_t, 3> uvw_bvalue_offset_acc;
     std::array<int32_t, 3> uvw_bvalue_offset;
 
-    size_t dc_cal_cnt;
-    bool dc_cal_done;
-
-    void reset(){
+    constexpr void fill_zero(){
         #pragma GCC diagnostic push
         #pragma GCC diagnostic ignored "-Wclass-memaccess"
         memset(this, 0, sizeof(*this));
         #pragma GCC diagnostic pop
+    }
+
+    constexpr void reset(){
+        fill_zero();
     }
 };
 
@@ -283,12 +309,8 @@ struct alignas(4) [[nodiscard]] DebounceState final{
     }
 };
 
-struct alignas(4) [[nodiscard]] DeadcompState final{
-    alignas(4) std::array<int8_t, 3> uvw_sign;
-    alignas(4) std::array<bool, 3> uvw_strong;
-};
 
-struct Temperature{
+struct [[nodiscard]] Temperature final{
     iq16 celsius;
 
     constexpr iq16 to_celsius() const {
@@ -296,7 +318,7 @@ struct Temperature{
     }
 };
 
-struct alignas(4) [[nodiscard]] HarmonicState final{
+struct alignas(4) [[nodiscard]] HarmonicSuppressionState final{
     iq20 id6c;
     iq20 iq6c;
     iq20 id6s;
@@ -309,6 +331,10 @@ struct alignas(4) [[nodiscard]] HarmonicState final{
 };
 
 
+struct alignas(4) [[nodiscard]] DeadcompState final{
+    alignas(4) std::array<int8_t, 3> uvw_sign;
+    alignas(4) std::array<bool, 3> uvw_strong;
+};
 
 struct alignas(4) [[nodiscard]] TemperatureState final{
     std::array<Temperature, 4> elements;
@@ -325,39 +351,7 @@ static constexpr size_t ENCODER_SIDESHAFT_EPS_TABLE_CAPACITY = 1u << LG2_ENCODER
 
 using EncoderClibrateEps = iq32;
 
-enum class [[nodiscard]] EncoderNonlinearCalibrateStage:uint8_t{
-    Start,
-    // Idle,
-    Ramp,
-    // CurrentRise,
-    Forward,
-    Backward,
-    Complete,
-    Failed = 0x0f,
-};
-
-struct alignas(4) EncoderNonlinearCalibrateCounter{
-    uint32_t bits;
-
-    [[nodiscard]] constexpr auto stage(this auto && self) {
-        return make_bitfield_proxy<28, 32, EncoderNonlinearCalibrateStage>(&self.bits);
-    }
-
-    // [[nodiscard]] constexpr auto specifier(this auto && self) {
-    //     return make_bitfield_proxy<24, 28, uint8_t>(&self.bits);
-    // }
-
-    [[nodiscard]] constexpr auto count_value(this auto && self) {
-        return make_bitfield_proxy<0, 28, uint32_t>(&self.bits);
-    }
-};
-
-
-struct alignas(4) [[nodiscard]] EncoderCalibrateState{
-    std::array<EncoderClibrateEps, ENCODER_SIDESHAFT_EPS_TABLE_CAPACITY> eps_table;
-
-
-
+struct alignas(4) [[nodiscard]] EncoderCalibrateCtx{
     uint32_t counter;
     uq32 cmd_mech_turns;
     iq20 torque_curr;
@@ -370,7 +364,7 @@ struct alignas(4) [[nodiscard]] EncoderCalibrateState{
         iq32 mech_eps_after;
     };
 
-    Debug debug;
+    [[no_unique_address]] Debug debug;
 };
 
 
@@ -429,8 +423,9 @@ struct alignas(4) [[nodiscard]] ProctiveEncoderAnticoggingState final{
         iq24 e;
     };
 
-    Debug debug;
+    [[no_unique_address]] Debug debug;
 };
+
 
 struct alignas(4) [[nodiscard]] HfiState{
     size_t hfi_idx;
@@ -457,7 +452,26 @@ struct alignas(4) [[nodiscard]] HfiState{
     iq20 spinhfi_bin2_imag_response_slowlp;
 };
 
-struct alignas(4) [[nodiscard]] AllState{
+
+
+struct alignas(4) [[nodiscard]] AllIdentification final{
+    std::array<EncoderClibrateEps, ENCODER_SIDESHAFT_EPS_TABLE_CAPACITY> encoder_eps_table;
+    uq32 encoder_initial_abs_position32_raw;
+    uq32 encoder_initial_abs_position32;
+    iiq32 home_relinit_position64;
+
+    std::array<int32_t, 3> uvw_bvalue_offset;
+
+    constexpr void fill_zero(){
+        #pragma GCC diagnostic push
+        #pragma GCC diagnostic ignored "-Wclass-memaccess"
+        memset(this, 0, sizeof(*this));
+        #pragma GCC diagnostic pop
+    }
+};
+
+
+struct alignas(4) [[nodiscard]] AllState final{
     HpState2o relinit_ltd_state;
     PllState encoder_pll_state;
     CurveState curve_state;
@@ -484,20 +498,15 @@ struct alignas(4) [[nodiscard]] AllState{
 
     uq32 encoder_abs_position32;
     iiq32 encoder_relinit_position64;
-    iiq32 home_relinit_position64;
-    iiq32 constrain_min_relinit;
-    iiq32 constrain_max_relinit;
+    iiq32 x1_hardlimit_min_relinit;
+    iiq32 x1_hardlimit_max_relinit;
+
+    iiq32 traj_x1_relinit_constrained;
+    iq20 traj_x2_constrained;
+    iq20 traj_x3_constrained;
     // iiq32 x1_brake_max;
 
 
-    uq32 encoder_initial_abs_position32_raw;
-    uq32 encoder_initial_abs_position32;
-    uq32 encoder_raw_abs_position32;
-    struct alignas(4) {
-        uint8_t encoder_correct_method_signature;
-        bool is_encoder_initial_position_recorded;
-        bool is_home_position_recorded;
-    };
 
     std::array<int32_t, 3> uvw_adc_bvalue;
     UvwCoord<iq20> uvw_curr_raw;
@@ -516,11 +525,11 @@ struct alignas(4) [[nodiscard]] AllState{
     DqCoord<iq20> dq5_curr_lp;
     DqCoord<iq20> dq7_curr_lp;
 
-    HarmonicState harmonic_state;
+    HarmonicSuppressionState harmonic_suppression_state;
 
     // iiq52 hp_pi_ref_x2;
-    iq20 pi_ref_x2;
-    iq20 pi_e2;
+    iq20 mechanical_pi_ref_x2;
+    iq20 mechanical_pi_e2;
     iq20 mtpa_d_curr;
     iq20 mtpa_q_curr;
     iq20 backcalc_torque_curr;
@@ -543,7 +552,7 @@ struct alignas(4) [[nodiscard]] AllState{
     UvwCoord<iq16> uvw_dutycycle_genout;
     DeadcompState deadcomp_state;
 
-    DcCalibrateState dc_calibrate_state;
+    DcCalibrateState dc_cali_fsm_ctx;
     iq20 busbar_curr_raw;
     iq20 busbar_curr_lp;
 
@@ -571,15 +580,17 @@ struct alignas(4) [[nodiscard]] AllState{
     ProctiveEncoderAnticoggingState peac_state;
     uint32_t retrack_count;
 
-    struct Debug{
+    struct [[nodiscard]] Debug final{
     };
+
+    uq32 encoder_raw_abs_position32;
 
     [[no_unique_address]] Debug debug;
 
-    EncoderCalibrateState encoder_calibrate_state;
+    EncoderCalibrateCtx encoder_cali_fsm_ctx;
 
 
-    void fill_zero(){
+    constexpr void fill_zero(){
         #pragma GCC diagnostic push
         #pragma GCC diagnostic ignored "-Wclass-memaccess"
         memset(this, 0, sizeof(*this));

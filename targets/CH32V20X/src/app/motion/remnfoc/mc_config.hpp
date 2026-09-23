@@ -45,7 +45,7 @@ static constexpr size_t CONF_OBSERVER_PLL_FC = 65;
 static constexpr size_t CONF_HFI_PLL_FC = 65;
 
 //最大允许的相采样ADC值和中点的偏移，否则报错adc中点偏差过大
-static constexpr uint32_t CONF_ADC_MIDPOINT_OFFSET_BVALUE_TOLERANCE = 100;
+static constexpr uint32_t CONF_ADC_MIDPOINT_OFFSET_BVALUE_TOLERANCE = 180;
 
 //高频注入最大调制深度
 static constexpr double CONF_HFI_MODU_DEPTH_LIMIT_F = 0.06f;
@@ -69,21 +69,17 @@ static constexpr auto CONF_CURVE_X3_LIMIT = 14.5_iq16;
 #endif
 
 #if 1
-static constexpr double CONF_CURVE_X2_LIMIT_F = 8;
-// static constexpr auto CONF_CURVE_X3_LIMIT = 24.5_iq16;
+static constexpr double CONF_CURVE_X2_LIMIT_F = 12;
 // static constexpr double CONF_CURVE_X3_LIMIT_F = 94.5;
-static constexpr double CONF_CURVE_X3_LIMIT_F = 134.5;
+// static constexpr double CONF_CURVE_X3_LIMIT_F = 134.5;
+static constexpr double CONF_CURVE_X3_LIMIT_F = 34.5;
 // static constexpr double CONF_CURVE_X3_LIMIT_F = 294.5;
 #endif
 
 // 原点对应的编码器单圈绝对计数值(如果使用编码器查找原点)
 static constexpr uq32 CONF_HOME_ABS_OFFSET = uq32(0.7);
 
-// 相对原点的最小位置限位
-static constexpr auto CONF_CONSTRAIN_MIN_RELHOME_POSITION = iiq32(-0.1);
 
-// 相对原点的最大位置限位
-static constexpr auto CONF_CONSTRAIN_MAX_RELHOME_POSITION = iiq32(0.1);
 
 
 static constexpr auto CURVE_X2_LIMIT = iq20(CONF_CURVE_X2_LIMIT_F);
@@ -142,8 +138,23 @@ static constexpr size_t DC_CAL_TIMES = 1 << CONF_LG2_DC_CAL_TIMES;
 
 
 // using MotorProfile = MotorProfile_Ysc;
-// using MotorProfile = MotorProfile_Gim4310;
-using MotorProfile = MotorProfile_Jc4310;
+
+
+using MotorProfile = MotorProfile_Gim4310;
+
+// 相对原点的最小位置限位
+static constexpr auto CONF_CONSTRAIN_MIN_RELHOME_POSITION = iiq32(-100.1);
+
+// 相对原点的最大位置限位
+static constexpr auto CONF_CONSTRAIN_MAX_RELHOME_POSITION = iiq32(100.1);
+
+// using MotorProfile = MotorProfile_Jc4310;
+
+// // 相对原点的最小位置限位
+// static constexpr auto CONF_CONSTRAIN_MIN_RELHOME_POSITION = iiq32(-0.1);
+
+// // 相对原点的最大位置限位
+// static constexpr auto CONF_CONSTRAIN_MAX_RELHOME_POSITION = iiq32(0.1);
 
 // using MotorProfile = MotorProfile_M06Bare;
 // using MotorProfile = MotorProfile_Wheel;
@@ -170,16 +181,15 @@ static constexpr auto PHASE_INDUCTANCE_MH = (Q_AXIS_INDUCTANCE_MH + D_AXIS_INDUC
 static constexpr auto PREFERD_CURRENT_CUTOFF_FREQ = MotorProfile::PREFERD_CURRENT_CUTOFF_FREQ;
 
 static constexpr auto FLUX_LINKAGE = MotorProfile::FLUX_LINKAGE;
-static constexpr auto POLE_PAIRS = MotorProfile::POLE_PAIRS;
-static constexpr uq32 INV_POLE_PAIRS = calc_uq32_rcp(POLE_PAIRS); 
+
 
 
 static constexpr uq32 TSAMPLE = calc_uq32_rcp(CONF_FOC_FREQ);
 
 
 
-static constexpr int32_t E1_LIMIT = 100;
-static constexpr int32_t E2_LIMIT = 1000;
+static constexpr int32_t X1_DIFF_LIMIT = 20;
+static constexpr int32_t X2_DIFF_LIMIT = 1000;
 
 static constexpr auto TORQUE_CURR_STEP_LIMIT = iq20(0.04);
 static constexpr auto TORQUE_CURR_LIMIT = MotorProfile::CURRENT_LIMIT;
@@ -213,23 +223,6 @@ static constexpr auto CURRENT_REGULATOR_CFG = dsp::LrSeriesCurrentRegulatorConfi
 };
 
 
-static constexpr auto PI_CONTROLLER_COEFFS = CURRENT_REGULATOR_CFG.try_into_precomputed().unwrap();
-
-using Ltd2o = dsp::adrc::LinearTrackingDifferentiator<iq16, 2>;
-
-static constexpr size_t HIGHCUTOFF_ENCODER_LTD2O_R = 900;
-[[maybe_unused]] static constexpr auto HIGHCUTOFF_ENCODER_LTD2O = Ltd2o::try_from({
-    .fs = CONF_FOC_FREQ, 
-    .r = HIGHCUTOFF_ENCODER_LTD2O_R
-}).unwrap();
-
-
-
-
-[[maybe_unused]] static constexpr auto CURVE_NLTD_FHAN = dsp::adrc::FhanPrecomputed<iq16>::from({
-    .r = CURVE_X3_LIMIT,
-    .h = 0.003_iq16,
-});
 
 
 template<size_t FC, size_t Q>

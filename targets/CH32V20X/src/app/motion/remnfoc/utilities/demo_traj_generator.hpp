@@ -149,11 +149,13 @@ calc_demo_traj(const uq16 t, const DemoTrajPattern demo_pattern){
             return {mc_math::make_iiq32(-iq16(math::frac(t * freq)) * amplitude), -slew_rate, 0};
         }
         case DemoTrajPattern::Stairs:{
-            constexpr auto freq = 1.3_iq16;
+            // constexpr auto freq = 1.3_iq16;
+            constexpr auto freq = 0.3_iq16;
             constexpr size_t num_steps = 6;
             // constexpr auto half_amplitude = 0.4_iq16;
             // constexpr auto half_amplitude = 0.04_iq16;
-            constexpr auto half_amplitude = 0.04_iq16;
+            // constexpr auto half_amplitude = 0.04_iq16;
+            constexpr auto half_amplitude = 0.44_iq16;
             constexpr auto step = half_amplitude * 2/ num_steps;
             const auto s = iq16(math::sinpu(t * freq));
             return {
