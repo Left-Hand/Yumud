@@ -27,7 +27,7 @@ static constexpr auto CONF_BUSBAR_VOLTAGE_F = 24.0f;
 
 
 //分流电阻阻值
-static constexpr double CONF_SHUNT_RESISTANCE_OHMS_F = 0.004f;
+static constexpr double CONF_SHUNT_RESISTOR_OHMS_F = 0.004f;
 
 //运放增益
 static constexpr double CONF_OPA_GAIN_F = 40;
@@ -55,10 +55,7 @@ static constexpr double CONF_HFI_MODU_DEPTH_LIMIT_F = 0.06f;
 static constexpr double CONF_CTRL_MODU_DEPTH_LIMIT_F = 0.39f;
 
 //adc外设频率
-static constexpr uint32_t CONF_ADC_PERIPH_FREQ = 144000000;
-
-//adc分频比
-static constexpr uint32_t CONF_NUM_ADC_CLOCK_DIVIDER = 8;
+static constexpr uint32_t CONF_ADC_PERIPH_FREQ = 144000000 / 8;
 
 //adc完整能测得的电压
 static constexpr double CONF_ADC_FULLSCALE_VOLTAGE_F = 3.3f;
@@ -75,12 +72,6 @@ static constexpr double CONF_CURVE_X2_LIMIT_F = 12;
 static constexpr double CONF_CURVE_X3_LIMIT_F = 34.5;
 // static constexpr double CONF_CURVE_X3_LIMIT_F = 294.5;
 #endif
-
-// 原点对应的编码器单圈绝对计数值(如果使用编码器查找原点)
-static constexpr uq32 CONF_HOME_ABS_OFFSET = uq32(0.7);
-
-
-
 
 static constexpr auto CURVE_X2_LIMIT = iq20(CONF_CURVE_X2_LIMIT_F);
 // static constexpr auto CONF_CURVE_X3_LIMIT = 24.5_iq16;
@@ -104,7 +95,7 @@ static constexpr uq32 INV_CTRL_VOLT_LIMIT = uq32(1.0 / CTRL_VOLT_LIMIT_F);
 // #region OPA 
 
 static constexpr double ADC_HALFSCALE_VOLTAGE_F = CONF_ADC_FULLSCALE_VOLTAGE_F / 2.0;
-static constexpr double CURRENT_HALFSCALE_AMPS_F = ADC_HALFSCALE_VOLTAGE_F / (CONF_OPA_GAIN_F * CONF_SHUNT_RESISTANCE_OHMS_F);
+static constexpr double CURRENT_HALFSCALE_AMPS_F = ADC_HALFSCALE_VOLTAGE_F / (CONF_OPA_GAIN_F * CONF_SHUNT_RESISTOR_OHMS_F);
 // #endregion
 
 
@@ -124,7 +115,7 @@ static constexpr double HALFWAVE_MICROS = 1000000.0 / (CONF_FOC_FREQ * 2);
 static constexpr size_t TIMER_ARR_VALUE = 144000000 / (CONF_FOC_FREQ * 2) - 1;
 static constexpr double ADC_SAMPLE_TICKS = (13.5 + 1.5) * 3;
 
-static constexpr double ADC_SAMPLE_ELAPSED_MICROS = ADC_SAMPLE_TICKS * (1000000.0 / (CONF_ADC_PERIPH_FREQ / CONF_NUM_ADC_CLOCK_DIVIDER));
+static constexpr double ADC_SAMPLE_ELAPSED_MICROS = ADC_SAMPLE_TICKS * (1000000.0 / (CONF_ADC_PERIPH_FREQ ));
 static constexpr double ADC_SAMPLE_TRIM_DUTYCYCLE = ADC_SAMPLE_ELAPSED_MICROS / HALFWAVE_MICROS;
 
 static constexpr double PWMGEN_MAX_DUTYCYCLE = 1.0f - ADC_SAMPLE_TRIM_DUTYCYCLE;
@@ -174,10 +165,10 @@ static consteval uq32 calc_uq32_rcp(const auto x){
 }
 
 
-static constexpr auto PHASE_RESISTANCE_OHM = MotorProfile::PHASE_RESISTANCE_OHM;
-static constexpr auto Q_AXIS_INDUCTANCE_MH = MotorProfile::Q_AXIS_INDUCTANCE_MH;
-static constexpr auto D_AXIS_INDUCTANCE_MH = MotorProfile::D_AXIS_INDUCTANCE_MH;
-static constexpr auto PHASE_INDUCTANCE_MH = (Q_AXIS_INDUCTANCE_MH + D_AXIS_INDUCTANCE_MH) >> 1;
+static constexpr auto PHASE_RESISTOR_OHM = MotorProfile::PHASE_RESISTOR_OHM;
+static constexpr auto Q_AXIS_INDUCTOR_MH = MotorProfile::Q_AXIS_INDUCTOR_MH;
+static constexpr auto D_AXIS_INDUCTOR_MH = MotorProfile::D_AXIS_INDUCTOR_MH;
+static constexpr auto PHASE_INDUCTOR_MH = (Q_AXIS_INDUCTOR_MH + D_AXIS_INDUCTOR_MH) >> 1;
 static constexpr auto PREFERD_CURRENT_CUTOFF_FREQ = MotorProfile::PREFERD_CURRENT_CUTOFF_FREQ;
 
 static constexpr auto FLUX_LINKAGE = MotorProfile::FLUX_LINKAGE;
@@ -197,7 +188,7 @@ static constexpr auto TORQUE_CURR_LIMIT = MotorProfile::CURRENT_LIMIT;
 static constexpr iq20 HW_TORQUE_CURRENT_LIMIT = 
     std::min(
         CURRENT_HALFSCALE_AMPS, 
-        iq20(CONF_BUSBAR_VOLTAGE_F * 0.666) / PHASE_RESISTANCE_OHM
+        iq20(CONF_BUSBAR_VOLTAGE_F * 0.666) / PHASE_RESISTOR_OHM
     ) * uq32(0.8);
 
 
@@ -209,21 +200,6 @@ static constexpr auto OBSERVER_PLL_COEFFS =
 
 static constexpr auto HFI_PLL_COEFFS = 
     dsp::PllCoeffs::from_fsfc(CONF_FOC_FREQ, CONF_HFI_PLL_FC, 2.0_iq16);
-
-
-
-
-
-
-static constexpr auto CURRENT_REGULATOR_CFG = dsp::LrSeriesCurrentRegulatorConfig{
-    .fs = CONF_FOC_FREQ,
-    .fc = PREFERD_CURRENT_CUTOFF_FREQ,
-    .phase_inductance_mh = PHASE_INDUCTANCE_MH,
-    .phase_resistance_ohm = PHASE_RESISTANCE_OHM,
-};
-
-
-
 
 template<size_t FC, size_t Q>
 __always_inline __attribute__((const, optimize( "-Ofast" )))

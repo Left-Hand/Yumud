@@ -6,13 +6,13 @@ namespace ymd::remnfoc{
 
 
 [[maybe_unused]] __no_inline 
-static void process_sensorless_observer_calc(AllState & state, const FnSwitches fn_switches){
+static void process_sensorless_observer_calc(AllStateVar & state, const FeatureSwitches fn_switches){
 
 
     // if(1){//sensorless observer
     if(false){//sensorless observer
-        constexpr auto L = PHASE_INDUCTANCE_MH * uq32(0.001);
-        constexpr auto R = PHASE_RESISTANCE_OHM;
+        constexpr auto L = PHASE_INDUCTOR_MH * uq32(0.001);
+        constexpr auto R = PHASE_RESISTOR_OHM;
         constexpr auto lambda = FLUX_LINKAGE;
         auto & flux_ob_state = state.flux_ob_state;
 
@@ -163,7 +163,7 @@ static void process_sensorless_observer_calc(AllState & state, const FnSwitches 
 }
 
 [[maybe_unused]] __no_inline 
-static void process_cogging_harmonic_anti(AllState & state, const FnSwitches fn_switches){
+static void process_cogging_harmonic_anti(AllStateVar & state, const FeatureSwitches fn_switches){
     #if 0
     {
         //anti cogging encoder harmonic, n = POLE_PAIRS * 6
@@ -260,9 +260,7 @@ static void process_cogging_harmonic_anti(AllState & state, const FnSwitches fn_
 
 #if 0
 [[maybe_unused]] __no_inline 
-static void process_position_proc(AllState & state, const FnSwitches fn_switches){
-
-
+static void process_position_fusion(AllStateVar & state, const FeatureSwitches fn_switches){
     {
         
         auto iterate_openloop_angle = [&]{
@@ -321,8 +319,8 @@ static void process_position_proc(AllState & state, const FnSwitches fn_switches
 
 [[maybe_unused]] __no_inline static 
 void process_harmonic_suppression(
-    AllState & state, 
-    const FnSwitches fn_switches,
+    AllStateVar & state, 
+    const FeatureSwitches fn_switches,
     iq16 elec_speed
 ){
     // if(fn_switches.current_harmonic_suppression_en){
@@ -448,8 +446,8 @@ void process_harmonic_suppression(
             RUN_PI_CONTROLLER(vq6c, iq6c)
             RUN_PI_CONTROLLER(vq6s, iq6s)
 
-            constexpr auto L = PHASE_INDUCTANCE_MH * uq32(0.001);
-            // constexpr auto R = PHASE_RESISTANCE_OHM;
+            constexpr auto L = PHASE_INDUCTOR_MH * uq32(0.001);
+            // constexpr auto R = PHASE_RESISTOR_OHM;
             const auto dec_factor = kp * phi_s - 6 * elec_omega_rads * L;
 
             vd6c += id6s * dec_factor;
@@ -487,18 +485,18 @@ void process_harmonic_suppression(
 
 [[maybe_unused]] __no_inline static 
 void process_hfi_generate(
-    AllState & state, 
-    const FnSwitches fn_switches
+    AllStateVar & state, 
+    const FeatureSwitches fn_switches
 ){
     auto & hfi_state = state.hfi_state;
 
 
-    // const bool hfi_enabled = true;
+    // const bool is_hfi_enabled = true;
     const auto hfi_method = fn_switches.hfi_method;
-    const bool hfi_enabled = hfi_method != HfiMethod::Disabled;
+    const bool is_hfi_enabled = hfi_method != HfiMethod::Disabled;
     const bool hfi_use_spin = hfi_method == HfiMethod::Spin;
 
-    if(hfi_enabled){
+    if(is_hfi_enabled){
         auto & table = SINCOS_32STEP_TABLE;
         static constexpr size_t TABLE_SIZE = std::tuple_size_v<std::decay_t<decltype(table)>>;
         static_assert(std::has_single_bit(TABLE_SIZE));
@@ -533,22 +531,24 @@ void process_hfi_generate(
                 if(next_hfi_idx >= len_hfi_samples){
                     next_hfi_idx = 0;
 
-                    hfi_state.spinhfi_bin0_real_response = hfi_state.spinhfi_bin0_real_response_acc >> lg2_len_hfi_samples;
-                    hfi_state.spinhfi_bin0_real_response_acc = 0;
+                    hfi_state.spin.bin0_real_response = hfi_state.spin.bin0_real_response_acc >> lg2_len_hfi_samples;
+                    hfi_state.spin.bin0_real_response_acc = 0;
 
-                    hfi_state.spinhfi_bin2_real_response = hfi_state.spinhfi_bin2_real_response_acc >> lg2_len_hfi_samples;
-                    hfi_state.spinhfi_bin2_real_response_acc = 0;
+                    hfi_state.spin.bin2_real_response = hfi_state.spin.bin2_real_response_acc >> lg2_len_hfi_samples;
+                    hfi_state.spin.bin2_real_response_acc = 0;
 
-                    hfi_state.spinhfi_bin2_imag_response = hfi_state.spinhfi_bin2_imag_response_acc >> lg2_len_hfi_samples;
-                    hfi_state.spinhfi_bin2_imag_response_acc = 0;
+                    hfi_state.spin.bin2_imag_response = hfi_state.spin.bin2_imag_response_acc >> lg2_len_hfi_samples;
+                    hfi_state.spin.bin2_imag_response_acc = 0;
 
-                    hfi_state.spinhfi_bin2_real_response_slowlp = lpf_100hz(hfi_state.spinhfi_bin2_real_response_slowlp, hfi_state.spinhfi_bin2_real_response);
-                    hfi_state.spinhfi_bin2_imag_response_slowlp = lpf_100hz(hfi_state.spinhfi_bin2_imag_response_slowlp, hfi_state.spinhfi_bin2_imag_response);
+                    hfi_state.spin.bin2_real_response_slowlp = lpf_100hz(
+                        hfi_state.spin.bin2_real_response_slowlp, hfi_state.spin.bin2_real_response);
+                    hfi_state.spin.bin2_imag_response_slowlp = lpf_100hz(
+                        hfi_state.spin.bin2_imag_response_slowlp, hfi_state.spin.bin2_imag_response);
                 }else{
-                    hfi_state.spinhfi_bin0_real_response_acc += di;
+                    hfi_state.spin.bin0_real_response_acc += di;
 
-                    hfi_state.spinhfi_bin2_real_response_acc += di * c_bin2;
-                    hfi_state.spinhfi_bin2_imag_response_acc += di * s_bin2;
+                    hfi_state.spin.bin2_real_response_acc += di * c_bin2;
+                    hfi_state.spin.bin2_imag_response_acc += di * s_bin2;
                 }
 
 
@@ -558,12 +558,12 @@ void process_hfi_generate(
             }
 
 
-            auto bin2_real_response = hfi_state.spinhfi_bin2_real_response;
-            auto bin2_imag_response = hfi_state.spinhfi_bin2_imag_response;
+            auto bin2_real_response = hfi_state.spin.bin2_real_response;
+            auto bin2_imag_response = hfi_state.spin.bin2_imag_response;
 
             if(math::abs(state.hfi_pll_state.angluar_speed_integral.to_turns()) > 10){
-                bin2_real_response -= hfi_state.spinhfi_bin2_real_response_slowlp;
-                bin2_imag_response -= hfi_state.spinhfi_bin2_imag_response_slowlp;
+                bin2_real_response -= hfi_state.spin.bin2_real_response_slowlp;
+                bin2_imag_response -= hfi_state.spin.bin2_imag_response_slowlp;
             }
 
             HFI_PLL_COEFFS.iterate(state.hfi_pll_state, {

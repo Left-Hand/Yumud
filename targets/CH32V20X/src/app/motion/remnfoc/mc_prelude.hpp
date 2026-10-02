@@ -193,6 +193,9 @@ struct alignas(4) [[nodiscard]] IdentifactionFlag final{
     using Self = IdentifactionFlag;
 
     uint32_t is_dc_calibrated : 1;
+    uint32_t is_resind_planted : 1;
+    uint32_t is_interia_planted : 1;
+
     uint32_t is_encoder_initial_position_recorded : 1;
     uint32_t is_home_position_recorded : 1;
     
@@ -216,8 +219,8 @@ struct alignas(4) [[nodiscard]] IdentifactionFlag final{
     }
 };
 
-struct alignas(4) [[nodiscard]] FnSwitches{
-    using Self = FnSwitches;
+struct alignas(4) [[nodiscard]] FeatureSwitches{
+    using Self = FeatureSwitches;
 
     uint32_t reverse_encoder : 1;
     uint32_t invert_phase : 1;
@@ -262,11 +265,11 @@ struct alignas(4) [[nodiscard]] FnSwitches{
     }
 };
 
-static_assert(sizeof(FnSwitches) <= 4);
+static_assert(sizeof(FeatureSwitches) <= 4);
 
 
 static constexpr auto SIDESHAFT_CALIBRATE_SWITCHES = []{
-    FnSwitches switches;
+    FeatureSwitches switches;
     switches.reset();
     return switches;
 }();
@@ -438,40 +441,26 @@ struct alignas(4) [[nodiscard]] HfiState{
     iq20 pulsehfi_d_response;
     iq20 pulsehfi_q_response;
 
-    iq20 spinhfi_bin0_real_response_acc;
-    iq20 spinhfi_bin0_real_response;
 
-    iq20 spinhfi_bin1_real_response;
-    iq20 spinhfi_bin1_imag_response;
+    struct Spin{
+        iq20 bin0_real_response_acc;
+        iq20 bin0_real_response;
 
-    iq20 spinhfi_bin2_real_response_acc;
-    iq20 spinhfi_bin2_imag_response_acc;
-    iq20 spinhfi_bin2_real_response;
-    iq20 spinhfi_bin2_imag_response;
-    iq20 spinhfi_bin2_real_response_slowlp;
-    iq20 spinhfi_bin2_imag_response_slowlp;
+        iq20 bin1_real_response;
+        iq20 bin1_imag_response;
+
+        iq20 bin2_real_response_acc;
+        iq20 bin2_imag_response_acc;
+        iq20 bin2_real_response;
+        iq20 bin2_imag_response;
+        iq20 bin2_real_response_slowlp;
+        iq20 bin2_imag_response_slowlp;
+    };
+
+    Spin spin;
 };
 
-
-
-struct alignas(4) [[nodiscard]] AllIdentification final{
-    std::array<EncoderClibrateEps, ENCODER_SIDESHAFT_EPS_TABLE_CAPACITY> encoder_eps_table;
-    uq32 encoder_initial_abs_position32_raw;
-    uq32 encoder_initial_abs_position32;
-    iiq32 home_relinit_position64;
-
-    std::array<int32_t, 3> uvw_bvalue_offset;
-
-    constexpr void fill_zero(){
-        #pragma GCC diagnostic push
-        #pragma GCC diagnostic ignored "-Wclass-memaccess"
-        memset(this, 0, sizeof(*this));
-        #pragma GCC diagnostic pop
-    }
-};
-
-
-struct alignas(4) [[nodiscard]] AllState final{
+struct alignas(4) [[nodiscard]] AllStateVar final{
     HpState2o relinit_ltd_state;
     PllState encoder_pll_state;
     CurveState curve_state;
