@@ -90,6 +90,17 @@ uint8_t * u8ptr_push_u8le(uint8_t * __restrict ptr, uint8_t val) noexcept {
     return u8ptr_push_int<uint8_t, std::endian::little>(ptr, val);
 }
 
+__attribute__((always_inline, optimize("Ofast")))
+[[nodiscard]] static constexpr 
+uint8_t * u8ptr_push_u8slice(uint8_t * __restrict ptr, std::span<const uint8_t> slice) noexcept {
+    const uint8_t * __restrict source = slice.data();
+    const size_t len = slice.size();
+    for(size_t i = 0; i < len; i++){
+        ptr[i] = source[i];
+    }
+    return ptr + len;
+}
+
 template<typename T, std::endian ENDIAN>
 __attribute__((always_inline, optimize("Ofast")))
 [[nodiscard]] static constexpr T

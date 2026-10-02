@@ -12,9 +12,6 @@
 
 namespace ymd::robots::dynamixel{
 
-
-
-
 enum class [[nodiscard]] Instruction:uint8_t{
     /// `0x01` - Checks device presence and ID matching
     Ping = 0x01,
@@ -41,7 +38,7 @@ enum class [[nodiscard]] Instruction:uint8_t{
     Clear = 0x10,
     
     /// `0x20` - Manages control table backup/restore operations
-    CtrlTableBackup = 0x20,
+    ControlTableBackup = 0x20,
     
     /// `0x55` - Status packet response (used in return packets only)
     Status = 0x55,
@@ -89,57 +86,6 @@ enum class UartBaudrate:uint8_t{
     _4000000 = 0b110
 };
 
-enum class CtrlMode:uint8_t{
-    // see https://emanual.robotis.com/docs/en/dxl/x/xc330-t288/#operating-mode11
-    // 0	Current Control Mode	
-    // DYNAMIXEL only controls current(torque) regardless of speed and position. 
-    // This mode is ideal for a gripper or a system that only uses current(torque) control 
-    // or a system that has additional velocity/position controllers.
-
-    // 1	Velocity Control Mode	
-    // This mode controls velocity. This mode is identical to the Wheel Mode(endless) from 
-    // existing DYNAMIXEL. This mode is ideal for wheel-type robots.
-
-    
-    // 3(Default)	Position Control Mode	
-    // This mode controls position. This mode is identical to the Joint Mode from existing DYNAMIXEL. 
-    // Operating position range is limited by the Max Position Limit(48) and the Min Position Limit(52). 
-    // This mode is ideal for articulated robots that each joint rotates less than 360 degrees.
-
-    // 4	Extended Position Control Mode(Multi-turn)	
-    // This mode controls position. This mode is identical to the Multi-turn Position Control 
-    // from existing DYNAMIXEL. 512 turns are supported(-256[rev] ~ 256[rev]). 
-    // This mode is ideal for multi-turn wrists or conveyer systems or a system that 
-    // requires an additional reduction gear. Note that Max Position Limit(48), Min Position Limit(52) 
-    // are not used on Extended Position Control Mode.
-
-    // 5	Current-based Position Control Mode	This mode controls both position and current(torque). 
-    // Up to 512 turns are supported(-256[rev] ~ 256[rev]). This mode is ideal for a system that 
-    // requires both position and current control such as articulated robots or grippers.
-
-    // 16	PWM Control Mode (Voltage Control Mode)	This mode directly controls PWM output. (Voltage Control Mode)
-    Current = 0b000,
-    Velocity = 0b001,
-    Position = 0b011,
-    MultiTurn = 0b101,
-    CurrentBasedPosition = 0b101,
-    Voltage = 16
-};
-
-
-//Data Byte Length
-static constexpr size_t LEN_OPERATING_MODE = 1;
-static constexpr size_t LEN_PRESENT_POSITION = 4;
-static constexpr size_t LEN_PRESENT_VELOCITY = 4;
-static constexpr size_t LEN_PRESENT_CURRENT = 2;
-static constexpr size_t LEN_PRESENT_POS_VEL_CUR = 10;
-static constexpr size_t LEN_GOAL_POSITION = 4;
-static constexpr size_t LEN_GOAL_PWM = 2;
-static constexpr size_t LEN_GOAL_CURRENT = 2;
-static constexpr size_t LEN_PROFILE_VELOCITY = 4;
-static constexpr size_t LEN_MOVING_STATUS = 1;
-static constexpr size_t LEN_PRESENT_TEMPERATURE = 1;
-
 
 
 
@@ -180,7 +126,8 @@ struct ErrorCode{
 };
 
 
-struct PacketId{
+//equally to Packetid
+struct NodeId{
     uint8_t bits;
 
     constexpr uint8_t to_u8() const noexcept{
