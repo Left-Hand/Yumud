@@ -20,55 +20,6 @@ namespace ymd::robots::dynamixel{
 // 广播 ID ： 254 （0xFE），使所有连接的设备执行指令包。
 
 
-enum class [[nodiscard]] Instruction:uint8_t{
-    /// `0x01` - Checks device presence and ID matching
-    Ping = 0x01,
-    
-    /// `0x02` - Reads data from device memory
-    Read = 0x02,
-    
-    /// `0x03` - Writes data to device memory
-    Write = 0x03,
-    
-    /// `0x04` - Registers instruction for later execution (standby mode)
-    WriteReg = 0x04,
-    
-    /// `0x05` - Executes previously registered instruction (via REG_WRITE)
-    Action = 0x05,
-    
-    /// `0x06` - Restores control table to factory default settings
-    FactoryReset = 0x06,
-    
-    /// `0x08` - Reboots the device
-    Reboot = 0x08,
-    
-    /// `0x10` - Resets specific memory-stored information
-    Clear = 0x10,
-    
-    /// `0x20` - Manages control table backup/restore operations
-    CtrlTableBackup = 0x20,
-    
-    /// `0x55` - Status packet response (used in return packets only)
-    Status = 0x55,
-    
-    /// `0x82` - Synchronized read from multiple devices (same address/length)
-    SyncRead = 0x82,
-    
-    /// `0x83` - Synchronized write to multiple devices (same address/length)
-    SyncWrite = 0x83,
-    
-    /// `0x8A` - High-speed synchronized read (same address/length)
-    FastSyncRead = 0x8A,
-    
-    /// `0x92` - Bulk read from multiple devices (different addresses/lengths)
-    BulkRead = 0x92,
-    
-    /// `0x93` - Bulk write to multiple devices (different addresses/lengths)
-    BulkWrite = 0x93,
-    
-    /// `0x9A` - High-speed bulk read (different addresses/lengths)
-    FastBulkRead = 0x9A
-};
 
 static constexpr std::array<uint16_t, 256> CRC_TABLE = {
     0x0000, 0x8005, 0x800F, 0x000A, 0x801B, 0x001E, 0x0014, 0x8011,

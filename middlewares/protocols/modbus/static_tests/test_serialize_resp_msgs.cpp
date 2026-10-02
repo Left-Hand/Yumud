@@ -538,7 +538,7 @@ struct [[nodiscard]] Serializer final{
             auto ret = Serializer{};
             static constexpr uint8_t data[] = {0x01, 0x02, 0x03, 0x04, 0x05};
             const auto msg = resp_msgs::ReportSlaveId{
-                .slave_id_data = std::span(data),
+                .slave_id_list = std::span(data),
             };
             serialize_rtu_msg(ret, msg, node_id).unwrap();
             return ret;
@@ -563,7 +563,7 @@ struct [[nodiscard]] Serializer final{
             auto ret = Serializer{};
             static constexpr uint8_t data[] = {0x01, 0x02, 0x03};
             const auto msg = resp_msgs::ReportSlaveId{
-                .slave_id_data = std::span(data),
+                .slave_id_list = std::span(data),
             };
             serialize_tcp_msg(ret, msg, unitid, 0x0001).unwrap();
             return ret;

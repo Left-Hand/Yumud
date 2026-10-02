@@ -20,7 +20,7 @@
 
 
 #define DEF_MODBUS_U16FIELDS_SERIALZE_FN(...)\
-    constexpr void fill_bytes_unchecked(uint8_t * pbuf) const {\
+    constexpr void fill_bytes_unchecked(uint8_t * pbuf) const noexcept{\
         u16be_args_fill_bytes<PP_NARG(__VA_ARGS__)>(pbuf, {__VA_ARGS__});\
     }\
     template<typename Serializer>\
@@ -37,7 +37,7 @@
 #define DEF_MODBUS_DESERIALIZE_PATTERN\
     template<typename Deserializer>\
     [[nodiscard]] static constexpr Result<Self, typename Deserializer::Error> \
-    deserialize_from(Deserializer & dsrz){\
+    deserialize_from(Deserializer & dsrz) noexcept{\
         const size_t len = context_length();\
         if(const auto res = dsrz.compatible_with_length(len);\
             res.is_err()) return Err(res.unwrap_err());\
@@ -605,17 +605,17 @@ struct [[nodiscard]] ReportSlaveId final{
     using Self = ReportSlaveId;
     static constexpr FunctionCode FUNC_CODE = FunctionCode::ReportSlaveId;
 
-    std::span<const uint8_t> slave_id_data;  // 包含运行状态、厂商ID、设备型号等信息
+    std::span<const uint8_t> slave_id_list;  // 包含运行状态、厂商ID、设备型号等信息
 
     constexpr size_t context_length() const noexcept {
-        return slave_id_data.size();  // 字节计数 + 数据字节数
+        return slave_id_list.size();  // 字节计数 + 数据字节数
     }
 
     template<typename Serializer>
     constexpr Result<void, typename Serializer::Error> 
     serialize(Serializer & srz) const noexcept {
         auto & self = *this;
-        return srz.push_bytes(self.slave_id_data); 
+        return srz.push_bytes(self.slave_id_list); 
     }
 
 
@@ -631,7 +631,7 @@ struct [[nodiscard]] ReportSlaveId final{
             res.is_err()) return Err(res.unwrap_err());
         
         return Ok(Self{
-            .slave_id_data = std::span(dsrz.take_cursor_and_inc(num_byte), num_byte)
+            .slave_id_list = std::span(dsrz.take_cursor_and_inc(num_byte), num_byte)
         });
     }
 
@@ -685,3 +685,10 @@ struct [[nodiscard]] ReadWriteRegisters final{
 }
 
 }
+
+
+#undef DEF_MODBUS_NOFIELDS
+#undef DEF_MODBUS_U16FIELDS_SERIALZE_FN
+#undef DEF_MODBUS_DESERIALIZE_PATTERN
+#undef DEF_MODBUS_U16FIELDS_DESERIALZE_FN
+#undef DEF_MODBUS_SERDE_U16FIELDS

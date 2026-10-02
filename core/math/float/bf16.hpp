@@ -15,17 +15,12 @@ namespace math{
 
 
 struct alignas(2) [[nodiscard]] bf16 final{
-    uint16_t mant:7;
-    uint16_t exp:8;
-    uint16_t sign:1;
 
-
-    constexpr bf16() = default;
-    constexpr bf16(const bf16 & other) = default;
-    constexpr bf16(bf16 && other) = default;
-    constexpr bf16& operator=(const bf16&) = default;
-    constexpr bf16& operator=(bf16 &&) = default;
-
+    struct Parts{
+        uint16_t mant:7;
+        uint16_t exp:8;
+        uint16_t sign:1;
+    };
 
     template<typename T>
     requires(std::is_floating_point_v<T>)
@@ -62,6 +57,9 @@ struct alignas(2) [[nodiscard]] bf16 final{
     [[nodiscard]] explicit constexpr operator fixed<Q, int32_t>() const noexcept {
         return fixed<Q, int32_t>::from(float(*this));
     }
+
+private:
+    uint16_t bits;
 };
 
 static_assert(sizeof(bf16) == 2);

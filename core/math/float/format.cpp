@@ -27,15 +27,3 @@ OutputStream & operator << (OutputStream & os, const math::fp32 f_val){
 
 }
 
-#if 0
-namespace {
-void test1(){
-    {
-        constexpr auto f = std::bit_cast<float>(0xE51386C2);
-    }
-    {
-        constexpr auto f = std::bit_cast<float>(0x928A6A43);
-    }
-}
-}
-#endif

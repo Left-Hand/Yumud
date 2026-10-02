@@ -16,9 +16,13 @@ static constexpr bool HAS_NATIVE_FP16 =
 struct alignas(2) [[nodiscard]] fp16 final{
     using Self = fp16;
 
-    uint16_t mant:10;
-    uint16_t exp:5;
-    uint16_t sign:1;
+    struct Parts{
+        uint16_t mant:10;
+        uint16_t exp:5;
+        uint16_t sign:1;
+    };
+
+    uint16_t bits;
 
     constexpr fp16() = default;
 
@@ -47,6 +51,14 @@ struct alignas(2) [[nodiscard]] fp16 final{
         return fp16_utils::fp16bits_is_nan(std::bit_cast<uint16_t>(*this));
     }
 
+    [[nodiscard]] static constexpr Self zero() noexcept {
+        return std::bit_cast<Self>(uint16_t(0));
+    }
+
+    [[nodiscard]] constexpr bool is_zero() const noexcept {
+        return fp16_utils::fp16bits_is_zero(std::bit_cast<uint16_t>(*this));
+    }
+
     [[nodiscard]] constexpr float to_f32() const {
         return fp16_utils::fp16bits_to_fp32_nonfpu(to_bits());
     }
@@ -68,8 +80,17 @@ struct alignas(2) [[nodiscard]] fp16 final{
     }
 
     [[nodiscard]] explicit constexpr operator bool() const noexcept{
-        return fp16_utils::fp16bits_is_zero(std::bit_cast<uint16_t>(*this));
+        return is_zero();
     }
+
+	constexpr fp16 operator -() const noexcept {
+		return Self::from_bits(this->to_bits() ^ 0x8000);
+	}
+
+	[[nodiscard]] constexpr std::partial_ordering compare(const fp16 & other){
+		return float(*this) <=> float(other);
+	}
+
 private:
 
     static constexpr fp16 int32_to_fp16_nonfpu(int32_t int_val) noexcept{
@@ -92,7 +113,7 @@ private:
         return int32_to_fp16_nonfpu(int_val);
     }
 
-    static constexpr fp16 f32_to_fp16(const float f_val){
+    static constexpr fp16 f32_to_fp16(const float f_val) noexcept{
         return from_bits(fp16_utils::fp32_to_fp16bits_nonfpu(f_val));
     }
 };
@@ -100,11 +121,11 @@ private:
 static_assert(sizeof(fp16) == 2);
 
 
-constexpr bool isinf(const ymd::math::fp16 value) noexcept {
+[[nodiscard]] constexpr bool isinf(const ymd::math::fp16 value) noexcept {
     return fp16_utils::fp16bits_is_inf(std::bit_cast<uint16_t>(value));
 }
 
-constexpr bool isnan(const ymd::math::fp16 value) noexcept {
+[[nodiscard]] constexpr bool isnan(const ymd::math::fp16 value) noexcept {
     return fp16_utils::fp16bits_is_nan(std::bit_cast<uint16_t>(value));
 }
 

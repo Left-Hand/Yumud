@@ -13,26 +13,24 @@ namespace math{
 struct alignas(4) [[nodiscard]] fp32 final{
 	using Self = fp32;
 
-	uint32_t mant:23;
-	uint32_t exp:8;
-	uint32_t sign:1;
+    struct Parts{
+        uint32_t mant:23;
+        uint32_t exp:8;
+        uint32_t sign:1;
+    };
 
     constexpr fp32() = default;
     constexpr fp32(float fv){
 		*this = std::bit_cast<fp32>(fv);
 	}
 
-	static constexpr fp32 from_parts(const uint32_t mant, const uint32_t exp, const uint32_t sign){
-		Self self;
-		self.mant = mant;
-		self.exp = exp;
-		self.sign = sign;
-		return self;
+	static constexpr fp32 from_parts(const Parts parts) noexcept{
+        return from_bits(std::bit_cast<uint32_t>(parts));
 	}
 
-	constexpr fp32 operator -() const noexcept {
-		return Self::from_bits(this->to_bits() ^ 0x80000000);
-	}
+    constexpr Parts to_parts() const noexcept {
+        return std::bit_cast<Parts>(*this);
+    }
 
 	static constexpr fp32 from_bits(const uint32_t bits){
 		return fp32(std::bit_cast<float>(bits));
@@ -42,7 +40,11 @@ struct alignas(4) [[nodiscard]] fp32 final{
 		return std::bit_cast<uint32_t>(*this);
 	}
 
-	[[nodiscard]] constexpr std::partial_ordering operator <=>(const fp32 & other){
+    [[nodiscard]] constexpr Self zero() const noexcept {
+        return std::bit_cast<Self>(uint32_t(0));
+    }
+
+	[[nodiscard]] constexpr std::partial_ordering compare(const fp32 other) noexcept {
 		return float(*this) <=> float(other);
 	}
 
@@ -57,7 +59,9 @@ struct alignas(4) [[nodiscard]] fp32 final{
     [[nodiscard]] explicit constexpr operator float() const noexcept {
         return std::bit_cast<float>(*this);
     }
+private:
 
+    uint32_t bits;
 };
 
 }

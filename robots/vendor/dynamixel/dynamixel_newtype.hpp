@@ -2,6 +2,10 @@
 
 #include <cstdint>
 #include <cstddef>
+#include <bit>
+
+// official document
+// https://docs.robotis.com/docs/dxl/protocol/protocol2
 
 // MIT license
 // https://github.com/orcahand/orca_core/blob/main/orca_core/hardware/dynamixel_client.py
@@ -9,34 +13,58 @@
 namespace ymd::robots::dynamixel{
 
 
-//The following addresses assume XH motors.
-//see https://emanual.robotis.com/docs/en/dxl/x/xc330-t288/ for control table
 
-static constexpr uint8_t ADDR_OPERATING_MODE = 11;
-static constexpr uint8_t ADDR_TORQUE_ENABLE = 64;
-static constexpr uint8_t ADDR_GOAL_POSITION = 116;
-static constexpr uint8_t ADDR_GOAL_PWM = 100;
-static constexpr uint8_t ADDR_GOAL_CURRENT = 102;
-static constexpr uint8_t ADDR_PROFILE_VELOCITY = 112;
-static constexpr uint8_t ADDR_PRESENT_POSITION = 132;
-static constexpr uint8_t ADDR_PRESENT_VELOCITY = 128;
-static constexpr uint8_t ADDR_PRESENT_CURRENT = 126;
-static constexpr uint8_t ADDR_PRESENT_POS_VEL_CUR = 126;
-static constexpr uint8_t ADDR_MOVING_STATUS = 123;
-static constexpr uint8_t ADDR_PRESENT_TEMPERATURE = 146;
 
-//Data Byte Length
-static constexpr size_t LEN_OPERATING_MODE = 1;
-static constexpr size_t LEN_PRESENT_POSITION = 4;
-static constexpr size_t LEN_PRESENT_VELOCITY = 4;
-static constexpr size_t LEN_PRESENT_CURRENT = 2;
-static constexpr size_t LEN_PRESENT_POS_VEL_CUR = 10;
-static constexpr size_t LEN_GOAL_POSITION = 4;
-static constexpr size_t LEN_GOAL_PWM = 2;
-static constexpr size_t LEN_GOAL_CURRENT = 2;
-static constexpr size_t LEN_PROFILE_VELOCITY = 4;
-static constexpr size_t LEN_MOVING_STATUS = 1;
-static constexpr size_t LEN_PRESENT_TEMPERATURE = 1;
+enum class [[nodiscard]] Instruction:uint8_t{
+    /// `0x01` - Checks device presence and ID matching
+    Ping = 0x01,
+    
+    /// `0x02` - Reads data from device memory
+    Read = 0x02,
+    
+    /// `0x03` - Writes data to device memory
+    Write = 0x03,
+    
+    /// `0x04` - Registers instruction for later execution (standby mode)
+    RegWrite = 0x04,
+    
+    /// `0x05` - Executes previously registered instruction (via REG_WRITE)
+    Action = 0x05,
+    
+    /// `0x06` - Restores control table to factory default settings
+    FactoryReset = 0x06,
+    
+    /// `0x08` - Reboots the device
+    Reboot = 0x08,
+    
+    /// `0x10` - Resets specific memory-stored information
+    Clear = 0x10,
+    
+    /// `0x20` - Manages control table backup/restore operations
+    CtrlTableBackup = 0x20,
+    
+    /// `0x55` - Status packet response (used in return packets only)
+    Status = 0x55,
+    
+    /// `0x82` - Synchronized read from multiple devices (same address/length)
+    SyncRead = 0x82,
+    
+    /// `0x83` - Synchronized write to multiple devices (same address/length)
+    SyncWrite = 0x83,
+    
+    /// `0x8A` - High-speed synchronized read (same address/length)
+    FastSyncRead = 0x8A,
+    
+    /// `0x92` - Bulk read from multiple devices (different addresses/lengths)
+    BulkRead = 0x92,
+    
+    /// `0x93` - Bulk write to multiple devices (different addresses/lengths)
+    BulkWrite = 0x93,
+    
+    /// `0x9A` - High-speed bulk read (different addresses/lengths)
+    FastBulkRead = 0x9A
+};
+
 
 
 enum class UartBaudrate:uint8_t{
@@ -98,47 +126,22 @@ enum class CtrlMode:uint8_t{
     Voltage = 16
 };
 
-#if 0
-DEFAULT_POS_SCALE = 2.0 * np.pi / 4096  //0.088 degrees
-//See http://emanual.robotis.com/docs/en/dxl/x/xh430-v210/#goal-velocity
-DEFAULT_VEL_SCALE = 0.229 * 2.0 * np.pi / 60.0  //0.229 rpm
-DEFAULT_CUR_SCALE = 1.34
-#endif
 
-
-namespace details{
-
-#if 0
-
-def signed_to_unsigned(value: int, size: int) -> int:
-    """Converts the given value to its unsigned representation."""
-    if value < 0:
-        bit_size = 8 * size
-        max_value = (1 << bit_size) - 1
-        value = max_value + value
-    return value
-
-
-def unsigned_to_signed(value: int, size: int) -> int:
-    """Converts the given value from its unsigned representation."""
-    bit_size = 8 * size
-    if (value & (1 << (bit_size - 1))) != 0:
-        value = -((1 << bit_size) - value)
-    return value
-#endif
+//Data Byte Length
+static constexpr size_t LEN_OPERATING_MODE = 1;
+static constexpr size_t LEN_PRESENT_POSITION = 4;
+static constexpr size_t LEN_PRESENT_VELOCITY = 4;
+static constexpr size_t LEN_PRESENT_CURRENT = 2;
+static constexpr size_t LEN_PRESENT_POS_VEL_CUR = 10;
+static constexpr size_t LEN_GOAL_POSITION = 4;
+static constexpr size_t LEN_GOAL_PWM = 2;
+static constexpr size_t LEN_GOAL_CURRENT = 2;
+static constexpr size_t LEN_PROFILE_VELOCITY = 4;
+static constexpr size_t LEN_MOVING_STATUS = 1;
+static constexpr size_t LEN_PRESENT_TEMPERATURE = 1;
 
 
 
-}
-
-//dxl servo serialize error
-enum class DxlDeError:uint8_t{
-    H1, //H1 is not 0xff
-    H2, //H2 is not 0xff
-    H3, //H3 is not 0xfd
-    RSRV, // reserved is not 0x00,
-    CRC // CRC error
-};
 
 enum class ErrorKind:uint8_t{
     // 0x01	Result Fail	Failed to process the sent Instruction Packet
@@ -165,6 +168,24 @@ enum class ErrorKind:uint8_t{
     // Attempted to read a value from an Address that is Write Only or has not been defined
     // Attempted to write a value to an EEPROM register while Torque was Enabled.
     Access = 0x07
+};
+
+struct ErrorCode{
+    ErrorKind kind : 7;
+    uint8_t alert : 1;
+
+    constexpr uint8_t to_u8() const noexcept {
+        return std::bit_cast<uint8_t> (*this);
+    }
+};
+
+
+struct PacketId{
+    uint8_t bits;
+
+    constexpr uint8_t to_u8() const noexcept{
+        return bits;
+    }
 };
 
 }
