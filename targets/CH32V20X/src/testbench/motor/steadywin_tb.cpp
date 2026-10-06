@@ -128,16 +128,11 @@ void steadywin_main(){
     auto & DBG_UART = hal::usart2;
     hal::usart2.init({
         .remap = hal::USART2_REMAP_PA2_PA3,
-        .baudrate = hal::NearestFreq(576_KHz),
+        // .baudrate = hal::NearestFreq(576_KHz),
+        .baudrate = hal::NearestFreq(1000'000),
         .tx_strategy = CommStrategy::Blocking 
     });
 
-    auto & COMM_UART = hal::uart4;
-    COMM_UART.init({
-        .remap = hal::UART4_REMAP_PB0_PB1,
-        .baudrate = hal::NearestFreq(921600),
-        .tx_strategy = CommStrategy::Blocking 
-    });
 
     DEBUGGER.retarget(&DBG_UART);
     DEBUGGER.build_config()
@@ -307,7 +302,9 @@ void steadywin_main(){
     };
 
     [[maybe_unused]] auto write_can_frame = [](const hal::ClassicCanFrame & frame, const Milliseconds delay_ms = 0ms){
-        can.try_write(frame).examine();
+        // can.try_write(frame).examine();
+        const auto res = can.try_write(frame);
+        std::ignore = res;
         if(delay_ms != 0ms) clock::delay(delay_ms);
     };
 
@@ -445,7 +442,7 @@ void steadywin_main(){
 
 
     [[maybe_unused]] auto poll_repl_activity = [&]{
-        [[maybe_unused]] static repl::ReplServer repl_server{&COMM_UART, &COMM_UART};
+        [[maybe_unused]] static repl::ReplServer repl_server{&DBG_UART, &DBG_UART};
         repl_server.enable_echo(DISEN);
 
         [[maybe_unused]] static const auto list = script::make_list(
@@ -474,10 +471,12 @@ void steadywin_main(){
     };
     
     while(true){
-        led_pin.write(BoolLevel::from((static_cast<uint32_t>(clock::millis().count()) % 200 -100) > 0));
+        const auto millis_u32 = static_cast<uint32_t>(clock::millis().count());
+        led_pin.write(BoolLevel::from((int32_t(millis_u32 % 200) -100) > 0));
         //modify to your own controller
         poll_repl_activity();
         // DEBUG_PRINTLN_IDLE(encoder_feedbacks_[0], encoder_feedbacks_[1]);
+        DEBUG_PRINTLN_IDLE(millis_u32);
 
     }
 }

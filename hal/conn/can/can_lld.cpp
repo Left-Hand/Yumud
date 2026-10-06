@@ -412,7 +412,7 @@ Result<void, void> can_initialze(void * p_inst, const void * _CAN_InitStruct)
     };
 
 
-    for(volatile size_t wait_times = 0;; wait_times++){
+    for(size_t wait_times = 0;; wait_times++){
         //进入初始化模式
         if(is_init_mode()) break;
         if(wait_times >= INAK_TIMEOUT) return Err();
@@ -442,11 +442,11 @@ Result<void, void> can_initialze(void * p_inst, const void * _CAN_InitStruct)
 
     CANx->CTLR &= ~(uint32_t)CAN_CTLR_INRQ;
 
-    for(volatile size_t wait_times = 0;; wait_times++){
-        //退出初始化模式
-        if(not is_init_mode()) break;
-        if(wait_times >= INAK_TIMEOUT) return Err();
-    }
+    // for(size_t wait_times = 0;; wait_times++){
+    //     //退出初始化模式
+    //     if(not is_init_mode()) break;
+    //     if(wait_times >= INAK_TIMEOUT) return Err();
+    // }
 
 	return Ok();
 }

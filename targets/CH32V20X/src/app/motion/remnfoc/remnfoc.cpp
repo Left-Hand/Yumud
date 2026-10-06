@@ -19,6 +19,7 @@
 #include "hal/analog/adc/hw_singleton.hpp"
 #include "hal/conn/uart/hw_singleton.hpp"
 #include "hal/conn/spi/hw_singleton.hpp"
+#include "hal/conn/can/hw_singleton.hpp"
 #include "hal/dma/dma.hpp"
 
 
@@ -111,9 +112,9 @@ __no_inline static void setup_adc(){
         .add(hal::AdcChannelSelection::VREF)
     ;
 
-    hal::adc::details::install_pin(hal::AdcChannelSelection::CH1);
-    hal::adc::details::install_pin(hal::AdcChannelSelection::CH4);
-    hal::adc::details::install_pin(hal::AdcChannelSelection::CH5);
+    hal::adc::install_pin(hal::AdcChannelSelection::CH1);
+    hal::adc::install_pin(hal::AdcChannelSelection::CH4);
+    hal::adc::install_pin(hal::AdcChannelSelection::CH5);
 
     lld::adc_configure_sampling(p_inst_, adc_sampling_conf);
     lld::adc_configure_injected_sequence(p_inst_, adc_injected_seq);
@@ -1222,9 +1223,35 @@ void remnfoc_main(){
     mag_encoder_cs_pin_.mode_outpp();
 
 
-    auto & spi = hal::spi2;
 
-    spi.init({
+    auto & can_ = hal::can1;
+    //初始化CAN外设
+    can_.init({
+        //映射到TX:PA12 RX:PA11
+        .remap = hal::CAN1_REMAP_PB9_PB8,
+        .wiring_mode = hal::CanWiringMode::Normal,
+        //波特率为1M
+        .bit_timming = hal::CanNominalBitTimmingCoeffs{
+            .prescale = 9,
+            .swj = hal::CanTq::from_num(2),
+            .bs1 = hal::CanTq::from_num(12),
+            .bs2 = hal::CanTq::from_num(3)
+        },  
+    });
+    
+    //配置can过滤器为接收标准数据帧（滤除拓展和远程帧）
+    can_.configure_filter(
+        0_nth, 
+        hal::CanFifoIndex::_0,
+        hal::CanFilterConfig::from_std_pairs(
+            hal::CAN_FILTER_PAIR_STD_DATA_FRAME_ONLY,
+            hal::CanStdIdMaskPair::reject_all()
+        )
+    ).unwrap();
+
+    auto & spi_ = hal::spi2;
+
+    spi_.init({
         .remap = hal::SpiRemap::_0,
         .baudrate = hal::NearestFreq(18_MHz)
     });
@@ -1233,10 +1260,10 @@ void remnfoc_main(){
     using MagEncoder = drivers::VCE2755;
 
 
-    spi.bind_cs_pin(0_nth, mag_encoder_cs_pin_);
+    spi_.bind_cs_pin(0_nth, mag_encoder_cs_pin_);
     const auto spi_rank = hal::SpiSlaveRank(0);
 
-    auto mag_encoder_ = MagEncoder{&spi, spi_rank};
+    auto mag_encoder_ = MagEncoder{&spi_, spi_rank};
 
     mag_encoder_.init(Default).examine();
     mag_encoder_.set_direction(CW).examine();
@@ -2127,7 +2154,12 @@ void remnfoc_main(){
         );
         #endif
 
-
+        static size_t canframe_cnt = 0;
+        if(can_.available()){
+            if(auto may_frame = can_.try_read(); may_frame.is_some()){
+                canframe_cnt++;
+            }
+        }
         if(true)DEBUG_PRINTLN(
             state.dc_cali_fsm_ctx.counter >> 28,
             (state.dc_cali_fsm_ctx.counter & ((1 << 28) - 1)),
@@ -2138,6 +2170,7 @@ void remnfoc_main(){
             state.uvw_adc_bvalue,
             // iq20(iq12::from_bits(state.dc_cali_fsm_ctx.uvw_bvalue_offset_acc[0])),
             state.uvw_curr_raw,
+            canframe_cnt,
             tmrticks_to_us(state.isr_exit_tick)
         );
         if(false)DEBUG_PRINTLN(

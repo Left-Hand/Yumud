@@ -7,12 +7,6 @@ namespace ymd::math::fp8_utils{
 
 // FP8-E4M3 格式：1 符号位 | 4 指数位(偏差=7) | 3 尾数位
 // 范围：[-240, 240]，最小规范数：2^-6 ≈ 0.015625
-// 形式化验证：见 core/math/float/formal_verification/verify_fp8_e4m3.py
-// 所有约束都已通过 Z3 验证，包括：
-//   - 符号位保留性
-//   - 指数溢出/下溢处理
-//   - 指数范围 [-8, 7] 映射到 [0, 15]
-//   - 单调性保证
 __attribute__((optimize("-Ofast"), const))
 static constexpr uint8_t fp32_to_fp8_e4m3_nonfpu(float value){
 	uint32_t bits = std::bit_cast<uint32_t>(value);
@@ -45,12 +39,11 @@ static constexpr uint8_t fp32_to_fp8_e4m3_nonfpu(float value){
 
 // FP8-E4M3 → FP32 反向转换
 // 关键特性：符号保留、指数范围 [1, 14] → [-6, 7]、尾数缩放 [0, 7] → 20 位左移
-// 形式化验证：见 core/math/float/formal_verification/verify_fp8_e4m3_reverse.py
 __attribute__((optimize("-Ofast"), const))
-static constexpr float fp8_e4m3_to_fp32_nonfpu(uint8_t value){
-	uint8_t sign = (value >> 7) & 0x1;
-	uint8_t exp = (value >> 3) & 0xF;
-	uint8_t mant = value & 0x7;
+static constexpr float fp8_e4m3_to_fp32_nonfpu(uint8_t fp8_bits){
+	uint8_t sign = (uint32_t(fp8_bits) >> 7) & 0x1;
+	uint8_t exp = (fp8_bits >> 3) & 0xF;
+	uint8_t mant = fp8_bits & 0x7;
 
 	uint32_t f32_bits = 0;
 	if (exp == 0 && mant == 0) {
@@ -108,10 +101,10 @@ static constexpr uint8_t fp32_to_fp8_e5m2_nonfpu(float value){
 }
 
 __attribute__((optimize("-Ofast"), const))
-static constexpr float fp8_e5m2_to_fp32_nonfpu(uint8_t value){
-	uint8_t sign = (value >> 7) & 0x1;
-	uint8_t exp = (value >> 2) & 0x1F;
-	uint8_t mant = value & 0x3;
+static constexpr float fp8_e5m2_to_fp32_nonfpu(uint8_t fp8_bits){
+	uint8_t sign = (fp8_bits >> 7) & 0x1;
+	uint8_t exp = (fp8_bits >> 2) & 0x1F;
+	uint8_t mant = fp8_bits & 0x3;
 
 	uint32_t f32_bits = 0;
 	if (exp == 0 && mant == 0) {

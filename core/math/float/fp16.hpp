@@ -1,7 +1,7 @@
 #pragma once
 
 #include "core/math/fixed/fixed.hpp"
-#include "fp16_utils.hpp"
+#include "utils/fp16_utils.hpp"
 
 namespace ymd::math{
 
@@ -16,7 +16,7 @@ static constexpr bool HAS_NATIVE_FP16 =
 struct alignas(2) [[nodiscard]] fp16 final{
     using Self = fp16;
 
-    struct Parts{
+    struct [[nodiscard]] Fields final{
         uint16_t mant:10;
         uint16_t exp:5;
         uint16_t sign:1;

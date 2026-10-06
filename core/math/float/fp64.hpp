@@ -11,7 +11,7 @@ namespace ymd::math{
 struct alignas(4) [[nodiscard]] fp64 final{
 	using Self = fp64;
 
-    struct Parts{
+    struct [[nodiscard]] Fields final{
         uint64_t mant:52;
         uint64_t exp:11;
         uint64_t sign:1;
@@ -22,12 +22,12 @@ struct alignas(4) [[nodiscard]] fp64 final{
 		*this = std::bit_cast<fp64>(dv);
 	}
 
-	static constexpr fp64 from_parts(const Parts parts) noexcept{
-        return from_bits(std::bit_cast<uint64_t>(parts));
+	static constexpr fp64 from_fields(const Fields fields) noexcept{
+        return from_bits(std::bit_cast<uint64_t>(fields));
 	}
 
-    constexpr Parts to_parts() const noexcept {
-        return std::bit_cast<Parts>(*this);
+    constexpr Fields fields() const noexcept {
+        return std::bit_cast<Fields>(*this);
     }
 
 

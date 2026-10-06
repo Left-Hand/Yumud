@@ -6,6 +6,9 @@
 
 #include <array>
 
+// official document
+// https://docs.robotis.com/docs/dxl/protocol/protocol2
+
 
 namespace ymd::robots::dynamixel{
 

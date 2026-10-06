@@ -17,7 +17,7 @@ namespace math {
 struct alignas(4) [[nodiscard]] fp24 final {
     // 内存布局：1位符号 + 8位指数 + 15位尾数
     // 24位存储在32位中，低8位未使用（便于对齐）
-    struct Parts{
+    struct [[nodiscard]] Fields final{
         uint32_t padding_zero   : 8;
         uint32_t mantissa : 15;
         uint32_t exp      : 8;
@@ -105,17 +105,17 @@ struct alignas(4) [[nodiscard]] fp24 final {
         return std::bit_cast<uint32_t>(*this) >> 8;
     }
 
-	static constexpr fp24 from_parts(const Parts parts) noexcept{
-        return from_bits(std::bit_cast<uint32_t>(parts));
+	static constexpr fp24 from_fields(const Fields fields) noexcept{
+        return from_bits(std::bit_cast<uint32_t>(fields));
 	}
 
-    constexpr Parts to_parts() const noexcept {
-        return std::bit_cast<Parts>(*this);
+    constexpr Fields fields() const noexcept {
+        return std::bit_cast<Fields>(*this);
     }
 
     // fp24 -> float
     [[nodiscard]] explicit constexpr operator float() const noexcept {
-        return std::bit_cast<Parts>(bits).to_f32();
+        return std::bit_cast<Fields>(bits).to_f32();
     }
 
     // fp24 -> int（截断）

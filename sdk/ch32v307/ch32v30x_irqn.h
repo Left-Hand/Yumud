@@ -147,6 +147,7 @@ typedef enum IRQn
   DMA2_Channel11_IRQn         = 103,     /* DMA2 Channel 11 global Interrupt                     */
 
 #endif
+  NUM_IRQN_LENGTH
 } IRQn_Type;
 
 #define HardFault_IRQn   EXC_IRQn

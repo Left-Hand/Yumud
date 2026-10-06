@@ -517,7 +517,15 @@ void light_tracking_main(void){
     //     fill();
     // }
 
-    std::vector<TriangleSurfaceCache<iq16>> co_triangles(triangles.begin(), triangles.end());
+    std::vector<TriangleSurfaceCache<iq16>> co_triangles(TRIANGLES.begin(), TRIANGLES.end());
+    // for(size_t i = 0; i < TRIANGLES.size(); i++){
+    //     co_triangles[i].v0 = TRIANGLES[i].v0;
+    // }
+
+    // std::vector<TriangleSurfaceCache<iq16>> co_triangles(TRIANGLES.size());
+    // for(size_t i = 0; i < TRIANGLES.size(); i++){
+    //     co_triangles[i].v0 = TRIANGLES[i].v0;
+    // }
     // for(uint i = 0; i < co_triangles.size(); i++) 
     //     co_triangles[i] = TriangleSurfaceCache<iq16>(triangles[i]);
     DEBUG_PRINTLN(clock::millis());

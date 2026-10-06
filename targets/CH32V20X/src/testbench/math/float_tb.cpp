@@ -24,6 +24,6 @@ void float_main(){
             o = math::bf16(float(math::sin(iq16::from(float(o)))));
         }
         const auto dur_us = clock::micros() - begin_us;
-        DEBUG_PRINTLN(iq16(i), iq16(o), dur_us);
+        DEBUG_PRINTLN(iq16::from(float(i)), iq16::from(float(o)), dur_us);
     }
 }

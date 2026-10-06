@@ -1,12 +1,11 @@
 #pragma once
 
 #include "fp32.hpp"
-#include "core/math/real.hpp"
+#include "utils/bf16_utils.hpp"
 
 #include <cstdint>
 #include <bit>
-#include <array>
-#include <span>
+#include <limits>
 
 namespace ymd{
 class OutputStream;
@@ -16,7 +15,7 @@ namespace math{
 
 struct alignas(2) [[nodiscard]] bf16 final{
 
-    struct Parts{
+    struct [[nodiscard]] Fields final{
         uint16_t mant:7;
         uint16_t exp:8;
         uint16_t sign:1;
@@ -28,8 +27,6 @@ struct alignas(2) [[nodiscard]] bf16 final{
         *this = from_bits(static_cast<uint16_t>(std::bit_cast<uint32_t>(float(f_val)) >> 16));
     }
 
-    template<size_t Q>
-    constexpr bf16(fixed<Q, int32_t> qv) : bf16(float(qv)) {}
     constexpr bf16(int int_val) : bf16(float(int_val)) {}
     constexpr bf16 operator -() const noexcept {
         return from_bits(to_bits() ^ 0x8000);
@@ -44,18 +41,16 @@ struct alignas(2) [[nodiscard]] bf16 final{
     }
 
     // bf16 -> float
+    [[nodiscard]] constexpr float to_f32() const noexcept {
+        return bf16_utils::bf16_to_fp32_nonfpu(to_bits());
+    }
+
     [[nodiscard]] explicit constexpr operator float() const noexcept {
-        uint32_t f32_bits = uint32_t(to_bits()) << 16;
-        return std::bit_cast<float>(f32_bits);
+        return to_f32();
     }
 
     [[nodiscard]] explicit constexpr operator int() const noexcept {
         return int(float(*this));
-    }
-
-    template <size_t Q>
-    [[nodiscard]] explicit constexpr operator fixed<Q, int32_t>() const noexcept {
-        return fixed<Q, int32_t>::from(float(*this));
     }
 
 private:

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "fp8_utils.hpp"
+#include "utils/fp8_utils.hpp"
 #include "core/math/real.hpp"
 
 namespace ymd::math{
@@ -8,13 +8,13 @@ namespace ymd::math{
 static constexpr bool HAS_NATIVE_FP16 = false;
 
 struct alignas(1) [[nodiscard]] fp8_e4m3 final{
-	uint8_t mant:3;
-	uint8_t exp:4;
-	uint8_t sign:1;
 
-	template<size_t Q, typename D>
-	constexpr fp8_e4m3(fixed<Q, D> qv):
-		fp8_e4m3(float(qv)){;}
+    struct [[nodiscard]] Fields final{
+        uint8_t mant:3;
+        uint8_t exp:4;
+        uint8_t sign:1;
+    };
+
 	constexpr fp8_e4m3(const fp8_e4m3& other) = default;
 
 	constexpr fp8_e4m3(int iv){
@@ -35,8 +35,13 @@ struct alignas(1) [[nodiscard]] fp8_e4m3 final{
 		return std::bit_cast<uint8_t>(*this);
 	}
 
+    constexpr Fields fields() const noexcept {
+        return std::bit_cast<Fields>(*this);
+    }
+
 	[[nodiscard]] constexpr bool is_nan() const noexcept {
-		return exp == 0xF && mant != 0;
+        const auto flds = fields();
+		return flds.exp == 0xF && flds.mant != 0;
 	}
 
 	explicit constexpr operator int() const noexcept {
@@ -47,20 +52,19 @@ struct alignas(1) [[nodiscard]] fp8_e4m3 final{
 		return fp8_utils::fp8_e4m3_to_fp32_nonfpu(to_bits());
 	}
 
-	template<size_t Q, typename D>
-	explicit constexpr operator fixed<Q, D>() const noexcept {
-		return fixed<Q, D>(float(*this));
-	}
+private:
+    uint8_t bits;
 };
 
 struct alignas(1) [[nodiscard]] fp8_e5m2 final{
-	uint8_t mant:2;
-	uint8_t exp:5;
-	uint8_t sign:1;
 
-	template<size_t Q, typename D>
-	constexpr fp8_e5m2(fixed<Q, D> qv):
-		fp8_e5m2(float(qv)){;}
+    struct [[nodiscard]] Fields final{
+        uint8_t mant:2;
+        uint8_t exp:5;
+        uint8_t sign:1;
+    };
+
+
 	constexpr fp8_e5m2(const fp8_e5m2& other) = default;
 
 	constexpr fp8_e5m2(int iv){
@@ -81,8 +85,15 @@ struct alignas(1) [[nodiscard]] fp8_e5m2 final{
 		return std::bit_cast<uint8_t>(*this);
 	}
 
+
+
+    constexpr Fields fields() const noexcept {
+        return std::bit_cast<Fields>(*this);
+    }
+
 	[[nodiscard]] constexpr bool is_nan() const noexcept {
-		return exp == 0x1F && mant != 0;
+        const auto flds = fields();
+		return flds.exp == 0x1F && flds.mant != 0;
 	}
 
 	explicit constexpr operator int() const noexcept {
@@ -93,10 +104,8 @@ struct alignas(1) [[nodiscard]] fp8_e5m2 final{
 		return fp8_utils::fp8_e5m2_to_fp32_nonfpu(to_bits());
 	}
 
-	template<size_t Q, typename D>
-	explicit constexpr operator fixed<Q, D>() const noexcept {
-		return fixed<Q, D>(float(*this));
-	}
+private:
+    uint8_t bits;
 };
 
 static_assert(sizeof(fp8_e4m3) == 1);

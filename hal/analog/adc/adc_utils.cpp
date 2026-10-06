@@ -2,7 +2,7 @@
 #include "hal/gpio/pin.hpp"
 #include "core/sdk.hpp"
 
-namespace ymd::hal::adc::details{
+namespace ymd::hal::adc{
 
 
 void install_pin(const AdcChannelSelection sel){

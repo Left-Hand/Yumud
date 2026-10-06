@@ -13,7 +13,7 @@ namespace math{
 struct alignas(4) [[nodiscard]] fp32 final{
 	using Self = fp32;
 
-    struct Parts{
+    struct Fields{
         uint32_t mant:23;
         uint32_t exp:8;
         uint32_t sign:1;
@@ -24,12 +24,12 @@ struct alignas(4) [[nodiscard]] fp32 final{
 		*this = std::bit_cast<fp32>(fv);
 	}
 
-	static constexpr fp32 from_parts(const Parts parts) noexcept{
-        return from_bits(std::bit_cast<uint32_t>(parts));
+	static constexpr fp32 from_fields(const Fields fields) noexcept{
+        return from_bits(std::bit_cast<uint32_t>(fields));
 	}
 
-    constexpr Parts to_parts() const noexcept {
-        return std::bit_cast<Parts>(*this);
+    constexpr Fields fields() const noexcept {
+        return std::bit_cast<Fields>(*this);
     }
 
 	static constexpr fp32 from_bits(const uint32_t bits){
