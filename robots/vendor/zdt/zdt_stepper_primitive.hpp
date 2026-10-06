@@ -64,7 +64,7 @@ struct [[nodiscard]] Bytes2CanFrameIterator final{
         return offset_ < bytes_.size();
     }
 
-    [[nodiscard]] constexpr hal::ClassicCanFrame next(){
+    [[nodiscard]] constexpr hal::CanClassicFrame next(){
         if(not has_next()){
             #ifdef NDEBUG
             __builtin_trap();
@@ -99,7 +99,7 @@ private:
     size_t piece_cnt_ = 0;
 
 
-    static constexpr hal::ClassicCanFrame make_can_frame(
+    static constexpr hal::CanClassicFrame make_can_frame(
         const NodeId node_id,
         const FuncCode func_code,
         const uint8_t piece_cnt,
@@ -109,9 +109,9 @@ private:
         buf[0] = static_cast<uint8_t>(func_code);
         std::copy(bytes.begin(), bytes.end(), std::next(buf.begin()));
 
-        return hal::ClassicCanFrame::from_parts(
+        return hal::CanClassicFrame::from_parts(
             node_id_and_piececnt_to_canid(node_id, piece_cnt),
-            hal::ClassicCanPayload::from_u8x8(buf)
+            hal::CanClassicPayload::from_u8x8(buf)
         );
     }
 

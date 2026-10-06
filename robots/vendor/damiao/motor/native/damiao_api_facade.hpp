@@ -15,7 +15,7 @@ struct [[nodiscard]] ClientApiFacade final{
     constexpr auto mit_control(this auto 
         && self, const MitParams& mit_param
     ) noexcept {
-        return hal::ClassicCanFrame::from_parts(
+        return hal::CanClassicFrame::from_parts(
             NO_BASE + self.state.motor_id, 
             mit_param.to_can_payload()
         );
@@ -27,7 +27,7 @@ struct [[nodiscard]] ClientApiFacade final{
         const PosVelParam& posvel_param
     ) noexcept {
         // pos vel mode needs extra 0x100
-        return hal::ClassicCanFrame::from_parts(
+        return hal::CanClassicFrame::from_parts(
             POS_VEL_MODE_BASE + self.state.motor_id, 
             posvel_param.to_can_payload()
         );
@@ -38,7 +38,7 @@ struct [[nodiscard]] ClientApiFacade final{
         const VelParam& vel_param
     ) noexcept {
         // pos mode needs extra 0x200
-        return hal::ClassicCanFrame::from_parts(
+        return hal::CanClassicFrame::from_parts(
             VEL_ONLY_MODE_BASE + self.state.motor_id, 
             vel_param.to_can_payload()
         );
@@ -49,7 +49,7 @@ struct [[nodiscard]] ClientApiFacade final{
         const PosForceParam& posforce_param
     ) noexcept {
         // pos force mode needs extra 0x300
-        return hal::ClassicCanFrame::from_parts(
+        return hal::CanClassicFrame::from_parts(
             POS_FORCE_MODE_BASE + self.state.motor_id, 
             posforce_param.to_can_payload()
         );
@@ -62,7 +62,7 @@ struct [[nodiscard]] ClientApiFacade final{
 
     //4.5
     constexpr auto enable(this auto && self) noexcept {
-        return hal::ClassicCanFrame::from_parts(
+        return hal::CanClassicFrame::from_parts(
             NO_BASE + self.state.motor_id, 
             pack_0xff_and_tail(0xFC)
         );
@@ -70,7 +70,7 @@ struct [[nodiscard]] ClientApiFacade final{
 
     //4.6
     constexpr auto disable(this auto && self) noexcept {
-        return hal::ClassicCanFrame::from_parts(
+        return hal::CanClassicFrame::from_parts(
             NO_BASE + self.state.motor_id, 
             pack_0xff_and_tail(0xFD)
         );
@@ -78,7 +78,7 @@ struct [[nodiscard]] ClientApiFacade final{
 
     //4.7 保存零点
     constexpr auto set_zero(this auto && self) noexcept {
-        return hal::ClassicCanFrame::from_parts(
+        return hal::CanClassicFrame::from_parts(
             NO_BASE + self.state.motor_id, 
             pack_0xff_and_tail(0xFE)
         );
@@ -86,7 +86,7 @@ struct [[nodiscard]] ClientApiFacade final{
 
     //4.8 清除错误
     constexpr auto clear_error(this auto && self) noexcept {
-        return hal::ClassicCanFrame::from_parts(
+        return hal::CanClassicFrame::from_parts(
             NO_BASE + self.state.motor_id, 
             pack_0xff_and_tail(0xFB)
         );
@@ -102,7 +102,7 @@ struct [[nodiscard]] ClientApiFacade final{
     }
 
     constexpr auto query_param(this auto && self, uint8_t reg_addr) noexcept {
-        return hal::ClassicCanFrame::from_parts(
+        return hal::CanClassicFrame::from_parts(
             NMT_CAN_FRAME_ID, 
             pack_query_param_data(self.state.motor_id, reg_addr)
         );
@@ -123,15 +123,15 @@ private:
     static constexpr IdBase POS_FORCE_MODE_BASE = {0x300};
     static constexpr hal::CanStdId NMT_CAN_FRAME_ID = hal::CanStdId::from_u11(0x7FF);
 
-    static constexpr hal::ClassicCanPayload pack_0xff_and_tail(const uint8_t b) {
+    static constexpr hal::CanClassicPayload pack_0xff_and_tail(const uint8_t b) {
         const auto u8x8 = std::array<uint8_t, 8>{
             0xff, 0xff, 0xff, 0xff, 
             0xff, 0xff, 0xff, b
         };
-        return hal::ClassicCanPayload::from_u8x8(u8x8);
+        return hal::CanClassicPayload::from_u8x8(u8x8);
     }
 
-    static constexpr hal::ClassicCanPayload 
+    static constexpr hal::CanClassicPayload 
     pack_query_param_data(const NodeId send_node_id, uint8_t reg_addr){
         const auto u8x8 = std::array<uint8_t, 8>{
             static_cast<uint8_t>(send_node_id & 0xFF),
@@ -140,11 +140,11 @@ private:
             reg_addr,
             0x00, 0x00, 0x00, 0x00
         };
-        return hal::ClassicCanPayload::from_u8x8(u8x8);
+        return hal::CanClassicPayload::from_u8x8(u8x8);
     }
 
 
-    static constexpr hal::ClassicCanFrame pack_write_param(
+    static constexpr hal::CanClassicFrame pack_write_param(
         const hal::CanStdId motor_id, 
         const uint8_t reg_addr, 
         std::array<uint8_t, 4> bytes
@@ -157,13 +157,13 @@ private:
             reg_addr,
             bytes[0], bytes[1], bytes[2], bytes[3]
         };
-        return hal::ClassicCanFrame::from_parts(
+        return hal::CanClassicFrame::from_parts(
             NMT_CAN_FRAME_ID, 
-            hal::ClassicCanPayload::from_u8x8(arr)
+            hal::CanClassicPayload::from_u8x8(arr)
         );
     }
 
-    static constexpr hal::ClassicCanFrame pack_save_param(
+    static constexpr hal::CanClassicFrame pack_save_param(
         const hal::CanStdId motor_id
     ) {
         const uint16_t id_u11 = motor_id.to_u11();
@@ -174,9 +174,9 @@ private:
             0x01,
             0x00, 0x00, 0x00, 0x00
         };
-        return hal::ClassicCanFrame::from_parts(
+        return hal::CanClassicFrame::from_parts(
             NMT_CAN_FRAME_ID, 
-            hal::ClassicCanPayload::from_u8x8(arr)
+            hal::CanClassicPayload::from_u8x8(arr)
         );
     }
 };

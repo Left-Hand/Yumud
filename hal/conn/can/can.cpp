@@ -557,7 +557,7 @@ size_t Can::available(){
 }
 
 
-Result<void, CanLibError> Can::try_write(const ClassicCanFrame & frame){
+Result<void, CanLibError> Can::try_write(const CanClassicFrame & frame){
     // 注意这段代码不能改为直接往队列中存报文 
     // 因为如果没有报文被发送完成，报文发送完成中断一直不会被触发, 队列数据也就不会被外设消费
     // 所以优先考虑向硬件中存入报文，硬件中存不下报文才存入队列中
@@ -592,10 +592,10 @@ Result<void, CanLibError> Can::try_write(const ClassicCanFrame & frame){
     }
 }
 
-Option<ClassicCanFrame> Can::try_read(){
-    Option<ClassicCanFrame> ret = None;
+Option<CanClassicFrame> Can::try_read(){
+    Option<CanClassicFrame> ret = None;
 
-    if(const auto quantity = rx_queue_.consume_one([&](const ClassicCanFrame & frame){
+    if(const auto quantity = rx_queue_.consume_one([&](const CanClassicFrame & frame){
         ret = Some(frame);
     }); quantity == 0) return None;
     return ret;
@@ -676,7 +676,7 @@ void CanIrqHandler::isr_tx(Can & self){
         // 空闲邮箱，补包
         if(desired_dequeue_quantity > 0){
             auto mbox_idx = std::bit_cast<hal::CanMailboxIndex>(uint8_t(i));
-            auto quantity = self.tx_queue_.consume_one([&](const hal::ClassicCanFrame & frame){
+            auto quantity = self.tx_queue_.consume_one([&](const hal::CanClassicFrame & frame){
                 lld::can_transmit_nott(self.p_inst_, mbox_idx, frame);
             });
             desired_dequeue_quantity -= quantity;

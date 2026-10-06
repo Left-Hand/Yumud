@@ -66,8 +66,8 @@ enum class [[nodiscard]] DeserialzeError:uint8_t{
     DlcTooLong
 };
 
-using CanFrame = hal::ClassicCanFrame;
-using CanPayload = hal::ClassicCanPayload;
+using CanFrame = hal::CanClassicFrame;
+using CanPayload = hal::CanClassicPayload;
 
 
 

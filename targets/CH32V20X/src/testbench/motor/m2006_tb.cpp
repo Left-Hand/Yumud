@@ -47,14 +47,14 @@ void m2006_main(){
             }
         };
 
-        hal::ClassicCanFrame msg = hal::ClassicCanFrame::from_parts(
+        hal::CanClassicFrame frame = hal::CanClassicFrame::from_parts(
             hal::CanStdId::from_bits(0x200), 
-            hal::ClassicCanPayload::from_bytes(
+            hal::CanClassicPayload::from_bytes(
                 Payload{__bswap16(d), __bswap16(d2)}.to_bytes()
             )
         );
         DEBUG_PRINTLN(can.try_read().unwrap());
-        can.try_write(msg).examine();
+        can.try_write(frame).examine();
         clock::delay(10ms);
     }
 }

@@ -14,9 +14,9 @@ int main(){
     // cas_main();
     // vce2755_main();
     // sincospll_main();
-    steadywin_main();
+    // steadywin_main();
     // sincos_main();
-    // jvci_main();
+    jvci_main();
     // alx_aoa_main();
     // sincospll_main();
     // pwm_main();

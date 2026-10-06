@@ -490,10 +490,10 @@ struct alignas(4) [[nodiscard]] EcuName final{
 
 
 
-    [[nodiscard]] hal::ClassicCanFrame to_can_frame(const Pdn pdn) const noexcept {
-        return hal::ClassicCanFrame::from_parts(
+    [[nodiscard]] hal::CanClassicFrame to_can_frame(const Pdn pdn) const noexcept {
+        return hal::CanClassicFrame::from_parts(
             pdn.to_can_id(),
-            hal::ClassicCanPayload::from_u64(to_u64())
+            hal::CanClassicPayload::from_u64(to_u64())
         );
     }
 };

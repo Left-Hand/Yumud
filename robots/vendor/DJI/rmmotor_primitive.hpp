@@ -104,18 +104,18 @@ struct alignas(4) [[nodiscard]] TxPacket final{
 
     std::array<CurrentCode, 4> current_codes; 
 
-    constexpr hal::ClassicCanPayload to_can_payload() const noexcept {
-        return hal::ClassicCanPayload::from_u64(std::bit_cast<uint64_t>(*this));
+    constexpr hal::CanClassicPayload to_can_payload() const noexcept {
+        return hal::CanClassicPayload::from_u64(std::bit_cast<uint64_t>(*this));
     }
 
-    constexpr hal::ClassicCanFrame to_can_frame(const hal::CanStdId can_id) const noexcept{
-        return hal::ClassicCanFrame::from_parts(
+    constexpr hal::CanClassicFrame to_can_frame(const hal::CanStdId can_id) const noexcept{
+        return hal::CanClassicFrame::from_parts(
             can_id,
             to_can_payload()
         );
     }
 
-    constexpr Self from_can_payload(const hal::ClassicCanPayload& payload){
+    constexpr Self from_can_payload(const hal::CanClassicPayload& payload){
         return std::bit_cast<Self>(payload.to_u64());
     }
 };
@@ -151,12 +151,12 @@ struct alignas(4) [[nodiscard]] RxPacket final{
         };
     }
 
-    constexpr Self from_can_payload(const hal::ClassicCanPayload& payload){
+    constexpr Self from_can_payload(const hal::CanClassicPayload& payload){
         return std::bit_cast<Self>(payload.to_u64());
     }
 
-    constexpr hal::ClassicCanPayload to_can_payload() const noexcept {
-        return hal::ClassicCanPayload::from_u64(std::bit_cast<uint64_t>(*this));
+    constexpr hal::CanClassicPayload to_can_payload() const noexcept {
+        return hal::CanClassicPayload::from_u64(std::bit_cast<uint64_t>(*this));
     }
 };
 

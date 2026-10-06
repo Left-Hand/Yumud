@@ -244,13 +244,13 @@ serialize_can_frame_id(
 }
 
 template<typename Msg>
-static constexpr hal::ClassicCanPayload
+static constexpr hal::CanClassicPayload
 serialize_can_frame_payload(
     const Msg & msg
 ){
     std::array<uint8_t, 8> u8x8;
 
-    return hal::ClassicCanPayload::from_u8x8(u8x8);
+    return hal::CanClassicPayload::from_u8x8(u8x8);
 }
 
 }

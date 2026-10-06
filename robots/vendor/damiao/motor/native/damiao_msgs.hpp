@@ -14,7 +14,7 @@ struct [[nodiscard]] PosVelParam final{
     math::fp32 q;
     math::fp32 dq;
 
-    constexpr hal::ClassicCanPayload to_can_payload() const noexcept {
+    constexpr hal::CanClassicPayload to_can_payload() const noexcept {
         auto & self = *this;
 
         std::array<uint8_t, 8> u8x8;
@@ -23,7 +23,7 @@ struct [[nodiscard]] PosVelParam final{
         cursor.push_b32le(self.q);
         cursor.push_b32le(self.dq);
 
-        return hal::ClassicCanPayload::from_u8x8(u8x8);
+        return hal::CanClassicPayload::from_u8x8(u8x8);
     }
 };  
 
@@ -31,7 +31,7 @@ struct [[nodiscard]] VelParam final{
     math::fp32 dq;
 
 
-    constexpr hal::ClassicCanPayload to_can_payload() const noexcept {
+    constexpr hal::CanClassicPayload to_can_payload() const noexcept {
         auto & self = *this;
 
         std::array<uint8_t, 8> u8x8;
@@ -39,7 +39,7 @@ struct [[nodiscard]] VelParam final{
         
         cursor.push_b32le(self.dq);
 
-        return hal::ClassicCanPayload::from_bytes(std::span(u8x8.data(), cursor.ptr));
+        return hal::CanClassicPayload::from_bytes(std::span(u8x8.data(), cursor.ptr));
     }
 };  
 
@@ -84,7 +84,7 @@ struct PosForceParam{
     QdCode qd_code;
     TorqueCurrentLimitCode torque_current_limit_code;
 
-    constexpr hal::ClassicCanPayload to_can_payload() const noexcept {
+    constexpr hal::CanClassicPayload to_can_payload() const noexcept {
         auto & self = *this;
 
         std::array<uint8_t, 8> u8x8;
@@ -95,7 +95,7 @@ struct PosForceParam{
         cursor.push_b16le(qd_code);
         cursor.push_b16le(torque_current_limit_code);
 
-        return hal::ClassicCanPayload::from_u8x8(u8x8);
+        return hal::CanClassicPayload::from_u8x8(u8x8);
     }
 };
 
@@ -118,10 +118,10 @@ struct [[nodiscard]] MitParams final{
         bytes[7] = static_cast<uint8_t>(torque.to_bits() & 0xf);
     };
 
-    constexpr hal::ClassicCanPayload to_can_payload() const noexcept {
+    constexpr hal::CanClassicPayload to_can_payload() const noexcept {
         std::array<uint8_t, 8> bytes;
         fill_bytes(bytes);
-        return hal::ClassicCanPayload::from_u8x8(bytes);
+        return hal::CanClassicPayload::from_u8x8(bytes);
     }
 };
 

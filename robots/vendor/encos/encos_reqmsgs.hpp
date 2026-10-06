@@ -10,7 +10,7 @@ struct [[nodiscard]] SendCommand final{
 
     Command command;
 
-    constexpr hal::ClassicCanFrame to_canframe(const MotorId motor_id){
+    constexpr hal::CanClassicFrame to_canframe(const MotorId motor_id){
         std::array<uint8_t, 4> payload_bytes = {
             motor_id.high8(),
             motor_id.low8(),
@@ -18,8 +18,8 @@ struct [[nodiscard]] SendCommand final{
             uint8_t(command)
         };
 
-        return hal::ClassicCanFrame::from_parts(
-            CAN_ID, hal::ClassicCanPayload::from_bytes(payload_bytes)
+        return hal::CanClassicFrame::from_parts(
+            CAN_ID, hal::CanClassicPayload::from_bytes(payload_bytes)
         );
     }
 };
@@ -27,7 +27,7 @@ struct [[nodiscard]] SendCommand final{
 struct [[nodiscard]] ResetId final{
     static constexpr auto CAN_ID = CANID_7FF;
 
-    constexpr hal::ClassicCanFrame to_canframe(){
+    constexpr hal::CanClassicFrame to_canframe(){
         std::array<uint8_t, 6> payload_bytes{
             0x7F,
             0x7F,
@@ -36,8 +36,8 @@ struct [[nodiscard]] ResetId final{
             0x7F,
             0x7F,
         };
-        return hal::ClassicCanFrame::from_parts(
-            CAN_ID, hal::ClassicCanPayload::from_bytes(payload_bytes)
+        return hal::CanClassicFrame::from_parts(
+            CAN_ID, hal::CanClassicPayload::from_bytes(payload_bytes)
         );
     }
 };
@@ -48,7 +48,7 @@ struct [[nodiscard]] ReplaceId final{
     static constexpr auto CAN_ID = CANID_7FF;
     const MotorId desired_motor_id;
 
-    constexpr hal::ClassicCanFrame to_canframe(const MotorId motor_id){
+    constexpr hal::CanClassicFrame to_canframe(const MotorId motor_id){
         std::array<uint8_t, 6> payload_bytes = {
             motor_id.high8(),
             motor_id.low8(),
@@ -58,8 +58,8 @@ struct [[nodiscard]] ReplaceId final{
             desired_motor_id.low8(),
         };
 
-        return hal::ClassicCanFrame::from_parts(
-            CAN_ID, hal::ClassicCanPayload::from_bytes(payload_bytes)
+        return hal::CanClassicFrame::from_parts(
+            CAN_ID, hal::CanClassicPayload::from_bytes(payload_bytes)
         );
     }
 };
@@ -75,7 +75,7 @@ struct [[nodiscard]] SetPosition final{
     CurrentCode current_code;
     AckStatus ack_status;
 
-    constexpr hal::ClassicCanFrame to_canframe(const MotorId motor_id){
+    constexpr hal::CanClassicFrame to_canframe(const MotorId motor_id){
 
         const auto fp32_leu8x4 = std::bit_cast<std::array<uint8_t, 4>>(speed);
         std::array<uint8_t, 8> payload_bytes;
@@ -88,8 +88,8 @@ struct [[nodiscard]] SetPosition final{
         payload_bytes[5] = current_code.bits >>8;
         payload_bytes[6] = current_code.bits &0xff;
         
-        return hal::ClassicCanFrame::from_parts(
-            motor_id.bitcast_to_canid(), hal::ClassicCanPayload::from_bytes(payload_bytes)
+        return hal::CanClassicFrame::from_parts(
+            motor_id.bitcast_to_canid(), hal::CanClassicPayload::from_bytes(payload_bytes)
         );
     }
 };
@@ -104,7 +104,7 @@ struct [[nodiscard]] SetSpeed final{
     CurrentCode current_code;
     AckStatus ack_status;
 
-    constexpr hal::ClassicCanFrame to_canframe(const MotorId motor_id){
+    constexpr hal::CanClassicFrame to_canframe(const MotorId motor_id){
 
         const auto fp32_leu8x4 = std::bit_cast<std::array<uint8_t, 4>>(position);
         std::array<uint8_t, 7> payload_bytes;
@@ -119,8 +119,8 @@ struct [[nodiscard]] SetSpeed final{
         payload_bytes[6] = (speed_code.bits&0x03)<<6|(current_code.bits >>6);
         payload_bytes[7] = (current_code.bits &0x3F)<<2| uint8_t(ack_status);
         
-        return hal::ClassicCanFrame::from_parts(
-            motor_id.bitcast_to_canid(), hal::ClassicCanPayload::from_bytes(payload_bytes)
+        return hal::CanClassicFrame::from_parts(
+            motor_id.bitcast_to_canid(), hal::CanClassicPayload::from_bytes(payload_bytes)
         );
     }
 };
@@ -133,7 +133,7 @@ struct [[nodiscard]] SetCurrentTorque final{
     CtrlStatus ctrl_status;
     AckStatus ack_status;
 
-    constexpr hal::ClassicCanFrame to_canframe(const MotorId motor_id){
+    constexpr hal::CanClassicFrame to_canframe(const MotorId motor_id){
 
         std::array<uint8_t, 3> payload_bytes;
 
@@ -141,8 +141,8 @@ struct [[nodiscard]] SetCurrentTorque final{
         payload_bytes[1] = current_code.bits>>8;
         payload_bytes[2] = current_code.bits&0xff;
         
-        return hal::ClassicCanFrame::from_parts(
-            motor_id.bitcast_to_canid(), hal::ClassicCanPayload::from_bytes(payload_bytes)
+        return hal::CanClassicFrame::from_parts(
+            motor_id.bitcast_to_canid(), hal::CanClassicPayload::from_bytes(payload_bytes)
         );
     }
 };
@@ -155,7 +155,7 @@ struct [[nodiscard]] SetAcceleration final{
     AckStatus ack_status;
 
 
-    constexpr hal::ClassicCanFrame to_canframe(const MotorId motor_id){
+    constexpr hal::CanClassicFrame to_canframe(const MotorId motor_id){
 
         std::array<uint8_t, 4> payload_bytes;
 
@@ -165,8 +165,8 @@ struct [[nodiscard]] SetAcceleration final{
         payload_bytes[3]=acceleration_code.bits &0xff;
 
         
-        return hal::ClassicCanFrame::from_parts(
-            motor_id.bitcast_to_canid(), hal::ClassicCanPayload::from_bytes(payload_bytes)
+        return hal::CanClassicFrame::from_parts(
+            motor_id.bitcast_to_canid(), hal::CanClassicPayload::from_bytes(payload_bytes)
         );
     }
 };
@@ -181,7 +181,7 @@ struct [[nodiscard]] SetLinkageKi final{
     AckStatus ack_status;
 
 
-    constexpr hal::ClassicCanFrame to_canframe(const MotorId motor_id){
+    constexpr hal::CanClassicFrame to_canframe(const MotorId motor_id){
         if(uint8_t(ack_status) > 2) __builtin_trap();
         if(linkage_code.bits > 10000) __builtin_trap();
         if(speed_ki > 10000) __builtin_trap();
@@ -194,8 +194,8 @@ struct [[nodiscard]] SetLinkageKi final{
         payload_bytes[4]=speed_ki>>8;
         payload_bytes[5]=speed_ki&0xff;
         
-        return hal::ClassicCanFrame::from_parts(
-            motor_id.bitcast_to_canid(), hal::ClassicCanPayload::from_bytes(payload_bytes)
+        return hal::CanClassicFrame::from_parts(
+            motor_id.bitcast_to_canid(), hal::CanClassicPayload::from_bytes(payload_bytes)
         );
     }
 };
@@ -211,7 +211,7 @@ struct [[nodiscard]] SetFeedbackKpKd final{
     AckStatus ack_status;
 
 
-    constexpr hal::ClassicCanFrame to_canframe(const MotorId motor_id){
+    constexpr hal::CanClassicFrame to_canframe(const MotorId motor_id){
         if(uint8_t(ack_status) > 2) __builtin_trap();
         if(ki > 10000) __builtin_trap();
         if(kd > 10000) __builtin_trap();
@@ -224,8 +224,8 @@ struct [[nodiscard]] SetFeedbackKpKd final{
         payload_bytes[4]=kd>>8;
         payload_bytes[5]=kd&0xff;
         
-        return hal::ClassicCanFrame::from_parts(
-            motor_id.bitcast_to_canid(), hal::ClassicCanPayload::from_bytes(payload_bytes)
+        return hal::CanClassicFrame::from_parts(
+            motor_id.bitcast_to_canid(), hal::CanClassicPayload::from_bytes(payload_bytes)
         );
     }
 };
@@ -234,29 +234,29 @@ struct [[nodiscard]] SetFeedbackKpKd final{
 struct [[nodiscard]] GetParameter final{
     InsCode ins_code;
 
-    constexpr hal::ClassicCanFrame to_canframe(const MotorId motor_id){
+    constexpr hal::CanClassicFrame to_canframe(const MotorId motor_id){
 
         std::array<uint8_t, 2> payload_bytes;
         payload_bytes[0]=0xe0;
         payload_bytes[1]=uint8_t(ins_code);
         
-        return hal::ClassicCanFrame::from_parts(
-            motor_id.bitcast_to_canid(), hal::ClassicCanPayload::from_bytes(payload_bytes)
+        return hal::CanClassicFrame::from_parts(
+            motor_id.bitcast_to_canid(), hal::CanClassicPayload::from_bytes(payload_bytes)
         );
     }
 };
 
-static constexpr hal::ClassicCanFrame get_comm_mode(const MotorId motor_id){
+static constexpr hal::CanClassicFrame get_comm_mode(const MotorId motor_id){
     return SendCommand{Command::GetCommunicationMode}.to_canframe(motor_id);
 }
 
-static constexpr hal::ClassicCanFrame get_motor_id(){
+static constexpr hal::CanClassicFrame get_motor_id(){
     constexpr auto UNKNOWN_MOTOR_ID = MotorId{0xffff};
     return SendCommand{Command::GetCommunicationMode}.to_canframe(UNKNOWN_MOTOR_ID);
 }
 
 
-static constexpr hal::ClassicCanFrame _set_quad_current(
+static constexpr hal::CanClassicFrame _set_quad_current(
     const hal::CanStdId can_id, 
     std::span<const CurrentCode> code_list
 ){
@@ -273,18 +273,18 @@ static constexpr hal::ClassicCanFrame _set_quad_current(
         cursor_ptr += 2;
     }
 
-    return hal::ClassicCanFrame::from_parts(
-        can_id, hal::ClassicCanPayload::from_bytes(std::span<const uint8_t>(payload_bytes.data(), len * 2))
+    return hal::CanClassicFrame::from_parts(
+        can_id, hal::CanClassicPayload::from_bytes(std::span<const uint8_t>(payload_bytes.data(), len * 2))
     );
 }
 
-static constexpr hal::ClassicCanFrame set_low_quad_current(
+static constexpr hal::CanClassicFrame set_low_quad_current(
     std::span<const CurrentCode> code_list
 ){
     return _set_quad_current(hal::CanStdId::from_u11(0x1ff), code_list);
 }
 
-static constexpr hal::ClassicCanFrame set_high_quad_current(
+static constexpr hal::CanClassicFrame set_high_quad_current(
     std::span<const CurrentCode> code_list
 ){
     return _set_quad_current(hal::CanStdId::from_u11(0x1ff), code_list);

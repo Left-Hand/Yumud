@@ -15,7 +15,7 @@ namespace ymd::asciican::primitive{
 
 namespace operations{
     struct [[nodiscard]] SendCanFrame final{
-        hal::ClassicCanFrame frame;
+        hal::CanClassicFrame frame;
 
         friend OutputStream & operator<<(OutputStream & os, const SendCanFrame & self){ 
             return os << os.field("frame")(self.frame);
@@ -93,7 +93,7 @@ struct [[nodiscard]] Operation final:public Sumtype <
 
 };
 
-using Frame = hal::ClassicCanFrame;
+using Frame = hal::CanClassicFrame;
 
 enum class [[nodiscard]] Error:uint8_t{
     NoInput,

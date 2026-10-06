@@ -201,7 +201,7 @@ IResult<uint32_t> _parse_id_u32(const StringView str){
 
 template<bool IS_EXTENDED>
 [[nodiscard]] static constexpr
-IResult<hal::ClassicCanFrame> parse_msg(const StringView str, hal::CanRtr can_rtr){
+IResult<hal::CanClassicFrame> parse_msg(const StringView str, hal::CanRtr can_rtr){
     if(str.length() == 0) 
         RAISE_ERR(Error::NoArg);
 
@@ -242,15 +242,15 @@ IResult<hal::ClassicCanFrame> parse_msg(const StringView str, hal::CanRtr can_rt
 
             const auto bytes = std::span(payload.data(), dlc);
             
-            return Ok(hal::ClassicCanFrame::from_parts(
+            return Ok(hal::CanClassicFrame::from_parts(
                 ID::from_bits(id_u32_checked), 
-                hal::ClassicCanPayload::from_bytes(bytes))
+                hal::CanClassicPayload::from_bytes(bytes))
             );
         }
         case hal::CanRtr::Remote:{
             if(payload_str.length() != 0) 
                 RAISE_ERR(Error::PayloadFoundedInRemote);
-            return Ok(hal::ClassicCanFrame::from_remote(ID::from_bits(id_u32_checked)));
+            return Ok(hal::CanClassicFrame::from_remote(ID::from_bits(id_u32_checked)));
         }
     }
     //unreachable
@@ -274,7 +274,7 @@ uint32_t _chr_to_baud_unchecked(char chr){
     __builtin_unreachable();
 }
 
-auto _frame_to_operation = [](const hal::ClassicCanFrame & frame) { 
+auto _frame_to_operation = [](const hal::CanClassicFrame & frame) { 
     return Operation(SendCanFrame{frame.clone()}); };
 
 

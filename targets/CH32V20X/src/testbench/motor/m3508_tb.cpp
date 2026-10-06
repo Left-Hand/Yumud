@@ -62,7 +62,7 @@ void m3508_main(){
         }
     });
 
-    auto write_can_frame = [](const hal::ClassicCanFrame & frame){
+    auto write_can_frame = [](const hal::CanClassicFrame & frame){
         can.try_write(frame).examine();
     };
 

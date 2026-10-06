@@ -13,7 +13,7 @@ struct [[nodiscard]] FrameFactoryBackend final{
     };
 
     template<typename T>
-    static constexpr hal::ClassicCanFrame convert(const State & state, T && msg) noexcept {
+    static constexpr hal::CanClassicFrame convert(const State & state, T && msg) noexcept {
         return can_simple::serialize_msg_to_can_frame(state.axis_id, std::forward<T>(msg));
     }
 };

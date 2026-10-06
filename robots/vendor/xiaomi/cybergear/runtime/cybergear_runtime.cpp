@@ -16,7 +16,7 @@ using namespace ymd;
 using namespace ymd::robots;
 using namespace ymd::robots::cybergear;
 
-using ClassicCanFrame = hal::ClassicCanFrame;
+using CanClassicFrame = hal::CanClassicFrame;
 using TemperatureCode = cybergear::TemperatureCode;
 using RadCode = cybergear::RadCode;
 using OmegaCode = cybergear::OmegaCode;
@@ -34,7 +34,7 @@ namespace ymd::robots::cybergear{
 
 
 
-IResult<> CyberGearRx::on_receive(const ClassicCanFrame & frame){
+IResult<> CyberGearRx::on_receive(const CanClassicFrame & frame){
     if(!frame.is_extended())
         __builtin_trap();
     const auto id_u32 = frame.id_u32();

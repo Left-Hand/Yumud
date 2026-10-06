@@ -27,7 +27,7 @@ struct [[nodiscard]] CanframeSlicingIterator final{
 
 
 
-    [[nodiscard]] constexpr hal::ClassicCanFrame next(){
+    [[nodiscard]] constexpr hal::CanClassicFrame next(){
         if(not has_next()) __builtin_trap();
 
         const size_t dlc_len = std::min(size_t(size_ - offset_), size_t(8));
@@ -36,9 +36,9 @@ struct [[nodiscard]] CanframeSlicingIterator final{
             offset_ += dlc_len;
         });
 
-        return hal::ClassicCanFrame::from_parts(
+        return hal::CanClassicFrame::from_parts(
             can_id_,
-            hal::ClassicCanPayload::from_bytes(std::span(data_ + offset_, dlc_len))
+            hal::CanClassicPayload::from_bytes(std::span(data_ + offset_, dlc_len))
         );
     }
 private:

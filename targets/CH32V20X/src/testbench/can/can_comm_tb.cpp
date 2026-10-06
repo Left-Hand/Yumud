@@ -17,9 +17,9 @@ void can_tb( hal::Can & can, bool is_tx){
 
     {
         const uint32_t id = 0x1314;
-        const auto frame = hal::ClassicCanFrame::from_parts(
+        const auto frame = hal::CanClassicFrame::from_parts(
             hal::CanStdId::from_bits(id), 
-            hal::ClassicCanPayload::from_list({3,4})
+            hal::CanClassicPayload::from_list({3,4})
         );
 
         // constexpr auto a = sizeof(frame);
@@ -32,9 +32,9 @@ void can_tb( hal::Can & can, bool is_tx){
         iq16 data = 0.09_iq16;
         iq16 data2 = 0.99_iq16;
         uint32_t id = 0x5678;
-        const auto frame = hal::ClassicCanFrame::from_parts(
+        const auto frame = hal::CanClassicFrame::from_parts(
             hal::CanExtId::from_bits(id), 
-            hal::ClassicCanPayload::from_bytes(std::bit_cast<std::array<uint8_t, 4>>(data.to_bits()))
+            hal::CanClassicPayload::from_bytes(std::bit_cast<std::array<uint8_t, 4>>(data.to_bits()))
         );
         // frame.load(data);
         // auto read = frame.to_vector();
@@ -42,9 +42,9 @@ void can_tb( hal::Can & can, bool is_tx){
 
         // auto read2 = frame.to_vector();
         // auto read2 = frame.to_array<8>();
-        const auto frame2 = hal::ClassicCanFrame::from_parts(
+        const auto frame2 = hal::CanClassicFrame::from_parts(
             hal::CanExtId::from_bits(id), 
-            hal::ClassicCanPayload::from_bytes(std::bit_cast<std::array<uint8_t, 4>>(data2.to_bits()))
+            hal::CanClassicPayload::from_bytes(std::bit_cast<std::array<uint8_t, 4>>(data2.to_bits()))
         );
         DEBUG_PRINTLN(id, frame2.length(), frame2.payload_bytes());
         for(uint8_t i = 0; i < frame2.length(); i++){
@@ -59,9 +59,9 @@ void can_tb( hal::Can & can, bool is_tx){
     while(1){
         if(is_tx){
             static uint8_t cnt = 0;
-            const auto frame = hal::ClassicCanFrame::from_parts(
+            const auto frame = hal::CanClassicFrame::from_parts(
                 hal::CanStdId::from_bits(1), 
-                hal::ClassicCanPayload::from_list({0x34, 0x37})
+                hal::CanClassicPayload::from_list({0x34, 0x37})
             );
             can.try_write(frame).examine();
 
@@ -76,7 +76,7 @@ void can_tb( hal::Can & can, bool is_tx){
             // }
 
             while(can.available()){
-                hal::ClassicCanFrame rx_frame = can.try_read().unwrap().clone();
+                hal::CanClassicFrame rx_frame = can.try_read().unwrap().clone();
                 DEBUG_PRINTLN("rx", rx_frame);
             }
 
@@ -86,13 +86,13 @@ void can_tb( hal::Can & can, bool is_tx){
         }else{
             DEBUG_PRINTLN("ava", can.available());
             while(can.available()){
-                const hal::ClassicCanFrame rx_frame = can.try_read().unwrap().clone();
+                const hal::CanClassicFrame rx_frame = can.try_read().unwrap().clone();
                 DEBUG_PRINTLN("rx", rx_frame);
             }
 
-            const auto frame = hal::ClassicCanFrame::from_parts(
+            const auto frame = hal::CanClassicFrame::from_parts(
                 hal::CanStdId::from_bits(0), 
-                hal::ClassicCanPayload::from_list({0x13,0x14})
+                hal::CanClassicPayload::from_list({0x13,0x14})
             );
 
             can.try_write(frame).examine();

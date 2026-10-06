@@ -610,7 +610,7 @@ struct [[nodiscard]] alignas(4) BmsTemps final{
     // std::array<Scaled<int16_t, 100> | Null, 3> temps;
 
     template<typename T>
-    constexpr hal::ClassicCanPayload to_payloads(
+    constexpr hal::CanClassicPayload to_payloads(
         uint8_t temp_now,
         uint8_t temp_max,
         std::span<const T> temps
@@ -633,7 +633,7 @@ struct [[nodiscard]] alignas(4) BmsTemps final{
         try_push();
         try_push();
 
-        co_yield hal::ClassicCanPayload::from_bytes(std::span(buffer.data(), len));
+        co_yield hal::CanClassicPayload::from_bytes(std::span(buffer.data(), len));
     }
     #endif
 };

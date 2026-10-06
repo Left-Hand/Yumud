@@ -486,7 +486,7 @@ IResult<> MCP2515::setNormalOneShotMode()
 #endif
 
 
-IResult<> MCP2515::transmit_frame(const TXBn txbn, const hal::ClassicCanFrame & can_frame){
+IResult<> MCP2515::transmit_frame(const TXBn txbn, const hal::CanClassicFrame & can_frame){
     const TXBn_REGS *txbuf = &TXB[txbn];
 
     uint8_t buf[13];
@@ -512,7 +512,7 @@ IResult<> MCP2515::transmit_frame(const TXBn txbn, const hal::ClassicCanFrame & 
     return Ok();
 }
 
-IResult<> MCP2515::transmit_frame(const hal::ClassicCanFrame & can_frame){
+IResult<> MCP2515::transmit_frame(const hal::CanClassicFrame & can_frame){
     TXBn txBuffers[N_TXBUFFERS] = {TXB0, TXB1, TXB2};
 
     for (int i=0; i<N_TXBUFFERS; i++) {
@@ -526,7 +526,7 @@ IResult<> MCP2515::transmit_frame(const hal::ClassicCanFrame & can_frame){
     return ERROR_ALLTXBUSY;
 }
 
-IResult<> MCP2515::receive_frame(const RXBn rxbn, hal::ClassicCanFrame & can_frame){
+IResult<> MCP2515::receive_frame(const RXBn rxbn, hal::CanClassicFrame & can_frame){
     const RXBn_REGS *rxb = &RXB[rxbn];
 
     uint8_t buf[5];
@@ -558,7 +558,7 @@ IResult<> MCP2515::receive_frame(const RXBn rxbn, hal::ClassicCanFrame & can_fra
     return Ok();
 }
 
-IResult<> MCP2515::receive_frame(hal::ClassicCanFrame & can_frame)
+IResult<> MCP2515::receive_frame(hal::CanClassicFrame & can_frame)
 {
     ERROR rc;
     uint8_t stat = getStatus();

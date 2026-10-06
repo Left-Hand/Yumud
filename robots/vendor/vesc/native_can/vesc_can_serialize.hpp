@@ -20,7 +20,7 @@ static constexpr hal::CanExtId encode_can_id(
 
 
 template<typename T>
-static constexpr hal::ClassicCanFrame make_can_frame(
+static constexpr hal::CanClassicFrame make_can_frame(
     const uint8_t controller_id,
     const T & msg
 ){
@@ -47,9 +47,9 @@ static constexpr hal::ClassicCanFrame make_can_frame(
         (void)__builtin_memcpy(payload_buf.data(), &msg, PAYLOAD_LENGTH);
     }
 
-    return hal::ClassicCanFrame::from_parts(
+    return hal::CanClassicFrame::from_parts(
         can_id,
-        hal::ClassicCanPayload::from_u8x8(payload_buf)
+        hal::CanClassicPayload::from_u8x8(payload_buf)
     );
 }
 

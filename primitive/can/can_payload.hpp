@@ -6,9 +6,9 @@
 namespace ymd::hal{
 
 //描述了CAN2.0B(传统CAN)的数据载荷
-struct [[nodiscard]] ClassicCanPayload final{
+struct [[nodiscard]] CanClassicPayload final{
 public:    
-    using Self = ClassicCanPayload;
+    using Self = CanClassicPayload;
 
     using U8X8 = std::array<uint8_t, 8>;
 
@@ -278,7 +278,7 @@ public:
     #endif
 
     __attribute__((always_inline)) constexpr explicit
-    ClassicCanPayload(const ClassicCanPayload & other):dlc(other.dlc){
+    CanClassicPayload(const CanClassicPayload & other):dlc(other.dlc){
         if(std::is_constant_evaluated()){
             u8x8 = other.u8x8;
         }else{
@@ -289,13 +289,13 @@ public:
         }
     }
 
-    constexpr ClassicCanPayload clone() const noexcept {
-        return ClassicCanPayload(*this);
+    constexpr CanClassicPayload clone() const noexcept {
+        return CanClassicPayload(*this);
     }
 
 private:
     __attribute__((always_inline)) constexpr explicit
-    ClassicCanPayload(const U8X8 _u8x8, const ClassicCanDlc _dlc):
+    CanClassicPayload(const U8X8 _u8x8, const ClassicCanDlc _dlc):
         dlc(_dlc){
             if(std::is_constant_evaluated()){
                 u8x8 = _u8x8;
@@ -308,9 +308,9 @@ private:
         }
 
     __attribute__((always_inline)) constexpr explicit
-    ClassicCanPayload():dlc(ClassicCanDlc::from_uninitialized()){;}
+    CanClassicPayload():dlc(ClassicCanDlc::from_uninitialized()){;}
 
-    friend class ClassicCanFrame;
+    friend class CanClassicFrame;
 
     template<size_t I>
     [[nodiscard]] static __attribute__((always_inline)) constexpr 
@@ -319,12 +319,12 @@ private:
     }
 };
 
-static_assert(sizeof(ClassicCanPayload) == 8 + 1);
+static_assert(sizeof(CanClassicPayload) == 8 + 1);
 
 
 }
 
 namespace ymd{
     class OutputStream;
-    OutputStream & operator<<(OutputStream & os, const hal::ClassicCanPayload & payload);
+    OutputStream & operator<<(OutputStream & os, const hal::CanClassicPayload & payload);
 }

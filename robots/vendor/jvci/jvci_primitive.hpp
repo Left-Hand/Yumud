@@ -23,13 +23,6 @@ static constexpr int32_t turns_to_degree001(const iq16 turns){
 }
 
 
-template<size_t SHIFTS>
-static constexpr int32_t right_shift_rounded(const int32_t x){
-    return ((x >> (SHIFTS - 1)) + 1) >> 1;
-}
-
-
-
 template<typename T, uint32_t SCALE>
 struct mul;
 
@@ -64,19 +57,21 @@ struct mul<math::fixed<Q, int32_t>, 6000u>{
 template<typename Meta, typename T>
 static constexpr int32_t bounded_encode(T x){
     if constexpr(std::is_floating_point_v<T>){
-        constexpr T min = (T)(Meta::MIN_VALUE);
+        constexpr T min = static_cast<T>((Meta::MIN_VALUE));
 
-        constexpr T max = (T)(Meta::MAX_VALUE);
+        constexpr T max = static_cast<T>((Meta::MAX_VALUE));
 
         x = std::clamp(x, min, max);
     }else{
-        constexpr T min = (T)std::max(
-            (long double)std::numeric_limits<T>::min(), 
-            (long double)(Meta::MIN_VALUE));
+        constexpr T min = static_cast<T>(std::max(
+            static_cast<double>(std::numeric_limits<T>::min()), 
+            static_cast<double>(Meta::MIN_VALUE)
+        ));
     
-        constexpr T max = (T)std::min(
-            (long double)std::numeric_limits<T>::max(), 
-            (long double)(Meta::MAX_VALUE));
+        constexpr T max = static_cast<T>(std::min(
+            static_cast<double>(std::numeric_limits<T>::max()), 
+            static_cast<double>(Meta::MAX_VALUE)
+        ));
 
         x = std::clamp(x, min, max);
     }
@@ -150,8 +145,8 @@ struct [[nodiscard]] SpeedCode final {
     using bits_type = int32_t;
     bits_type bits;
 
-    static constexpr bits_type MAX_BITS = 100 * 10000;
-    static constexpr bits_type MIN_BITS = -MAX_BITS;
+    static constexpr bits_type MAX_BVALUE = 100 * 10000;
+    static constexpr bits_type MIN_BVALUE = -MAX_BVALUE;
     
     struct RpmScaleMeta{
         static constexpr uint32_t RATIO = 100;
@@ -167,7 +162,7 @@ struct [[nodiscard]] SpeedCode final {
 
 
     static constexpr SpeedCode from_bits_bounded(bits_type bits){
-        bits = std::clamp(bits, MIN_BITS, MAX_BITS);
+        bits = std::clamp(bits, MIN_BVALUE, MAX_BVALUE);
         return SpeedCode{.bits = bits};
     }
 
@@ -245,8 +240,8 @@ struct [[nodiscard]] BusCurrentCode final {
     using bits_type = int16_t;
     bits_type bits;
 
-    static constexpr bits_type MAX_BITS = 20 * 100;
-    static constexpr bits_type MIN_BITS = - MAX_BITS;
+    static constexpr bits_type MAX_BVALUE = 20 * 100;
+    static constexpr bits_type MIN_BVALUE = - MAX_BVALUE;
 
     struct AmpereScaleMeta{
         static constexpr uint32_t RATIO = 100;
@@ -256,7 +251,7 @@ struct [[nodiscard]] BusCurrentCode final {
 
 
     static constexpr BusCurrentCode from_bits_bounded(bits_type bits){
-        bits = std::clamp(bits, MIN_BITS, MAX_BITS);
+        bits = std::clamp(bits, MIN_BVALUE, MAX_BVALUE);
         return BusCurrentCode{.bits = bits};
     }
 

@@ -17,9 +17,9 @@ namespace primitive{
 static constexpr hal::CanBaudrate DEFAULT_CAN_BAUD = hal::CanBaudrate::_500K;
 
 
-using CanFrame = hal::ClassicCanFrame;
+using CanFrame = hal::CanClassicFrame;
 using CanId = hal::CanStdId;
-using CanPayload = hal::ClassicCanPayload;
+using CanPayload = hal::CanClassicPayload;
 
 static constexpr size_t NUM_MAX_MOTORS = 8; 
 static constexpr uint16_t NUM_GENERIC_FEEDBACK_CANID_BASE = 0x96;

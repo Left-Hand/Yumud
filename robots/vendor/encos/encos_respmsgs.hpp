@@ -44,7 +44,7 @@ struct [[nodiscard]] Frame1 final {
     Temperature8      temperature8_code;
 
     static constexpr Result<Frame1, Error>
-    try_from_canframe(const hal::ClassicCanFrame& frame) noexcept {
+    try_from_canframe(const hal::CanClassicFrame& frame) noexcept {
         const auto len = frame.dlc().length();
         DLC_GUARD(len, DLC_LENGTH);
 
@@ -88,7 +88,7 @@ struct [[nodiscard]] Frame2 final {
     Temperature8 temperature8_code;
 
     static constexpr Result<Frame2, Error>
-    try_from_canframe(const hal::ClassicCanFrame& frame) noexcept {
+    try_from_canframe(const hal::CanClassicFrame& frame) noexcept {
         const auto len = frame.dlc().length();
         DLC_GUARD(len, DLC_LENGTH);
 
@@ -120,7 +120,7 @@ struct [[nodiscard]] Frame3 final {
     Temperature8 temperature8_code;
 
     static constexpr Result<Frame3, Error>
-    try_from_canframe(const hal::ClassicCanFrame& frame) noexcept {
+    try_from_canframe(const hal::CanClassicFrame& frame) noexcept {
         const auto len = frame.dlc().length();
         DLC_GUARD(len, DLC_LENGTH);
 
@@ -150,7 +150,7 @@ struct [[nodiscard]] Frame4 final {
     uint8_t motor_fbd;
 
     static constexpr Result<Frame4, Error>
-    try_from_canframe(const hal::ClassicCanFrame& frame) noexcept {
+    try_from_canframe(const hal::CanClassicFrame& frame) noexcept {
         const auto len = frame.dlc().length();
         DLC_GUARD(len, DLC_LENGTH);
 
@@ -182,7 +182,7 @@ struct [[nodiscard]] Frame5 final {
     } payload;
 
     static constexpr Result<Frame5, Error>
-    try_from_canframe(const hal::ClassicCanFrame& frame) noexcept {
+    try_from_canframe(const hal::CanClassicFrame& frame) noexcept {
         const auto len = frame.dlc().length();
 
         if (len < DLC_U16) return Err(Error::DlcShorter);
@@ -285,7 +285,7 @@ struct [[nodiscard]] RxDispatcher final {
 
     // 按 ack_status 选择解析分支
     constexpr Result<void, Error>
-    dispatch(this auto && self, const hal::ClassicCanFrame& frame, CommMode comm_mode) noexcept {
+    dispatch(this auto && self, const hal::CanClassicFrame& frame, CommMode comm_mode) noexcept {
         if(not frame.is_standard()) return Err(Error::ExtendedFrame);
         const auto stdid = frame.id_u32();
 
@@ -312,7 +312,7 @@ private:
 
     // 0x7FF 特殊帧
     constexpr Result<void, Error>
-    handle_special_0x7ff(this auto && self, const hal::ClassicCanFrame& frame) noexcept {
+    handle_special_0x7ff(this auto && self, const hal::CanClassicFrame& frame) noexcept {
         const auto len = frame.dlc().length();
         if (len < 4) return Err(Error::DlcShorter);
 
@@ -350,7 +350,7 @@ private:
     #if 1
     // Response mode
     constexpr Result<void, Error>
-    handle_response_mode(this auto && self, const hal::ClassicCanFrame& frame) noexcept {
+    handle_response_mode(this auto && self, const hal::CanClassicFrame& frame) noexcept {
         const auto len = frame.dlc().length();
         if (len < 1) return Err(Error::DlcShorter);
 
@@ -415,7 +415,7 @@ private:
 
     // Auto feedback mode
     static constexpr Result<void, Error>
-    handle_auto_feedback_mode(const hal::ClassicCanFrame& frame) noexcept {
+    handle_auto_feedback_mode(const hal::CanClassicFrame& frame) noexcept {
         const auto len = frame.dlc().length();
         DLC_GUARD(len, 8);
         const auto stdid = frame.id_u32();

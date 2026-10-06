@@ -40,7 +40,7 @@ struct [[nodiscard]] PrettyIdConverter final{
     }
 };
 
-OutputStream & operator<<(OutputStream & os, const hal::ClassicCanFrame & frame){
+OutputStream & operator<<(OutputStream & os, const hal::CanClassicFrame & frame){
     const auto guard = os.create_guard();
 
     os << '<'
@@ -57,7 +57,7 @@ OutputStream & operator<<(OutputStream & os, const hal::ClassicCanFrame & frame)
     return os;
 }
 
-OutputStream & operator<<(OutputStream & os, const hal::ClassicCanPayload & payload){
+OutputStream & operator<<(OutputStream & os, const hal::CanClassicPayload & payload){
     const auto guard = os.create_guard();
 
     os << '[' << std::dec << payload.length() << "]{"

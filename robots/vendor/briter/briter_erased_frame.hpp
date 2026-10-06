@@ -132,7 +132,7 @@ struct [[nodiscard]] ErasedFrame{
         __builtin_unreachable();
     }
 
-    constexpr hal::ClassicCanFrame to_can_frame() const {
+    constexpr hal::CanClassicFrame to_can_frame() const {
         std::array<uint8_t, 8> u8x8;
         auto cursor = BufferCursor{u8x8.data()};
 
@@ -164,10 +164,10 @@ struct [[nodiscard]] ErasedFrame{
         }
 
         const size_t len = cursor.ptr - u8x8.data();
-        return hal::ClassicCanFrame::from_parts(
+        return hal::CanClassicFrame::from_parts(
             //TODO check canid type
             hal::CanStdId::from_u11(node_id),
-            hal::ClassicCanPayload::from_u8x8(u8x8, hal::ClassicCanDlc::from_length(len))
+            hal::CanClassicPayload::from_u8x8(u8x8, hal::ClassicCanDlc::from_length(len))
         );
     }
 };

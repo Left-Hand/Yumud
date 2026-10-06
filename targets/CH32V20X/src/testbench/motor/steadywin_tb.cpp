@@ -184,7 +184,7 @@ void steadywin_main(){
         };
     };
 
-    [[maybe_unused]] auto handle_can_frame = [&](const hal::ClassicCanFrame & frame){
+    [[maybe_unused]] auto handle_can_frame = [&](const hal::CanClassicFrame & frame){
         if(frame.is_extended()) PANIC{"ext can frame received!!"};
         if(frame.length() != 8) PANIC{"can frame length is not 8", frame.length()};
         const auto frame_id = FrameId::from_stdid(frame.identifier().to_stdid());
@@ -301,7 +301,7 @@ void steadywin_main(){
         }
     };
 
-    [[maybe_unused]] auto write_can_frame = [](const hal::ClassicCanFrame & frame, const Milliseconds delay_ms = 0ms){
+    [[maybe_unused]] auto write_can_frame = [](const hal::CanClassicFrame & frame, const Milliseconds delay_ms = 0ms){
         // can.try_write(frame).examine();
         const auto res = can.try_write(frame);
         std::ignore = res;

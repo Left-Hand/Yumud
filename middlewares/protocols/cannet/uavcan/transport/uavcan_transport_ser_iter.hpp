@@ -40,7 +40,7 @@ struct [[nodiscard]] Bytes2CanFrameSlicingIterator final{
         #endif
     }
 
-    [[nodiscard]] constexpr hal::ClassicCanFrame next() {
+    [[nodiscard]] constexpr hal::CanClassicFrame next() {
         const auto src_bytes = params_.src_bytes;
         const size_t bytes_offset = state_.bytes_offset;
 
@@ -105,9 +105,9 @@ struct [[nodiscard]] Bytes2CanFrameSlicingIterator final{
 
         cursor = u8ptr_push_u8(cursor, tail_byte.to_bits());
 
-        return hal::ClassicCanFrame::from_parts(
+        return hal::CanClassicFrame::from_parts(
             params_.header.to_can_id(),
-            hal::ClassicCanPayload::from_bytes(std::span(u8x8.data(), cursor))
+            hal::CanClassicPayload::from_bytes(std::span(u8x8.data(), cursor))
         );
     }
 

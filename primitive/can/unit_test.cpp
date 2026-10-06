@@ -108,8 +108,8 @@ static_assert(!hal::details::is_canid<uint32_t>);
 static_assert(!hal::details::is_canid<int>);
 
 // Test basic type properties
-static_assert(std::is_standard_layout_v<hal::ClassicCanFrame>);
-static_assert(sizeof(hal::ClassicCanFrame) == 16, "hal::ClassicCanFrame should be 16 bytes due to alignment");
+static_assert(std::is_standard_layout_v<hal::CanClassicFrame>);
+static_assert(sizeof(hal::CanClassicFrame) == 16, "hal::CanClassicFrame should be 16 bytes due to alignment");
 
 
 static_assert(hal::CanStdId::try_from_u11(0xABCU).is_none());
@@ -118,12 +118,12 @@ static_assert(hal::CanExtId::try_from_u29(UINT32_MAX).is_none());
 
 // Test constructors and factory methods
 static_assert([]{
-    constexpr auto frame = hal::ClassicCanFrame::from_remote(hal::CanStdId::from_bits(0x123U));
+    constexpr auto frame = hal::CanClassicFrame::from_remote(hal::CanStdId::from_bits(0x123U));
     return frame.is_remote() && frame.id_u32() == 0x123U;
 }());
 
 static_assert([]{
-    constexpr auto frame = hal::ClassicCanFrame::from_empty_data(hal::CanStdId::from_bits(0x456U));
+    constexpr auto frame = hal::CanClassicFrame::from_empty_data(hal::CanStdId::from_bits(0x456U));
     return (!frame.is_remote()) && frame.length() == 0;
 }());
 
@@ -143,18 +143,18 @@ static_assert([]{
 
         static_assert(sizeof(Data) == 7);
 
-        constexpr auto frame = hal::ClassicCanFrame::from_parts(
+        constexpr auto frame = hal::CanClassicFrame::from_parts(
             hal::CanStdId::from_bits(0x123U), 
-            hal::ClassicCanPayload::from_memcpy_trivial(data));
+            hal::CanClassicPayload::from_memcpy_trivial(data));
 
         static_assert(frame.length() == 7);
     }
 
     {
         constexpr std::array<uint8_t, 3> data{1, 2, 3};
-        constexpr auto frame = hal::ClassicCanFrame::from_parts(
+        constexpr auto frame = hal::CanClassicFrame::from_parts(
             hal::CanStdId::from_bits(0x123U), 
-            hal::ClassicCanPayload::from_bytes(data));
+            hal::CanClassicPayload::from_bytes(data));
         static_assert(frame.length() == 3 );
         static_assert(frame[0] == 1 );
         static_assert(frame[1] == 2 );
@@ -163,35 +163,35 @@ static_assert([]{
 
     {
         constexpr std::array<uint8_t, 5> data{1, 2, 3, 4, 5};
-        constexpr auto frame = hal::ClassicCanFrame::from_parts(
+        constexpr auto frame = hal::CanClassicFrame::from_parts(
             hal::CanStdId::from_bits(0x123U), 
-            static_cast<hal::ClassicCanPayload>(hal::ClassicCanPayload::try_from_bytes(data).unwrap())
+            static_cast<hal::CanClassicPayload>(hal::CanClassicPayload::try_from_bytes(data).unwrap())
         );
         static_assert(frame.length() == 5);
     }
 
     {
-            constexpr auto frame = hal::ClassicCanFrame::from_parts(
+            constexpr auto frame = hal::CanClassicFrame::from_parts(
             hal::CanStdId::from_bits(0x123U), 
-            hal::ClassicCanPayload::from_list({1, 2, 3, 4})
+            hal::CanClassicPayload::from_list({1, 2, 3, 4})
         );
         static_assert(frame.length() == 4 && frame[0] == 1 && frame[3] == 4);
     }
 
     {
-        constexpr auto may_payload = hal::ClassicCanPayload::try_from_list({1, 2, 3, 4, 5, 6, 7, 8, 9});
+        constexpr auto may_payload = hal::CanClassicPayload::try_from_list({1, 2, 3, 4, 5, 6, 7, 8, 9});
         static_assert(may_payload.is_none());
     }
 
     {
-        constexpr auto frame = hal::ClassicCanFrame::from_remote(hal::CanStdId::from_bits(0x123U));
+        constexpr auto frame = hal::CanClassicFrame::from_remote(hal::CanStdId::from_bits(0x123U));
         static_assert(frame.identifier().id_u32() == 0x123U);
     }
 
     {
-        constexpr auto frame = hal::ClassicCanFrame::from_parts(
+        constexpr auto frame = hal::CanClassicFrame::from_parts(
             hal::CanStdId::from_bits(0x123U), 
-            hal::ClassicCanPayload::from_list({1, 2, 3})
+            hal::CanClassicPayload::from_list({1, 2, 3})
         );
         constexpr auto payload_bits = frame.payload_u64();
         static_assert(frame.dlc().length() == 3);   
@@ -206,32 +206,32 @@ static_assert([]{
 
 // Test direct array access operators
 static_assert([]{
-    constexpr auto frame = hal::ClassicCanFrame::from_parts(
+    constexpr auto frame = hal::CanClassicFrame::from_parts(
         hal::CanStdId::from_bits(0x123U), 
-        hal::ClassicCanPayload::from_list({10, 20, 30}));
+        hal::CanClassicPayload::from_list({10, 20, 30}));
     return frame[0] == 10 && frame[1] == 20 && frame[2] == 30;
 }());
 
 // Test at() method with valid indices
 static_assert([]{
-    constexpr auto frame = hal::ClassicCanFrame::from_parts(
+    constexpr auto frame = hal::CanClassicFrame::from_parts(
         hal::CanStdId::from_bits(0x123U), 
-        hal::ClassicCanPayload::from_list({5, 10, 15}));
+        hal::CanClassicPayload::from_list({5, 10, 15}));
     return frame.at(0) == 5 && frame.at(1) == 10 && frame.at(2) == 15;
 }());
 
 
 // Test frame type identification
 static_assert([]{
-    constexpr auto remote_msg = hal::ClassicCanFrame::from_remote(hal::CanStdId::from_bits(0x123U));
-    constexpr auto data_msg = hal::ClassicCanFrame::from_empty_data(hal::CanStdId::from_bits(0x456U));
+    constexpr auto remote_msg = hal::CanClassicFrame::from_remote(hal::CanStdId::from_bits(0x123U));
+    constexpr auto data_msg = hal::CanClassicFrame::from_empty_data(hal::CanStdId::from_bits(0x456U));
     return remote_msg.is_remote() && !data_msg.is_remote();
 }());
 
 // Test standard vs extended ID
 static_assert([]{
-    constexpr auto std_msg = hal::ClassicCanFrame::from_empty_data(hal::CanStdId::from_bits(0x123U));
-    constexpr auto ext_msg = hal::ClassicCanFrame::from_empty_data(hal::CanExtId::from_bits(0x123456U));
+    constexpr auto std_msg = hal::CanClassicFrame::from_empty_data(hal::CanStdId::from_bits(0x123U));
+    constexpr auto ext_msg = hal::CanClassicFrame::from_empty_data(hal::CanExtId::from_bits(0x123456U));
     return std_msg.is_standard() && !std_msg.is_extended() && 
            ext_msg.is_extended() && !ext_msg.is_standard();
 }());

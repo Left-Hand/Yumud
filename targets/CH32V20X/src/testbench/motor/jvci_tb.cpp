@@ -17,12 +17,13 @@
 
 #include "robots/vendor/jvci/jvci_primitive.hpp"
 #include "robots/vendor/jvci/jvci_api_facade.hpp"
+#include "robots/vendor/jvci/jvci_response.hpp"
 
 using namespace ymd;
 using namespace ymd::robots;
 
-static constexpr uint8_t NUM_LEFT_MOTOR_AXIS_ID = 0x01;
-static constexpr uint8_t NUM_RIGHT_MOTOR_AXIS_ID = 0x02;
+static constexpr uint8_t NUM_LEFT_MOTOR_AXIS_ID = 0x02;
+// static constexpr uint8_t NUM_RIGHT_MOTOR_AXIS_ID = 0x02;
 
 
 
@@ -32,7 +33,7 @@ void jvci_main(){
 
     hal::usart2.init({
         .remap = hal::USART2_REMAP_PA2_PA3,
-        .baudrate = hal::NearestFreq(115200),
+        .baudrate = hal::NearestFreq(576000),
         .tx_strategy = CommStrategy::Blocking 
     });
 
@@ -57,8 +58,7 @@ void jvci_main(){
     auto & can = hal::can1;
     //初始化CAN外设
     can.init({
-        //映射到TX:PA12 RX:PA11
-        .remap = hal::CAN1_REMAP_PA12_PA11,
+        .remap = hal::CAN1_REMAP_PB9_PB8,
         .wiring_mode = hal::CanWiringMode::Normal,
         //波特率为1M
         // .bit_timming = hal::CanNominalBitTimming(hal::CanBaudrate::_1M)
@@ -80,16 +80,24 @@ void jvci_main(){
         )
     ).unwrap();
 
+    jvci::WriteResponse response;
 
     [[maybe_unused]] auto handle_reponse = [&](
         const jvci::NodeId node_id, 
-        const hal::ClassicCanPayload payload
+        const std::array<uint8_t, 8> bytes
     ){
-
+        const uint8_t command = bytes[0];
+        const auto u8x7 = std::span<const uint8_t, 7>(std::next(bytes.begin()), bytes.end());
+        switch(command){
+            case 0x2a:{
+                response = response.parse(u8x7);
+                break;
+            }
+        }
 
     };
 
-    [[maybe_unused]] auto handle_can_frame = [&](const hal::ClassicCanFrame & frame){
+    [[maybe_unused]] auto handle_can_frame = [&](const hal::CanClassicFrame & frame){
         if(frame.is_extended()) PANIC{"ext can frame received!!"};
         if(frame.length() != 8) PANIC{"can frame length is not 8", frame.length()};
 
@@ -99,10 +107,10 @@ void jvci_main(){
             may_node_id.unwrap();
         });
 
-        handle_reponse(node_id, frame.payload().clone());
+        handle_reponse(node_id, frame.payload().u8x8);
     };
 
-    [[maybe_unused]] auto write_can_frame = [](const hal::ClassicCanFrame & frame, const Milliseconds timeout_ms = 0ms){
+    [[maybe_unused]] auto write_can_frame = [](const hal::CanClassicFrame & frame, const Milliseconds timeout_ms = 0ms){
         const auto res = can.try_write(frame);
         if(res.is_err()) return;
         if(timeout_ms != 0ms) clock::delay(timeout_ms);
@@ -125,15 +133,15 @@ void jvci_main(){
         .node_id = jvci::NodeId::try_from_u8(NUM_LEFT_MOTOR_AXIS_ID).unwrap()
     }};
 
-    static constexpr jvci::CanRequestFrameFactory right_factory{{
-        .node_id = jvci::NodeId::try_from_u8(NUM_RIGHT_MOTOR_AXIS_ID).unwrap()
-    }};
+    // static constexpr jvci::CanRequestFrameFactory right_factory{{
+    //     .node_id = jvci::NodeId::try_from_u8(NUM_RIGHT_MOTOR_AXIS_ID).unwrap()
+    // }};
 
 
     write_can_frame(left_factory.set_control_mode(jvci::ControlMode::Speed), 2ms);
     write_can_frame(left_factory.enter_close_loop(), 2ms);
-    write_can_frame(right_factory.set_control_mode(jvci::ControlMode::Speed), 2ms);
-    write_can_frame(right_factory.enter_close_loop(), 2ms);
+    // write_can_frame(right_factory.set_control_mode(jvci::ControlMode::Speed), 2ms);
+    // write_can_frame(right_factory.enter_close_loop(), 2ms);
     
     while(true){
         [[maybe_unused]] const auto now_secs = clock::seconds();
@@ -151,21 +159,34 @@ void jvci_main(){
         // const iq16 left_x2 = iq16(math::sin(now_secs)) * 20.3_iq16;
         // const iq16 right_x2 = iq16(math::cos(now_secs)) * 20.3_iq16;
 
-        const iq16 left_x2 = 32 * 17.3_iq16;
-        const iq16 right_x2 = 32 * 22.3_iq16;
+        const iq16 left_x2 = 32 * 17.3_iq16 * iq16(sin(now_secs));
 
 
         const auto left_speed_code = jvci::SpeedCode::from_rpm_bounded(left_x2);
-        const auto right_speed_code = jvci::SpeedCode::from_rpm_bounded(-right_x2);
+        // const auto right_speed_code = jvci::SpeedCode::from_rpm_bounded(-right_x2);
 
-        write_can_frame(left_factory.set_speed(left_speed_code), 2ms);
-        write_can_frame(right_factory.set_speed(right_speed_code), 2ms);
 
-        DEBUG_PRINTLN(left_speed_code.bits);
+        const auto ctl_frame = left_factory.set_speed(left_speed_code);
+        write_can_frame(ctl_frame, 2ms);
+        // write_can_frame(right_factory.set_speed(right_speed_code), 2ms);
+
+        static size_t received_frame_cnt = 0;
+
+        DEBUG_PRINTLN(
+            received_frame_cnt,
+            // ctl_frame.payload_bytes()[0], 
+            // left_x2,
+            response.position_code.to_turns(),
+            left_speed_code.bits, 
+            response.rpm * 100,
+            response.bus_current.to_ampere<iq16>(),
+            now_secs
+        );
         #endif
 
         while(can.available()){
             handle_can_frame(can.try_read().unwrap());
+            received_frame_cnt++;
         }
 
         // clock::delay(20ms);
