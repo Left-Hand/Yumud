@@ -365,8 +365,8 @@ struct [[nodiscard]] IntDeformatter final:public IntDeformatterGeneric{
 
 template<>
 struct [[nodiscard]] IntDeformatter<bool> final{
-	static constexpr StringView TRUE_STR = StringView("true");
-	static constexpr StringView FALSE_STR = StringView("false");
+	static constexpr StringView TRUE_STR = StringView("true", 4);
+	static constexpr StringView FALSE_STR = StringView("false", 5);
 	static constexpr ParseNumericResult<bool> parse(const StringView str) {
 		const auto length = str.length();
 		switch(length){
@@ -524,145 +524,6 @@ struct [[nodiscard]] FloatDeformatter final{
 	}
 };
 
-
-#if 0
-
-
-template<size_t N>
-__always_inline static constexpr std::tuple<uint32_t, uint8_t> fast_div(uint32_t x){
-	if constexpr (std::has_single_bit(N)){
-		constexpr size_t shift = __builtin_ctz(N);
-		constexpr size_t mask = N - 1;
-		return {x >> shift, uint8_t(x & mask)};
-	}else{
-		const auto q = iq16(1.0 / N);
-		const auto r = uint32_t(x * q);
-		return {r, uint8_t(x - r * N)};
-	}
-}
-
-enum class DigitPaddingStrategy:uint8_t{
-	NoPadding,
-	ZeroPadded
-};
-
-
-//格式化u32到字符串(静态派发进制)
-template<size_t Radix, DigitPaddingStrategy S>
-__always_inline static constexpr void static_fmt_u32(
-	MutStringView str, 
-	uint32_t value
-){
-	size_t i = str.length();
-	do {
-		const auto [q, r] = fast_div<Radix>(value);
-		str[--i] = digit2char(r);
-		value = q;
-	} while (i > 0);
-
-	if constexpr(S == DigitPaddingStrategy::ZeroPadded){
-		while (i > 0) {
-			str[--i] = '0';
-		}
-	}
-}
-
-//格式化u32到字符串(动态派发进制)
-template<DigitPaddingStrategy S>
-__always_inline static constexpr void dyn_fmt_u32(
-	MutStringView str, 
-	uint32_t int_val, 
-	const uint8_t radix_count
-){
-	switch(radix_count){
-		case 2: static_fmt_u32<2, S>(str, int_val); break;
-		case 8: static_fmt_u32<8, S>(str, int_val); break;
-		// case 10: static_fmt_u32<10, S>(str, int_val); break;
-		case 16: static_fmt_u32<16, S>(str, int_val); break;
-		
-		default:{
-			size_t i = str.length();
-			do {
-				uint8_t digit = int_val % radix_count;
-				str[--i] = digit2char(digit);
-				int_val /= radix_count;
-			} while (i > 0);
-
-			if constexpr( S == DigitPaddingStrategy::ZeroPadded){
-				while (i > 0) {
-					str[--i] = '0';
-				}
-			}
-			break;
-		}
-
-	}
-}
-
-template<integral T>
-struct IntFormatter{
-	[[nodiscard]] static constexpr 
-	SerStringResult<size_t> fmt_to_str(MutStringView str, const T int_val, const Radix radix){
-		if (str.length() == 0)
-			return Err(SerStringError::OutOfMemory);
-			
-		// Handle zero explicitly
-		if ((int_val == 0)) [[unlikely]] {
-			str[0] = '0';
-			return Ok(1);
-		}
-
-		const auto radix_count = radix.count();
-		
-		if constexpr (std::is_signed_v<T>){
-			const bool is_negative = int_val < 0;
-			if (is_negative) {
-				str[0] = '-';
-			}
-
-			// Make int_val positive
-			using U = std::make_unsigned_t<T>;
-			U unsigned_value = is_negative ? 
-				static_cast<U>(-(int_val + 1)) + 1u : 
-				static_cast<U>(int_val);
-
-			// Compute length safely
-			const size_t uint_length = str::uint_to_len_chars(unsigned_value, radix.count());
-			const size_t total_length = uint_length + (is_negative ? 1 : 0);
-			if (str.length() < total_length) return Err(SerStringError::OutOfMemory);
-
-			dyn_fmt_u32<DigitPaddingStrategy::NoPadding>(
-				MutStringView(str.data() + is_negative, uint_length), 
-			unsigned_value, radix_count);
-
-			return Ok(total_length);
-		}else{
-			const size_t total_length = uint_to_len_chars(int_val, radix);
-			if (str.length() < total_length) return Err(SerStringError::OutOfMemory);
-			dyn_fmt_u32<DigitPaddingStrategy::NoPadding>(
-				MutStringView(str.data(), total_length), 
-			int_val, radix_count);
-			return Ok(total_length);
-		}
-	}
-};
-
-struct ZeroPaddedU32Formatter{
-	[[nodiscard]] static constexpr 
-	SerStringResult<size_t> fmt_to_str(MutStringView str, const uint32_t int_val, const Radix radix){
-		const auto radix_count = radix.count();
-	
-		dyn_fmt_u32<DigitPaddingStrategy::ZeroPadded>(
-			str, int_val, radix_count);
-
-		return Ok(str.length());
-	}
-
-private:
-
-};
-
-#endif
 
 template<typename T>
 struct DefmtStrDispatcher;

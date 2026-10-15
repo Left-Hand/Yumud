@@ -33,7 +33,7 @@ void jvci_main(){
 
     hal::usart2.init({
         .remap = hal::USART2_REMAP_PA2_PA3,
-        .baudrate = hal::NearestFreq(576000),
+        .baudrate = hal::NearestFreq(1000000),
         .tx_strategy = CommStrategy::Blocking 
     });
 

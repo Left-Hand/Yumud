@@ -69,7 +69,7 @@ static constexpr auto CONF_CURVE_X3_LIMIT = 14.5_iq16;
 static constexpr double CONF_CURVE_X2_LIMIT_F = 12;
 // static constexpr double CONF_CURVE_X3_LIMIT_F = 94.5;
 // static constexpr double CONF_CURVE_X3_LIMIT_F = 134.5;
-static constexpr double CONF_CURVE_X3_LIMIT_F = 34.5;
+static constexpr double CONF_CURVE_X3_LIMIT_F = 74.5;
 // static constexpr double CONF_CURVE_X3_LIMIT_F = 294.5;
 #endif
 

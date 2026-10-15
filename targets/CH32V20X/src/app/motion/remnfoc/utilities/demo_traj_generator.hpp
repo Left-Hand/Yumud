@@ -94,8 +94,8 @@ calc_demo_traj(const uq16 t, const DemoTrajPattern demo_pattern){
         }
 
         case DemoTrajPattern::LargeSine:{
-            constexpr auto speed = 32_iq16;
-            constexpr auto side_amplitude = 0.30016_iq16;
+            constexpr auto speed = 9_iq16;
+            constexpr auto side_amplitude = 0.60016_iq16;
 
             const auto [s,c] = math::sincos(speed * t);
             return {
@@ -155,7 +155,8 @@ calc_demo_traj(const uq16 t, const DemoTrajPattern demo_pattern){
             // constexpr auto half_amplitude = 0.4_iq16;
             // constexpr auto half_amplitude = 0.04_iq16;
             // constexpr auto half_amplitude = 0.04_iq16;
-            constexpr auto half_amplitude = 0.44_iq16;
+            // constexpr auto half_amplitude = 0.44_iq16;
+            constexpr auto half_amplitude = 1.44_iq16;
             constexpr auto step = half_amplitude * 2/ num_steps;
             const auto s = iq16(math::sinpu(t * freq));
             return {

@@ -3,7 +3,6 @@
 
 using namespace ymd;
 using namespace ymd::strconv;
-using namespace ymd::fmt_specifiers;
 
 template<typename D>
 static constexpr D err_bits(const D a, const D b){

@@ -2,7 +2,6 @@
 
 #include "core/utils/hash_func.hpp"
 #include "core/utils/option.hpp"
-#include <cstring>
 #include "core/string/utils/c_style/strnlen.hpp"
 
 namespace ymd{
@@ -21,7 +20,7 @@ public:
 
     //从不原始c字符串构造考虑到不带尾0的攻击 只能在编译期使用 运行期使用from_cstr
     consteval StringView(const char * p_chars) noexcept: 
-        p_str_(p_chars), length_((p_chars != nullptr) ? strlen(p_chars) : 0) {}
+        p_str_(p_chars), length_((p_chars != nullptr) ? str::strnlen_from_left(p_chars, SIZE_MAX) : 0) {}
 
     constexpr StringView(const char * p_chars, size_t size) noexcept: 
         p_str_(p_chars), length_(size) {}
@@ -46,7 +45,7 @@ public:
 
     template<size_t N>
     constexpr StringView(const char (&str)[N]) noexcept:
-        p_str_(str), length_(strnlen(str, N)){}
+        p_str_(str), length_(str::strnlen_from_left(str, N)){}
 
     constexpr StringView(const StringView & other) noexcept: 
         p_str_(other.p_str_), length_(other.length_){;}

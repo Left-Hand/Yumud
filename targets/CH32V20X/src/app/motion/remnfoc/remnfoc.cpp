@@ -735,12 +735,13 @@ static void process_mechanical_loop(
         case LoopWiring::SeriesPi:{
             #if 1
             //GIM4310
-            const iq20 kpp_normal = 12;
+            const iq20 kpp_normal = 44;
             const iq20 kpp_big = 20;
             const iq20 kpp = fn_switches.override_big_position_kp ? kpp_big : kpp_normal;
             // const iq20 kp = 1.2_iq20;
             constexpr iq20 kp = 0.6_iq20;
             constexpr iq20 ki = 6.66_iq20;
+            // constexpr iq20 ki = 6.66_iq20;
             #else
             //Jc4310
             const iq20 kpp_normal = 30;
@@ -1222,33 +1223,6 @@ void remnfoc_main(){
     auto mag_encoder_cs_pin_ = hal::PB<12>().into().erase();
     mag_encoder_cs_pin_.mode_outpp();
 
-
-
-    auto & can_ = hal::can1;
-    //初始化CAN外设
-    can_.init({
-        //映射到TX:PA12 RX:PA11
-        .remap = hal::CAN1_REMAP_PB9_PB8,
-        .wiring_mode = hal::CanWiringMode::Normal,
-        //波特率为1M
-        .bit_timming = hal::CanNominalBitTimmingCoeffs{
-            .prescale = 9,
-            .swj = hal::CanTq::from_num(2),
-            .bs1 = hal::CanTq::from_num(12),
-            .bs2 = hal::CanTq::from_num(3)
-        },  
-    });
-    
-    //配置can过滤器为接收标准数据帧（滤除拓展和远程帧）
-    can_.configure_filter(
-        0_nth, 
-        hal::CanFifoIndex::_0,
-        hal::CanFilterConfig::from_std_pairs(
-            hal::CAN_FILTER_PAIR_STD_DATA_FRAME_ONLY,
-            hal::CanStdIdMaskPair::reject_all()
-        )
-    ).unwrap();
-
     auto & spi_ = hal::spi2;
 
     spi_.init({
@@ -1407,9 +1381,9 @@ void remnfoc_main(){
             #if 1
             [[maybe_unused]] static constexpr auto demo_pattern = 
                 // DemoTrajPattern::Sine
-                // DemoTrajPattern::LargeSine
+                DemoTrajPattern::LargeSine
                 // DemoTrajPattern::Stop
-                DemoTrajPattern::Stairs
+                // DemoTrajPattern::Stairs
                 // DemoTrajPattern::Miniwave
                 // DemoTrajPattern::ScanSquare
                 // DemoTrajPattern::Saw
@@ -1417,7 +1391,8 @@ void remnfoc_main(){
             ;
 
             traj_state = calc_demo_traj(now_secs, demo_pattern);
-            #else
+            #endif
+            #if 0
             static uint32_t tick = 0;
             tick++;
             if(tick >= CONF_FOC_FREQ * 14) tick = 0;
@@ -2154,13 +2129,7 @@ void remnfoc_main(){
         );
         #endif
 
-        static size_t canframe_cnt = 0;
-        if(can_.available()){
-            if(auto may_frame = can_.try_read(); may_frame.is_some()){
-                canframe_cnt++;
-            }
-        }
-        if(true)DEBUG_PRINTLN(
+        if(false)DEBUG_PRINTLN(
             state.dc_cali_fsm_ctx.counter >> 28,
             (state.dc_cali_fsm_ctx.counter & ((1 << 28) - 1)),
             // state.dc_cali_fsm_ctx.uvw_bvalue_offset_acc[0],
@@ -2170,27 +2139,27 @@ void remnfoc_main(){
             state.uvw_adc_bvalue,
             // iq20(iq12::from_bits(state.dc_cali_fsm_ctx.uvw_bvalue_offset_acc[0])),
             state.uvw_curr_raw,
-            canframe_cnt,
             tmrticks_to_us(state.isr_exit_tick)
         );
-        if(false)DEBUG_PRINTLN(
+        if(true)DEBUG_PRINTLN(
         // if(false)DEBUG_PRINTLN(
             // state.encoder_raw_abs_position32,
-            // state.relinit_ltd_state.x1,
-            // state.relinit_ltd_state.x2,
-            math::fixed_downcast<16>(state.traj_state.x1),
+            // math::fixed_downcast<16>(state.traj_state.x1),
             math::fixed_downcast<16>(state.traj_x1_relinit_constrained),
             math::fixed_downcast<16>(state.presmooth_traj_state.x1),
+            math::fixed_downcast<16>(state.presmooth_traj_state.x2),
+            // math::fixed_downcast<16>(state.encoder_relinit_position64),
+            state.relinit_ltd_state.x1,
+            state.relinit_ltd_state.x2,
             // state.traj_state.x1,
-            math::fixed_downcast<16>(state.curve_state.x1),
-            math::fixed_downcast<16>(state.encoder_relinit_position64),
+            // math::fixed_downcast<16>(state.curve_state.x1),
             // math::fixed_downcast<16>(state.curve_state.x2),
             // math::fixed_downcast<16>(state.curve_state.x1),
             // math::fixed_downcast<16>(state.relinit_ltd_state.x1),
-            state.x1_hardlimit_min_relinit,
+            // state.x1_hardlimit_min_relinit,
             // state.x1_hardlimit_max_relinit,
-            state.curve_state.x2,
-            state.curve_state.x3,
+            // state.curve_state.x2,
+            // state.curve_state.x3,
             // traj_x1 + lookahead_x1_delta,
             // state.relinit_ltd_state.x2,
             // 100 * state.encoder_pll_state.x1),/
