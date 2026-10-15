@@ -45,7 +45,7 @@ enum class Error:uint8_t{
 
 // Compression function
 // Returns the number of bytes actually written to dst, returns std::nullopt if dst space is insufficient
-[[nodiscard]] constexpr Result<size_t, Error> compress(
+[[nodiscard]] static constexpr Result<size_t, Error> compress(
     const std::span<uint8_t> dst, 
     const std::span<const uint8_t> src
 ) {
@@ -114,7 +114,7 @@ enum class Error:uint8_t{
 
 // Decompression function
 // Returns the number of bytes actually written to dst, returns std::nullopt if dst space is insufficient or data format error
-[[nodiscard]] constexpr Result<size_t, Error> decompress(
+[[nodiscard]] static constexpr Result<size_t, Error> decompress(
     const std::span<uint8_t> dst, 
     const std::span<const uint8_t> src
 ) {

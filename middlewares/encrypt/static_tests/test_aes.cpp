@@ -45,32 +45,32 @@ using namespace aes;
 // Test word operations
 static_assert([]() constexpr {
     Row word = {0x12, 0x34, 0x56, 0x78};
-    auto rot = aes::AesCipher::rot_word(word);
+    auto rot = utils::rot_word(word);
     return rot[0] == 0x34 && rot[1] == 0x56 && rot[2] == 0x78 && rot[3] == 0x12;
 }(), "rot_word operation failed");
 
 static_assert([]() constexpr {
     Row word = {0x00, 0x01, 0x02, 0x03};
-    auto sub = aes::AesCipher::sub_word(word);
+    auto sub = utils::sub_word(word);
     return sub[0] == 0x63 && sub[1] == 0x7c && sub[2] == 0x77 && sub[3] == 0x7b;
 }(), "sub_word operation failed");
 
 // Test row rotation functions
 static_assert([]() constexpr {
     Row row = {0x01, 0x02, 0x03, 0x04};
-    auto left1 = aes::AesCipher::rotate_row_left<1>(row);
+    auto left1 = utils::rotate_row_left<1>(row);
     return left1[0] == 0x02 && left1[1] == 0x03 && left1[2] == 0x04 && left1[3] == 0x01;
 }(), "Rotate row left by 1 failed");
 
 static_assert([]() constexpr {
     Row row = {0x01, 0x02, 0x03, 0x04};
-    auto left2 = aes::AesCipher::rotate_row_left<2>(row);
+    auto left2 = utils::rotate_row_left<2>(row);
     return left2[0] == 0x03 && left2[1] == 0x04 && left2[2] == 0x01 && left2[3] == 0x02;
 }(), "Rotate row left by 2 failed");
 
 static_assert([]() constexpr {
     Row row = {0x01, 0x02, 0x03, 0x04};
-    auto right1 = aes::AesCipher::rotate_row_right<1>(row);
+    auto right1 = utils::rotate_row_right<1>(row);
     return right1[0] == 0x04 && right1[1] == 0x01 && right1[2] == 0x02 && right1[3] == 0x03;
 }(), "Rotate row right by 1 failed");
 
@@ -158,7 +158,7 @@ static_assert([]() constexpr {
     test_state[3][3] = 0x88;
     
     // Test shift_rows operation
-    auto shifted = aes::AesCipher::shift_rows(test_state);
+    auto shifted = aes::utils::shift_rows(test_state);
     // Row 0 should be unchanged
     bool row0_ok = (shifted[0][0] == test_state[0][0]) &&
                    (shifted[0][1] == test_state[0][1]) &&
@@ -169,11 +169,11 @@ static_assert([]() constexpr {
     aes::AesCipher aes_test{};
     for (size_t i = 0; i < KEYSCHEDULE_MAX_ROW; ++i) {
         for (size_t j = 0; j < KEYSCHEDULE_MAX_COLUMN; ++j) {
-            aes_test.w_[i][j] = 0;
+            aes_test.w[i][j] = 0;
         }
     }
-    aes_test.Nk_ = 4;
-    aes_test.Nr_ = 10;
+    aes_test.Nk = 4;
+    aes_test.Nr = 10;
     
     auto added = aes_test.add_round_key(test_state, 0);
     bool add_round_key_ok = true;
@@ -199,7 +199,7 @@ static_assert([]() constexpr {
     auto aes = aes::AesCipher::from_192bits(std::span(key));
     
     // Verify some properties of the key schedule
-    return aes.Nk_ == 6 && aes.Nr_ == 12;
+    return aes.Nk == 6 && aes.Nr == 12;
 }(), "aes::AesCipher-192 key expansion test");
 
 // Test key expansion for aes::AesCipher-256
@@ -214,7 +214,7 @@ static_assert([]() constexpr {
     auto aes = aes::AesCipher::from_256bits(std::span(key));
     
     // Verify some properties of the key schedule
-    return aes.Nk_ == 8 && aes.Nr_ == 14;
+    return aes.Nk == 8 && aes.Nr == 14;
 }(), "aes::AesCipher-256 key expansion test");
 
 // Test full encryption/decryption round-trip
@@ -246,14 +246,5 @@ static_assert([]() constexpr {
     return true;
 }(), "aes::AesCipher encrypt/decrypt round-trip test");
 
-// 测试全零、全1等特殊情况
-static_assert([]() constexpr {
-    uint8_t all_zero_key[16] = {0};
-    uint8_t all_zero_plaintext[16] = {0};
-    auto aes = aes::AesCipher::from_128bits(std::span(all_zero_key));
-    uint8_t ciphertext[16];
-    aes.cipher_block(all_zero_plaintext, ciphertext);
-    return true; // 主要检查是否崩溃/编译
-}(), "All-zero test");
-};
 
+}

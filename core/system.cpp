@@ -136,14 +136,11 @@ uint32_t sys::chip::get_flash_size(){
 }
 
 uint32_t sys::chip::get_chip_id_crc(){
-    const uint32_t chip_id_crc = [&](){
-        hal::crc.init();
-        hal::crc.clear();
-        uint64_t chip_id = get_chip_id();
-        return hal::crc.update({(uint32_t)chip_id, (uint32_t)(chip_id >> 32)});
-    }();
-    
-    return chip_id_crc;
+    uint64_t chip_id = get_chip_id();
+    return hal::CrcBuilder::from()
+        .push_u32(chip_id)
+        .push_u32(chip_id >> 32)
+        .finish();
 }
 
 uint64_t sys::chip::get_mac_address(){

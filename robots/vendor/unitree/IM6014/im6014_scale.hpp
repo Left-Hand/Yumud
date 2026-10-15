@@ -1,16 +1,12 @@
 #pragma once
 
-#include "im6014_primitive.hpp"
+#include "im6014_types.hpp"
 #include "im6014_utils.hpp"
 #include "primitive/arithmetic/angular.hpp"
 
 namespace ymd::robots::unitree::im6014{
 
-struct [[nodiscard]] StatusCode final{
-    uint8_t id:4;
-    uint8_t status:3;
-    uint8_t timeout:1;
-};
+
 
 struct ScaleProfile_N6014B12d6{
     static constexpr uint32_t TAU_RATIO = 2560;

@@ -15,12 +15,12 @@ static constexpr size_t  STATE_MATRIX_WIDTH	= 	4;
 
 namespace details{
 
-[[nodiscard]] __fast_inline static constexpr 
+[[nodiscard]] __attribute__((optimize("Ofast"), always_inline)) inline static constexpr 
 uint8_t gfmultby01(uint8_t b){
     return b;
 }
 
-[[nodiscard]] __fast_inline static constexpr 
+[[nodiscard]] __attribute__((optimize("Ofast"), always_inline)) inline static constexpr 
 uint8_t gfmultby02(uint8_t b){
     if (b < 0x80)
         return (uint8_t)(uint32_t)(b <<1);
@@ -28,32 +28,32 @@ uint8_t gfmultby02(uint8_t b){
         return (uint8_t)( (uint32_t)(b << 1) ^ (uint32_t)(0x1b) );
 }
 
-[[nodiscard]] __fast_inline static constexpr 
+[[nodiscard]] __attribute__((optimize("Ofast"), always_inline)) inline static constexpr 
 uint8_t gfmultby03(uint8_t b){
     return (uint8_t) ( (uint32_t)gfmultby02(b) ^ (uint32_t)b );
 }
 
-[[nodiscard]] __fast_inline static constexpr 
+[[nodiscard]] __attribute__((optimize("Ofast"), always_inline)) inline static constexpr 
 uint8_t gfmultby09(uint8_t b){
     return (uint8_t)( (uint32_t)gfmultby02(gfmultby02(gfmultby02(b))) ^
         (uint32_t)b );
 }
 
-[[nodiscard]] __fast_inline static constexpr 
+[[nodiscard]] __attribute__((optimize("Ofast"), always_inline)) inline static constexpr 
 uint8_t gfmultby0b(uint8_t b){
     return (uint8_t)( (uint32_t)gfmultby02(gfmultby02(gfmultby02(b))) ^
         (uint32_t)gfmultby02(b) ^
         (uint32_t)b );
 }
 
-[[nodiscard]] __fast_inline static constexpr 
+[[nodiscard]] __attribute__((optimize("Ofast"), always_inline)) inline static constexpr 
 uint8_t gfmultby0d(uint8_t b){
     return (uint8_t)( (uint32_t)gfmultby02(gfmultby02(gfmultby02(b))) ^
         (uint32_t)gfmultby02(gfmultby02(b)) ^
         (uint32_t)(b) );
 }
 
-[[nodiscard]] __fast_inline static constexpr 
+[[nodiscard]] __attribute__((optimize("Ofast"), always_inline)) inline static constexpr 
 uint8_t gfmultby0e(uint8_t b){
     return (uint8_t)( (uint32_t)gfmultby02(gfmultby02(gfmultby02(b))) ^
         (uint32_t)gfmultby02(gfmultby02(b)) ^
@@ -121,6 +121,7 @@ static constexpr uint8_t Rcon[][4]=
 }
 
 
+
 struct [[nodiscard]] KeySize final{
     enum class [[nodiscard]] Kind:uint8_t{
         _128Bits, _192Bits, _256Bits
@@ -158,10 +159,6 @@ struct alignas(4) [[nodiscard]] Row final{
     }
 
 
-    [[nodiscard]] constexpr static Row from_bits(const uint32_t bits){
-        return std::bit_cast<Row>(bits);
-    }
-
     [[nodiscard]] constexpr uint8_t operator [](const size_t idx) const noexcept {
         if(idx >= 4) __builtin_unreachable();
         return bytes[idx];
@@ -172,7 +169,7 @@ struct alignas(4) [[nodiscard]] Row final{
         return bytes[idx];
     }
 };
-struct alignas(16) [[nodiscard]] State final{
+struct alignas(size_t) [[nodiscard]] State final{
 
     std::array<Row, 4> rows;
 
@@ -197,22 +194,157 @@ struct alignas(16) [[nodiscard]] State final{
     }
 };
 
+
+
+namespace utils{
+template<int32_t I>
+[[nodiscard]] __attribute__((optimize("Ofast"), always_inline)) inline static constexpr 
+Row rotate_row_left(const Row src){
+    static_assert(I < 4, "Row index must be less than 4");
+    constexpr uint8_t REMAPPED_IDX0 = (0 + I) & 0b11;
+    constexpr uint8_t REMAPPED_IDX1 = (1 + I) & 0b11;
+    constexpr uint8_t REMAPPED_IDX2 = (2 + I) & 0b11;
+    constexpr uint8_t REMAPPED_IDX3 = (3 + I) & 0b11;
+
+    return {
+        src[REMAPPED_IDX0],
+        src[REMAPPED_IDX1],
+        src[REMAPPED_IDX2],
+        src[REMAPPED_IDX3]
+    };
+}
+
+// 需要添加右旋函数：
+template<int32_t I>
+[[nodiscard]] __attribute__((optimize("Ofast"), always_inline)) inline static constexpr 
+Row rotate_row_right(const Row src){
+    static_assert(I < 4, "Shift amount must be less than 4");
+    constexpr uint8_t REMAPPED_IDX0 = (4 - I) & 0b11;
+    constexpr uint8_t REMAPPED_IDX1 = (5 - I) & 0b11;
+    constexpr uint8_t REMAPPED_IDX2 = (6 - I) & 0b11;
+    constexpr uint8_t REMAPPED_IDX3 = (7 - I) & 0b11;
+
+    return {
+        src[REMAPPED_IDX0],
+        src[REMAPPED_IDX1],
+        src[REMAPPED_IDX2],
+        src[REMAPPED_IDX3]
+    };
+}
+
+[[nodiscard]] __attribute__((optimize("Ofast"), always_inline)) inline static constexpr
+State inv_sub_bytes(const State state){
+    using namespace details;
+    State ret;
+    for (size_t r = 0; r < 4; ++r){
+        for (size_t c = 0; c < 4; ++c){
+            ret[r][c] = iSbox[ (state[r][c] >> 4)][(state[r][c] & 0x0f) ];
+        }
+    }
+    return ret;
+}  // inv_sub_bytes
+
+
+[[nodiscard]] __attribute__((optimize("Ofast"), always_inline)) inline static constexpr 
+State inv_mix_columns(const State state){
+    using namespace details;
+
+    State ret;
+
+    for (size_t c = 0; c < 4; ++c)
+    {
+        ret[0][c] = (uint8_t) (gfmultby0e(state[0][c]) ^gfmultby0b(state[1][c]) ^
+            gfmultby0d(state[2][c]) ^gfmultby09(state[3][c]) );
+        ret[1][c] = (uint8_t) (gfmultby09(state[0][c]) ^gfmultby0e(state[1][c]) ^
+            gfmultby0b(state[2][c]) ^gfmultby0d(state[3][c]) );
+        ret[2][c] = (uint8_t) (gfmultby0d(state[0][c]) ^gfmultby09(state[1][c]) ^
+            gfmultby0e(state[2][c]) ^gfmultby0b(state[3][c]) );
+        ret[3][c] = (uint8_t) (gfmultby0b(state[0][c]) ^gfmultby0d(state[1][c]) ^
+            gfmultby09(state[2][c]) ^gfmultby0e(state[3][c]) );
+    }
+    return ret;
+}  // inv_mix_columns
+
+
+[[nodiscard]] __attribute__((optimize("Ofast"), always_inline)) inline static constexpr 
+State mix_columns(const State state){
+    using namespace details;
+    State ret;
+    for (size_t c = 0; c < 4; ++c){
+        ret[0][c] = (uint8_t) (gfmultby02(state[0][c]) ^gfmultby03(state[1][c]) ^
+            gfmultby01(state[2][c]) ^gfmultby01(state[3][c]) );
+        ret[1][c] = (uint8_t) (gfmultby01(state[0][c]) ^gfmultby02(state[1][c]) ^
+            gfmultby03(state[2][c]) ^gfmultby01(state[3][c]) );
+        ret[2][c] = (uint8_t) (gfmultby01(state[0][c]) ^gfmultby01(state[1][c]) ^
+            gfmultby02(state[2][c]) ^gfmultby03(state[3][c]) );
+        ret[3][c] = (uint8_t) (gfmultby03(state[0][c]) ^gfmultby01(state[1][c]) ^
+            gfmultby01(state[2][c]) ^gfmultby02(state[3][c]) );
+    }
+
+    return ret;
+}  // mix_columns
+
+
+[[nodiscard]] __attribute__((optimize("Ofast"), always_inline)) inline static constexpr 
+State sub_bytes(const State state){
+    State ret;
+    using namespace details;
+    for (size_t r = 0; r < 4; ++r){
+        for (size_t c = 0; c < 4; ++c){
+            ret[r][c] = Sbox[ (state[r][c] >> 4)][(state[r][c] & 0x0f) ];
+        }
+    }
+    return ret;
+}
+
+[[nodiscard]] __attribute__((optimize("Ofast"), always_inline)) inline static constexpr
+State shift_rows(const State state){
+    State ret;
+    ret[0] = state[0]; // 第0行不移位
+    ret[1] = rotate_row_left<1>(state[1]); // 第1行左移1位
+    ret[2] = rotate_row_left<2>(state[2]); // 第2行左移2位
+    ret[3] = rotate_row_left<3>(state[3]); // 第3行左移3位
+    return ret;
+}
+
+[[nodiscard]] __attribute__((optimize("Ofast"), always_inline)) inline static constexpr
+State inv_shift_rows(const State state){
+    State ret;
+    ret[0] = state[0]; // 第0行不移位
+    ret[1] = rotate_row_right<1>(state[1]); // 第1行右移1位
+    ret[2] = rotate_row_right<2>(state[2]); // 第2行右移2位
+    ret[3] = rotate_row_right<3>(state[3]); // 第3行右移3位
+    return ret;
+}
+
+[[nodiscard]] __attribute__((optimize("Ofast"), always_inline)) inline static constexpr  
+Row sub_word(const Row word){
+    using namespace details;
+    Row result;
+    result[0] = Sbox[ word[0] >> 4][word[0] & 0x0f ];
+    result[1] = Sbox[ word[1] >> 4][word[1] & 0x0f ];
+    result[2] = Sbox[ word[2] >> 4][word[2] & 0x0f ];
+    result[3] = Sbox[ word[3] >> 4][word[3] & 0x0f ];
+    return result;
+}
+
+[[nodiscard]] __attribute__((optimize("Ofast"), always_inline)) inline static constexpr  
+Row rot_word(const Row word){
+    Row result;
+    result[0] = word[1];
+    result[1] = word[2];
+    result[2] = word[3];
+    result[3] = word[0];
+    return result;
+}
+
+
+
+
+}
+
 struct [[nodiscard]] AesCipher final{
     using Self = AesCipher;
-    enum class Error:uint8_t{
-        BufferIsNotAlignedTo16,
-        BufferSizeNotMatching
-    };
-
-    friend OutputStream & operator <<(OutputStream & os, Error error){
-        switch(error){
-            case Error::BufferIsNotAlignedTo16:
-                return os << "BufferIsNotAlignedTo16";
-            case Error::BufferSizeNotMatching:
-                return os << "BufferSizeNotMatching";
-            }
-        __builtin_unreachable();
-    } 
 
     [[nodiscard]] static constexpr AesCipher from_128bits(std::span<const uint8_t, 16> key_buffer){
         AesCipher ret;
@@ -232,48 +364,36 @@ struct [[nodiscard]] AesCipher final{
         return ret;
     }
 
-    constexpr Result<void, Error> cipher(std::span<uint8_t> output,std::span<const uint8_t> input){
-        const size_t in_size = input.size();
-        const size_t out_size = output.size();
-        if(in_size != out_size) return Err(Error::BufferSizeNotMatching);
-        if(in_size & 0b1111) return Err(Error::BufferIsNotAlignedTo16);
+    constexpr void cipher(
+        uint8_t * __restrict output,
+        const uint8_t * __restrict input,
+        const size_t nblocks
+    ) const noexcept {
 
-        for (size_t i=0;i<in_size/16;i++){
+        for (size_t i=0;i<nblocks;i++){
             cipher_block(
-                ptr_to_block(input.data()+i*16),
-                ptr_to_block(output.data()+i*16)
+                ptr_to_block(input+i*16),
+                ptr_to_block(output+i*16)
             );
         }
-        return Ok();
     }
 
-    constexpr Result<void, Error> inv_cipher(std::span<uint8_t> output,std::span<const uint8_t> input){
-        const size_t in_size = input.size();
-        const size_t out_size = output.size();
-        if(in_size != out_size) return Err(Error::BufferSizeNotMatching);
-        if(in_size & 0b1111) return Err(Error::BufferIsNotAlignedTo16);
+    constexpr void inv_cipher(
+        uint8_t * __restrict output,
+        const uint8_t * __restrict input,
+        const size_t nblocks
+    ) const noexcept {
 
-        for (size_t i = 0;i < in_size/16;i++){
+        for (size_t i = 0;i < nblocks;i++){
             inv_cipher_block(
-                ptr_to_block(input.data() + i*16),
-                ptr_to_block(output.data() + i*16)
+                ptr_to_block(input + i*16),
+                ptr_to_block(output + i*16)
             );
         }
-        return Ok();
     }
 
-    struct [[nodiscard]] CipherIter final{
-        Self & self;
 
-        constexpr void poll(){
-
-        }
-
-        constexpr bool has_remaing() const noexcept {
-            return false;
-        }
-    };
-
+    __attribute__((optimize("Ofast")))
     constexpr void cipher_block(
         std::span<const uint8_t, BLOCK_BYTES_SIZE> input, 
         std::span<uint8_t, BLOCK_BYTES_SIZE> output
@@ -285,17 +405,17 @@ struct [[nodiscard]] AesCipher final{
 
         state = add_round_key(state, 0);
 
-        for (size_t round = 1; round <= (this->Nr_ - 1); ++round)  // main round loop
+        for (size_t round = 1; round <= (this->Nr - 1); ++round)  // main round loop
         {
-            state = sub_bytes(state); 
-            state = shift_rows(state);  
-            state = mix_columns(state); 
+            state = utils::sub_bytes(state); 
+            state = utils::shift_rows(state);  
+            state = utils::mix_columns(state); 
             state = add_round_key(state, round);
         }  // main round loop
 
-        state = sub_bytes(state);
-        state = shift_rows(state);
-        state = add_round_key(state, this->Nr_);
+        state = utils::sub_bytes(state);
+        state = utils::shift_rows(state);
+        state = add_round_key(state, this->Nr);
 
         // output = state
         for (size_t i = 0; i < (4 * 4); ++i){
@@ -303,7 +423,7 @@ struct [[nodiscard]] AesCipher final{
         }
     }  // cipher_block()
 
-
+    __attribute__((optimize("Ofast")))
     constexpr void inv_cipher_block(
         std::span<const uint8_t, BLOCK_BYTES_SIZE> input, 
         std::span<uint8_t, BLOCK_BYTES_SIZE> output
@@ -314,18 +434,18 @@ struct [[nodiscard]] AesCipher final{
             state[i % 4][i / 4] = input[i];
         }
 
-        state = add_round_key(state, Nr_);
+        state = add_round_key(state, Nr);
 
-        for (size_t round = this->Nr_-1; round >= 1; --round)  // main round loop
+        for (size_t round = this->Nr-1; round >= 1; --round)  // main round loop
         {
-            state = inv_shift_rows(state);
-            state = inv_sub_bytes(state);
+            state = utils::inv_shift_rows(state);
+            state = utils::inv_sub_bytes(state);
             state = add_round_key(state, round);
-            state = inv_mix_columns(state);
+            state = utils::inv_mix_columns(state);
         }  // end main round loop for inv_cipher_block
 
-        state = inv_shift_rows(state);
-        state = inv_sub_bytes(state);
+        state = utils::inv_shift_rows(state);
+        state = utils::inv_sub_bytes(state);
         state = add_round_key(state, 0);
 
         // output = state
@@ -337,208 +457,67 @@ struct [[nodiscard]] AesCipher final{
 
 public:
     static constexpr std::span<const uint8_t, 16> 
-    ptr_to_block(const __restrict uint8_t * p_block){
-        return std::span<const uint8_t, 16>(p_block, 16);
+    ptr_to_block(const __restrict uint8_t * ptr){
+        return std::span<const uint8_t, 16>(ptr, 16);
     }
 
     static constexpr std::span<uint8_t, 16> 
-    ptr_to_block(__restrict uint8_t * p_block){
-        return std::span<uint8_t, 16>(p_block, 16);
+    ptr_to_block(__restrict uint8_t * ptr){
+        return std::span<uint8_t, 16>(ptr, 16);
     }
 
 
-	uint8_t				w_[KEYSCHEDULE_MAX_ROW][KEYSCHEDULE_MAX_COLUMN];						// key_buffer schedule array. 
-	size_t					Nk_;																			// key_buffer size in 32-bit words.  4, 6, 8.  (128, 192, 256 bits).
-	size_t					Nr_;																			// number of rounds. 10, 12, 14.
+	uint8_t				w[KEYSCHEDULE_MAX_ROW][KEYSCHEDULE_MAX_COLUMN];						// key_buffer schedule array. 
+	size_t					Nk;																			// key_buffer size in 32-bit words.  4, 6, 8.  (128, 192, 256 bits).
+	size_t					Nr;																			// number of rounds. 10, 12, 14.
 
     constexpr void compute(KeySize key_size, const __restrict uint8_t * key_buffer){
         using namespace details;
         
-        std::tie(Nk_, Nr_) = (key_size).nk_and_nr();
+        std::tie(Nk, Nr) = (key_size).nk_and_nr();
 
-        Row temp;
 
-        for (size_t row = 0; row < this->Nk_; ++row){
-            this->w_[row][0] = key_buffer[4*row];
-            this->w_[row][1] = key_buffer[4*row+1];
-            this->w_[row][2] = key_buffer[4*row+2];
-            this->w_[row][3] = key_buffer[4*row+3];
+
+        for (size_t row = 0; row < this->Nk; ++row){
+            this->w[row][0] = key_buffer[4*row];
+            this->w[row][1] = key_buffer[4*row+1];
+            this->w[row][2] = key_buffer[4*row+2];
+            this->w[row][3] = key_buffer[4*row+3];
         }
 
-        for (size_t row = this->Nk_; row < 4 * (this->Nr_+1); ++row){
-            temp[0] = this->w_[row-1][0]; 
-            temp[1] = this->w_[row-1][1];
-            temp[2] = this->w_[row-1][2]; 
-            temp[3] = this->w_[row-1][3];
+        for (size_t row = this->Nk; row < 4 * (this->Nr+1); ++row){
+            Row temp;
 
-            if (row % this->Nk_ == 0)  {
-                temp = sub_word(rot_word(temp));
+            temp[0] = this->w[row-1][0]; 
+            temp[1] = this->w[row-1][1];
+            temp[2] = this->w[row-1][2]; 
+            temp[3] = this->w[row-1][3];
 
-                temp[0] = (uint8_t)( (int32_t)temp[0] ^ (int32_t)Rcon[row/this->Nk_][0] );
-                temp[1] = (uint8_t)( (int32_t)temp[1] ^ (int32_t)Rcon[row/this->Nk_][1] );
-                temp[2] = (uint8_t)( (int32_t)temp[2] ^ (int32_t)Rcon[row/this->Nk_][2] );
-                temp[3] = (uint8_t)( (int32_t)temp[3] ^ (int32_t)Rcon[row/this->Nk_][3] );
-            }else if ( this->Nk_ > 6 && (row % this->Nk_ == 4)){
-                temp = sub_word(temp);
+            if (row % this->Nk == 0)  {
+                temp = utils::sub_word(utils::rot_word(temp));
+                const auto index = row/this->Nk;
+                temp[0] = (uint8_t)( (int32_t)temp[0] ^ (int32_t)Rcon[index][0] );
+                temp[1] = (uint8_t)( (int32_t)temp[1] ^ (int32_t)Rcon[index][1] );
+                temp[2] = (uint8_t)( (int32_t)temp[2] ^ (int32_t)Rcon[index][2] );
+                temp[3] = (uint8_t)( (int32_t)temp[3] ^ (int32_t)Rcon[index][3] );
+            }else if ( this->Nk > 6 && (row % this->Nk == 4)){
+                temp = utils::sub_word(temp);
             }
 
-            this->w_[row][0] = (uint8_t) ( (int32_t)this->w_[row-this->Nk_][0] ^ (int32_t)temp[0] );
-            this->w_[row][1] = (uint8_t) ( (int32_t)this->w_[row-this->Nk_][1] ^ (int32_t)temp[1] );
-            this->w_[row][2] = (uint8_t) ( (int32_t)this->w_[row-this->Nk_][2] ^ (int32_t)temp[2] );
-            this->w_[row][3] = (uint8_t) ( (int32_t)this->w_[row-this->Nk_][3] ^ (int32_t)temp[3] );
+            this->w[row][0] = (uint8_t) ( (int32_t)this->w[row-this->Nk][0] ^ (int32_t)temp[0] );
+            this->w[row][1] = (uint8_t) ( (int32_t)this->w[row-this->Nk][1] ^ (int32_t)temp[1] );
+            this->w[row][2] = (uint8_t) ( (int32_t)this->w[row-this->Nk][2] ^ (int32_t)temp[2] );
+            this->w[row][3] = (uint8_t) ( (int32_t)this->w[row-this->Nk][3] ^ (int32_t)temp[3] );
 
         }  // for loop
     }
 
-
-    [[nodiscard]] __fast_inline static constexpr
-    State inv_sub_bytes(const State & state){
-        using namespace details;
-        State ret;
-        for (size_t r = 0; r < 4; ++r){
-            for (size_t c = 0; c < 4; ++c){
-                ret[r][c] = iSbox[ (state[r][c] >> 4)][(state[r][c] & 0x0f) ];
-            }
-        }
-        return ret;
-    }  // inv_sub_bytes
-
-
-    [[nodiscard]] __fast_inline static constexpr 
-    State inv_mix_columns(const State & state){
-        using namespace details;
-
-        State ret;
-
-        for (size_t c = 0; c < 4; ++c)
-        {
-            ret[0][c] = (uint8_t) (gfmultby0e(state[0][c]) ^gfmultby0b(state[1][c]) ^
-                gfmultby0d(state[2][c]) ^gfmultby09(state[3][c]) );
-            ret[1][c] = (uint8_t) (gfmultby09(state[0][c]) ^gfmultby0e(state[1][c]) ^
-                gfmultby0b(state[2][c]) ^gfmultby0d(state[3][c]) );
-            ret[2][c] = (uint8_t) (gfmultby0d(state[0][c]) ^gfmultby09(state[1][c]) ^
-                gfmultby0e(state[2][c]) ^gfmultby0b(state[3][c]) );
-            ret[3][c] = (uint8_t) (gfmultby0b(state[0][c]) ^gfmultby0d(state[1][c]) ^
-                gfmultby09(state[2][c]) ^gfmultby0e(state[3][c]) );
-        }
-        return ret;
-    }  // inv_mix_columns
-
-
-    [[nodiscard]] __fast_inline static constexpr 
-    State mix_columns(const State & state){
-        using namespace details;
-        State ret;
-        for (size_t c = 0; c < 4; ++c)
-        {
-            ret[0][c] = (uint8_t) (gfmultby02(state[0][c]) ^gfmultby03(state[1][c]) ^
-                gfmultby01(state[2][c]) ^gfmultby01(state[3][c]) );
-            ret[1][c] = (uint8_t) (gfmultby01(state[0][c]) ^gfmultby02(state[1][c]) ^
-                gfmultby03(state[2][c]) ^gfmultby01(state[3][c]) );
-            ret[2][c] = (uint8_t) (gfmultby01(state[0][c]) ^gfmultby01(state[1][c]) ^
-                gfmultby02(state[2][c]) ^gfmultby03(state[3][c]) );
-            ret[3][c] = (uint8_t) (gfmultby03(state[0][c]) ^gfmultby01(state[1][c]) ^
-                gfmultby01(state[2][c]) ^gfmultby02(state[3][c]) );
-        }
-
-        return ret;
-    }  // mix_columns
-
-
-    [[nodiscard]] __fast_inline static constexpr 
-    State sub_bytes(const State& state){
-        State ret;
-        using namespace details;
-        for (size_t r = 0; r < 4; ++r){
-            for (size_t c = 0; c < 4; ++c){
-                ret[r][c] = Sbox[ (state[r][c] >> 4)][(state[r][c] & 0x0f) ];
-            }
-        }
-        return ret;
-    }
-
-    [[nodiscard]] __fast_inline static constexpr
-    State shift_rows(const State& state){
-        State ret;
-        ret[0] = state[0]; // 第0行不移位
-        ret[1] = rotate_row_left<1>(state[1]); // 第1行左移1位
-        ret[2] = rotate_row_left<2>(state[2]); // 第2行左移2位
-        ret[3] = rotate_row_left<3>(state[3]); // 第3行左移3位
-        return ret;
-    }
-
-    [[nodiscard]] __fast_inline static constexpr
-    State inv_shift_rows(const State& state){
-        State ret;
-        ret[0] = state[0]; // 第0行不移位
-        ret[1] = rotate_row_right<1>(state[1]); // 第1行右移1位
-        ret[2] = rotate_row_right<2>(state[2]); // 第2行右移2位
-        ret[3] = rotate_row_right<3>(state[3]); // 第3行右移3位
-        return ret;
-    }
-
-    [[nodiscard]] __fast_inline static constexpr  
-    Row sub_word(const Row word){
-        using namespace details;
-        Row result;
-        result[0] = Sbox[ word[0] >> 4][word[0] & 0x0f ];
-        result[1] = Sbox[ word[1] >> 4][word[1] & 0x0f ];
-        result[2] = Sbox[ word[2] >> 4][word[2] & 0x0f ];
-        result[3] = Sbox[ word[3] >> 4][word[3] & 0x0f ];
-        return result;
-    }
-
-    [[nodiscard]] __fast_inline static constexpr  
-    Row rot_word(const Row word){
-        Row result;
-        result[0] = word[1];
-        result[1] = word[2];
-        result[2] = word[3];
-        result[3] = word[0];
-        return result;
-    }
-
-
-    template<int32_t I>
-    [[nodiscard]] __fast_inline static constexpr 
-    Row rotate_row_left(const Row src){
-        static_assert(I < 4, "Row index must be less than 4");
-        constexpr uint8_t REMAPPED_IDX0 = (0 + I) & 0b11;
-        constexpr uint8_t REMAPPED_IDX1 = (1 + I) & 0b11;
-        constexpr uint8_t REMAPPED_IDX2 = (2 + I) & 0b11;
-        constexpr uint8_t REMAPPED_IDX3 = (3 + I) & 0b11;
-
-        return {
-            src[REMAPPED_IDX0],
-            src[REMAPPED_IDX1],
-            src[REMAPPED_IDX2],
-            src[REMAPPED_IDX3]
-        };
-    }
-
-    // 需要添加右旋函数：
-    template<int32_t I>
-    [[nodiscard]] __fast_inline static constexpr 
-    Row rotate_row_right(const Row src){
-        static_assert(I < 4, "Shift amount must be less than 4");
-        constexpr uint8_t REMAPPED_IDX0 = (4 - I) & 0b11;
-        constexpr uint8_t REMAPPED_IDX1 = (5 - I) & 0b11;
-        constexpr uint8_t REMAPPED_IDX2 = (6 - I) & 0b11;
-        constexpr uint8_t REMAPPED_IDX3 = (7 - I) & 0b11;
-
-        return {
-            src[REMAPPED_IDX0],
-            src[REMAPPED_IDX1],
-            src[REMAPPED_IDX2],
-            src[REMAPPED_IDX3]
-        };
-    }
     [[nodiscard]] constexpr __inline 
     State add_round_key(const State state, const size_t round) const noexcept {
         State ret;
         for (size_t r = 0; r < 4; ++r){
             for (size_t c = 0; c < 4; ++c){
-                ret[r][c] = (uint8_t) (state[r][c] ^this->w_[(round*4)+c][r] );
+                ret[r][c] = (uint8_t) (state[r][c] ^this->w[(round*4)+c][r] );
             }
         }
         return ret;

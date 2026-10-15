@@ -14,7 +14,6 @@ struct [[nodiscard]] CobsEncoder final {
 
     using BufferStorage = std::array<uint8_t, BLOCK_BUFFER_SIZE>;
     
-    static constexpr std::array<uint8_t, 1> EMPTY_BYTE = {0};
 
     template<typename Receiver>
     requires requires(Receiver receiver) {
