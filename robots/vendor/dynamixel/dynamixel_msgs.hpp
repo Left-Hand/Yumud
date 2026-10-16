@@ -1,6 +1,6 @@
 #pragma once
 
-#include "dynamixel_newtype.hpp"
+#include "dynamixel_types.hpp"
 #include "core/utils/bytes/buffer_cursor.hpp"
 #include "core/utils/result.hpp"
 
@@ -32,9 +32,9 @@ uint8_t * u8ptr_push_leading(uint8_t * __restrict ptr,
 ){
     constexpr uint32_t HEADER = std::bit_cast<uint32_t>(HEADER_BYTES);
     ptr = u8ptr_push_u32le(ptr,HEADER);
-    ptr = u8ptr_push_u8le(ptr, packet_id.to_u8());
+    ptr = u8ptr_push_u8(ptr, packet_id.to_u8());
     ptr = u8ptr_push_u16le(ptr, uint16_t(len));
-    ptr = u8ptr_push_u8le(ptr, uint8_t(ins));
+    ptr = u8ptr_push_u8(ptr, uint8_t(ins));
     return ptr;
 }
 
@@ -46,9 +46,9 @@ uint8_t * u8ptr_push_frame(uint8_t * __restrict ptr,
 ){
     constexpr uint32_t HEADER = std::bit_cast<uint32_t>(HEADER_BYTES);
     ptr = u8ptr_push_u32le(ptr,HEADER);
-    ptr = u8ptr_push_u8le(ptr, packet_id.to_u8());
+    ptr = u8ptr_push_u8(ptr, packet_id.to_u8());
     ptr = u8ptr_push_u16le(ptr, uint16_t(len));
-    ptr = u8ptr_push_u8le(ptr, uint8_t(ins));
+    ptr = u8ptr_push_u8(ptr, uint8_t(ins));
 
     return ptr + 4;
 }
@@ -150,7 +150,7 @@ struct [[nodiscard]] FactoryReset final{
     [[nodiscard]] constexpr size_t length() const noexcept {return LENGTH;}
 
     constexpr void fill_bytes_unchecked(uint8_t * __restrict ptr) const {
-        ptr = u8ptr_push_u8le(ptr, param.to_u8());
+        ptr = u8ptr_push_u8(ptr, param.to_u8());
     }
 };
 
@@ -250,7 +250,7 @@ struct [[nodiscard]] SyncWriteBuilder{
         const uint8_t * piece_context
     ){
         auto ptr = self.ptr;
-        ptr = u8ptr_push_u8le(ptr, node_id.to_u8());
+        ptr = u8ptr_push_u8(ptr, node_id.to_u8());
         const auto len = self.data_length;
 
         for(size_t i = 0; i < len; i++){
@@ -280,7 +280,7 @@ struct [[nodiscard]] Ping final{
 
     constexpr void fill_bytes_unchecked(uint8_t * __restrict ptr) const noexcept{
         ptr = u8ptr_push_u16le(ptr, model_number);
-        ptr = u8ptr_push_u8le(ptr, firmware_version);
+        ptr = u8ptr_push_u8(ptr, firmware_version);
     }
 };
 

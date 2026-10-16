@@ -12,7 +12,7 @@ namespace{
             alignas(4) std::array<uint8_t, 20> temp_buffer;
             build_cmd_packet(temp_buffer)
                 .push_header()
-                .push_status(StatusCode{
+                .push_identifier(Identifier{
                     .id = 0xe, .status = 2, .timeout = 1
                 })
                 .push_tau_code(CodeFactory::make_tau_code_from_nm(1.0f))

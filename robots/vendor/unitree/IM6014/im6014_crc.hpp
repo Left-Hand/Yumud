@@ -18,11 +18,17 @@ struct [[nodiscard]] Crc32Builder final{
 
     constexpr Crc32Builder push_bytes(std::span<const uint8_t> bytes) const noexcept {
         auto self = *this;
-        const uint8_t * cursor = bytes.data();
+        const uint8_t * origin = bytes.data();
         uint32_t len = bytes.size();
         
-        while(len--) {
-            self.checksum = (self.checksum << 8) ^ TABLE[(self.checksum >> 24 ^ *cursor++) & 0xff];
+        for(size_t i = 0; i < len; i += 4){
+            uint32_t word = 0;
+            word |= origin[i + 0] << 0;
+            word |= origin[i + 1] << 8;
+            word |= origin[i + 2] << 16;
+            word |= origin[i + 3] << 24;
+
+            self = self.push_u32(word);
         }
 
         return self;

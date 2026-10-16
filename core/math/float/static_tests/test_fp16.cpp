@@ -1,5 +1,4 @@
 #include "../fp16.hpp"
-#include <cmath>
 
 using namespace ymd;
 using namespace math;
@@ -9,9 +8,6 @@ namespace {
 
 [[maybe_unused]] static void test_fp16(){
     {
-
-        // ===== FP16 基础测试 =====
-        // 对应形式化验证：core/math/float/formal_verification/verify_fp16_*.py
 
         // 零值测试
         constexpr auto zero = fp16(0);

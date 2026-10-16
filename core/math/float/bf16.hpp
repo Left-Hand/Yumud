@@ -27,7 +27,7 @@ struct alignas(2) [[nodiscard]] bf16 final{
         *this = from_bits(static_cast<uint16_t>(std::bit_cast<uint32_t>(float(f_val)) >> 16));
     }
 
-    constexpr bf16(int int_val) : bf16(float(int_val)) {}
+
     constexpr bf16 operator -() const noexcept {
         return from_bits(to_bits() ^ 0x8000);
     }
@@ -49,10 +49,6 @@ struct alignas(2) [[nodiscard]] bf16 final{
         return to_f32();
     }
 
-    [[nodiscard]] explicit constexpr operator int() const noexcept {
-        return int(float(*this));
-    }
-
 private:
     uint16_t bits;
 };
@@ -64,7 +60,7 @@ consteval bf16 operator""_bf16(long double x){
 }
 
 consteval bf16 operator""_bf16(unsigned long long x){
-    return bf16(x);
+    return bf16(static_cast<double>(x));
 }
 
 }

@@ -1,9 +1,11 @@
 #pragma once
 
 #include <cstdint>
-#include <bit>
 #include <compare>
-#include <span>
+#include <limits>
+#include <bit>
+
+
 
 static_assert(sizeof(float) == 4);
 namespace ymd{

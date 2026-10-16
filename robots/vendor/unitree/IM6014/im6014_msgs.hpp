@@ -45,7 +45,7 @@ uint32_t CRC32; // CRC32-MPEG2 注意不包含数据包头
 
 enum class [[nodiscard]] CmdPacketBuildStep:uint8_t{
     Header,
-    Status,
+    Identifier,
     Torque,
     Speed,
     Position,
@@ -54,127 +54,179 @@ enum class [[nodiscard]] CmdPacketBuildStep:uint8_t{
     Crc
 };
 
-
-template<CmdPacketBuildStep>
-struct CmdPacketBuilder;
-
-template<>
-struct [[nodiscard]] CmdPacketBuilder<CmdPacketBuildStep::Crc>final {
+template<CmdPacketBuildStep Step>
+struct [[nodiscard]] CmdPacketBuilder final {
     uint8_t * ptr;
 
-    constexpr void finalize() && {
-        auto crc_builder = crc::Crc32Builder::from_default();
+    constexpr CmdPacketBuilder<CmdPacketBuildStep::Identifier>
+    push_header() && requires(Step == CmdPacketBuildStep::Header) {
+        ptr = u8ptr_push_u16le(ptr, 0xfeee);
+        return {ptr};
+    }
 
-        if(std::is_constant_evaluated()){
-            const uint8_t * origin = ptr - 16;
-            for(size_t i = 0; i < 16; i += 4){
-                uint32_t word = 0;
-                word |= origin[i + 0] << 0;
-                word |= origin[i + 1] << 8;
-                word |= origin[i + 2] << 16;
-                word |= origin[i + 3] << 24;
+    constexpr CmdPacketBuilder<CmdPacketBuildStep::Torque>
+    push_identifier(const Identifier identifier) && requires(Step == CmdPacketBuildStep::Identifier) {
+        uint16_t bits = 0;
+        bits |= (std::bit_cast<uint8_t>(identifier) << 0);
+        bits |= (0x00 << 8); // reserved byte
+        ptr = u8ptr_push_u16le(ptr, bits);
+        return {ptr};
+    }
 
-                crc_builder = crc_builder.push_u32(word);
-            }
-        }else{
-            const uint32_t * origin = reinterpret_cast<const uint32_t *>(std::assume_aligned<4>(ptr - 16));
-            if(reinterpret_cast<uintptr_t>(origin) & 0b11) __builtin_trap();
-            for(size_t i = 0; i < 4; i ++){
-                uint32_t word = origin[i];
-                crc_builder = crc_builder.push_u32(word);
-            }
-        }
+    constexpr CmdPacketBuilder<CmdPacketBuildStep::Speed>
+    push_tau_code(const TorqueCode code) && requires(Step == CmdPacketBuildStep::Torque) {
+        ptr = u8ptr_push_u16le(ptr, code.bits);
+        return {ptr};
+    }
+
+    constexpr CmdPacketBuilder<CmdPacketBuildStep::Position>
+    push_x2_code(const X2Code code) && requires(Step == CmdPacketBuildStep::Speed) {
+        ptr = u8ptr_push_u16le(ptr, code.bits);
+        return {ptr};
+    }
+
+    constexpr CmdPacketBuilder<CmdPacketBuildStep::Kp>
+    push_x1_code(const X1Code code) && requires(Step == CmdPacketBuildStep::Position) {
+        ptr = u8ptr_push_u32le(ptr, static_cast<uint32_t>(code.bits));
+        return {ptr};
+    }
+
+    constexpr CmdPacketBuilder<CmdPacketBuildStep::Kd>
+    push_kp_code(const KpCode code) && requires(Step == CmdPacketBuildStep::Kp) {
+        ptr = u8ptr_push_u16le(ptr, code.bits);
+        return {ptr};
+    }
+
+    constexpr CmdPacketBuilder<CmdPacketBuildStep::Crc>
+    push_kd_code(const KdCode code) && requires(Step == CmdPacketBuildStep::Kd) {
+        ptr = u8ptr_push_u16le(ptr, code.bits);
+        return {ptr};
+    }
+
+    constexpr void finalize() && requires(Step == CmdPacketBuildStep::Crc) {
+        auto crc_builder = crc::Crc32Builder::from_default()
+            .push_bytes(std::span(ptr - 16, 16));
 
         const uint32_t crc32 = crc_builder.finalize();
-
         ptr = u8ptr_push_u32le(ptr, crc32);
     }
 };
 
 
+enum class RecvPacketBuildStep {
+    Header,     // 包头 0xFC 0xEE
+    Identifier,         // id:4 + status:3 + timeout:1
+    Temp1,      // 驱动温度
+    Temp2,      // 绕组温度
+    Vol,        // 电机端电压
+    Torque,     // 当前转子扭矩
+    Speed,      // 当前转子速度
+    Position,   // 当前转子位置
+    MError,     // 错误位
+    MWarning,   // RES1:13 + MWarning:3
+    Res2,       // 保留
+    Crc,        // CRC32-MPEG2（不含包头）
+};
 
-template<>
-struct [[nodiscard]] CmdPacketBuilder<CmdPacketBuildStep::Kd>final {
+template<RecvPacketBuildStep Step>
+struct [[nodiscard]] RecvPacketBuilder final {
     uint8_t * ptr;
-    constexpr CmdPacketBuilder<CmdPacketBuildStep::Crc> push_kd_code(const KdCode code) && {
-        ptr = u8ptr_push_u16le(ptr, code.bits);
+
+
+    constexpr RecvPacketBuilder<RecvPacketBuildStep::Identifier>
+    push_header() && requires(Step == RecvPacketBuildStep::Header) {
+        ptr = u8ptr_push_u8(ptr, 0xFC);
+        ptr = u8ptr_push_u8(ptr, 0xEE);
         return {ptr};
     }
-};
 
-
-template<>
-struct [[nodiscard]] CmdPacketBuilder<CmdPacketBuildStep::Kp>final {
-    uint8_t * ptr;
-
-    constexpr CmdPacketBuilder<CmdPacketBuildStep::Kd> push_kp_code(const KpCode code) && {
-        ptr = u8ptr_push_u16le(ptr, code.bits);
+    constexpr RecvPacketBuilder<RecvPacketBuildStep::Torque>
+    push_identifier(const Identifier identifier) && requires(Step == RecvPacketBuildStep::Identifier) {
+        uint8_t bits = 0;
+        bits |= (std::bit_cast<uint8_t>(identifier) << 0);
+        ptr = u8ptr_push_u8(ptr, bits);
         return {ptr};
     }
-};
 
-
-
-template<>
-struct [[nodiscard]] CmdPacketBuilder<CmdPacketBuildStep::Position> final {
-    uint8_t* ptr;
-
-    constexpr CmdPacketBuilder<CmdPacketBuildStep::Kp> push_x1_code(const X1Code code) && {
-        ptr = u8ptr_push_u32le(ptr, static_cast<uint32_t>(code.bits));
+    constexpr RecvPacketBuilder<RecvPacketBuildStep::Temp2>
+    push_temp1(const int8_t temp1) && requires(Step == RecvPacketBuildStep::Temp1) {
+        ptr = u8ptr_push_u8(ptr, static_cast<uint8_t>(temp1));
         return {ptr};
     }
-};
 
-template<>
-struct [[nodiscard]] CmdPacketBuilder<CmdPacketBuildStep::Speed> final {
-    uint8_t* ptr;
-
-    constexpr CmdPacketBuilder<CmdPacketBuildStep::Position> push_x2_code(const X2Code code) && {
-        ptr = u8ptr_push_u16le(ptr, code.bits);
+    constexpr RecvPacketBuilder<RecvPacketBuildStep::Vol>
+    push_temp2(const uint8_t temp2) && requires(Step == RecvPacketBuildStep::Temp2) {
+        ptr = u8ptr_push_u8(ptr, temp2);
         return {ptr};
     }
-};
 
-
-
-template<>
-struct [[nodiscard]] CmdPacketBuilder<CmdPacketBuildStep::Torque> final {
-    uint8_t* ptr;
-
-    constexpr CmdPacketBuilder<CmdPacketBuildStep::Speed> push_tau_code(const TorqueCode code) && {
-        ptr = u8ptr_push_u16le(ptr, code.bits);
+    constexpr RecvPacketBuilder<RecvPacketBuildStep::Torque>
+    push_vol(const uint8_t vol) && requires(Step == RecvPacketBuildStep::Vol) {
+        ptr = u8ptr_push_u8(ptr, vol);
         return {ptr};
     }
-};
 
-template<>
-struct [[nodiscard]] CmdPacketBuilder<CmdPacketBuildStep::Status> final {
-    uint8_t* ptr;
+    constexpr RecvPacketBuilder<RecvPacketBuildStep::Speed>
+    push_torque(const int16_t torque) && requires(Step == RecvPacketBuildStep::Torque) {
+        ptr = u8ptr_push_u16le(ptr, static_cast<uint16_t>(torque));
+        return {ptr};
+    }
 
-    constexpr CmdPacketBuilder<CmdPacketBuildStep::Torque> push_status(const StatusCode status_code) && {
+    constexpr RecvPacketBuilder<RecvPacketBuildStep::Position>
+    push_speed(const int16_t speed) && requires(Step == RecvPacketBuildStep::Speed) {
+        ptr = u8ptr_push_u16le(ptr, static_cast<uint16_t>(speed));
+        return {ptr};
+    }
+
+    constexpr RecvPacketBuilder<RecvPacketBuildStep::MError>
+    push_pos(const int32_t pos) && requires(Step == RecvPacketBuildStep::Position) {
+        ptr = u8ptr_push_u32le(ptr, static_cast<uint32_t>(pos));
+        return {ptr};
+    }
+
+    constexpr RecvPacketBuilder<RecvPacketBuildStep::MWarning>
+    push_merror(const uint32_t merror) && requires(Step == RecvPacketBuildStep::MError) {
+        ptr = u8ptr_push_u32le(ptr, merror);
+        return {ptr};
+    }
+
+    constexpr RecvPacketBuilder<RecvPacketBuildStep::Res2>
+    push_mwarning(const uint16_t mwarning) && requires(Step == RecvPacketBuildStep::MWarning) {
         uint16_t bits = 0;
-        bits |= (std::bit_cast<uint8_t>(status_code) << 0);
-        bits |= (0x00 << 8);//reserved byte
-        
+        bits |= (0x0000 & 0x1FFF) << 0;                       // RES1:13 保留
+        bits |= static_cast<uint16_t>(mwarning & 0x07) << 13; // MWarning:3
         ptr = u8ptr_push_u16le(ptr, bits);
         return {ptr};
     }
-};
 
-template<>
-struct [[nodiscard]] CmdPacketBuilder<CmdPacketBuildStep::Header> final {
-    uint8_t* ptr;
-
-    constexpr CmdPacketBuilder<CmdPacketBuildStep::Status> push_header() && {
-        ptr = u8ptr_push_u16le(ptr, 0xfeee);
+    constexpr RecvPacketBuilder<RecvPacketBuildStep::Crc>
+    push_res2(const uint16_t res2) && requires(Step == RecvPacketBuildStep::Res2) {
+        ptr = u8ptr_push_u16le(ptr, res2);
         return {ptr};
+    }
+
+    constexpr void finalize() && requires(Step == RecvPacketBuildStep::Crc) {
+        auto crc_builder = crc::Crc32Builder::from_default()
+            .push_bytes(std::span(ptr - 20, 20));
+
+        const uint32_t crc32 = crc_builder.finalize();
+        ptr = u8ptr_push_u32le(ptr, crc32);
     }
 };
 
-static constexpr auto build_cmd_packet(std::span<uint8_t, 20> buffer){
+static constexpr CmdPacketBuilder<CmdPacketBuildStep::Header> 
+build_cmd_packet(std::span<uint8_t, 20> buffer){
     if(not std::is_constant_evaluated()){
         if(reinterpret_cast<uintptr_t>(buffer.data()) & 0b11) __builtin_trap();
     }
-    return CmdPacketBuilder<CmdPacketBuildStep::Header>{buffer.data()};
+    return {buffer.data()};
+}
+
+static constexpr RecvPacketBuilder<RecvPacketBuildStep::Header> 
+build_recv_packet(std::span<uint8_t, 24> buffer){
+    if(not std::is_constant_evaluated()){
+        if(reinterpret_cast<uintptr_t>(buffer.data()) & 0b11) __builtin_trap();
+    }
+    return {buffer.data()};
 }
 }

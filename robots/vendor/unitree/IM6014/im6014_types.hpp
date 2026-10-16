@@ -8,7 +8,7 @@
 
 namespace ymd::robots::unitree::im6014{
 
-struct [[nodiscard]] StatusCode final{
+struct [[nodiscard]] Identifier final{
     uint8_t id:4;
     uint8_t status:3;
     uint8_t timeout:1;

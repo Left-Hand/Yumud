@@ -4,10 +4,8 @@
 #include "fp64.hpp"
 #include "core/math/real.hpp"
 
-#include <cstdint>
-#include <bit>
-#include <array>
-#include <span>
+#include <compare>
+#include <limits>
 
 namespace ymd{
 class OutputStream;
@@ -75,10 +73,6 @@ struct alignas(4) [[nodiscard]] fp24 final {
         *this = from_float(static_cast<float>(f_val));
     }
 
-    // 从定点数构造
-    template<size_t Q>
-    constexpr fp24(fixed<Q, int32_t> qv) : fp24(float(qv)) {}
-
     // 从整数构造
     constexpr fp24(int int_val) : fp24(float(int_val)) {}
     constexpr fp24(unsigned int uint_val) : fp24(float(uint_val)) {}
@@ -124,11 +118,6 @@ struct alignas(4) [[nodiscard]] fp24 final {
         return static_cast<int>(f);
     }
 
-    // fp24 -> 定点数
-    template <size_t Q>
-    [[nodiscard]] explicit constexpr operator fixed<Q, int32_t>() const noexcept {
-        return fixed<Q, int32_t>::from(static_cast<float>(*this));
-    }
 private:
     uint32_t bits;
 };

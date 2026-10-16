@@ -94,8 +94,8 @@ struct [[nodiscard]] ImuBlockExtension final{
         std::array<uint8_t, LENGTH> r;
         auto cursor = r.data();
         cursor = self.raw_acc.encode_bytes(cursor);
-        cursor = u8ptr_push_u8le(cursor, sample_counter);
-        cursor = u8ptr_push_u8le(cursor, status_flag.to_u8());
+        cursor = u8ptr_push_u8(cursor, sample_counter);
+        cursor = u8ptr_push_u8(cursor, status_flag.to_u8());
         return r;
     }
 

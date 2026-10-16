@@ -1,9 +1,10 @@
 #pragma once
 
 #include <cstdint>
-#include <bit>
 #include <compare>
-#include <span>
+#include <bit>
+#include <limits>
+
 
 static_assert(8 == sizeof(double));
 namespace ymd::math{

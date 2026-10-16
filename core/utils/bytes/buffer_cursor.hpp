@@ -66,12 +66,6 @@ uint8_t * u8ptr_push_u16be(uint8_t * __restrict ptr, uint16_t val) noexcept {
     return u8ptr_push_int<uint16_t, std::endian::big>(ptr, val);
 }
 
-// @unsafe
-__attribute__((always_inline, optimize("Ofast")))
-[[nodiscard]] static constexpr 
-uint8_t * u8ptr_push_u8be(uint8_t * __restrict ptr, uint8_t val) noexcept {
-    return u8ptr_push_int<uint8_t, std::endian::big>(ptr, val);
-}
 
 // @unsafe
 __attribute__((always_inline, optimize("Ofast")))
@@ -97,7 +91,7 @@ uint8_t * u8ptr_push_u16le(uint8_t * __restrict ptr, uint16_t val) noexcept {
 // @unsafe
 __attribute__((always_inline, optimize("Ofast")))
 [[nodiscard]] static constexpr 
-uint8_t * u8ptr_push_u8le(uint8_t * __restrict ptr, uint8_t val) noexcept {
+uint8_t * u8ptr_push_u8(uint8_t * __restrict ptr, uint8_t val) noexcept {
     return u8ptr_push_int<uint8_t, std::endian::little>(ptr, val);
 }
 

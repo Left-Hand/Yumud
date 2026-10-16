@@ -2,6 +2,8 @@
 
 #include "utils/fp8_utils.hpp"
 #include "core/math/real.hpp"
+#include <compare>
+#include <limits>
 
 namespace ymd::math{
 

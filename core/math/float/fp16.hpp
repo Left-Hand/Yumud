@@ -1,7 +1,9 @@
 #pragma once
 
-#include "core/math/fixed/fixed.hpp"
 #include "utils/fp16_utils.hpp"
+#include <compare>
+#include <limits>
+
 
 namespace ymd::math{
 
@@ -26,8 +28,6 @@ struct alignas(2) [[nodiscard]] fp16 final{
 
     constexpr fp16() = default;
 
-    template<size_t Q, typename D>
-    constexpr fp16(fixed<Q, D> qv):fp16(float(qv)){;}
     constexpr fp16(const fp16& other) = default;
 
     [[nodiscard]] static constexpr fp16 from_bits(const uint16_t bits){
@@ -74,10 +74,6 @@ struct alignas(2) [[nodiscard]] fp16 final{
     }
 
 
-    template<size_t Q, typename D>
-    [[nodiscard]] explicit constexpr operator fixed<Q, D>() const noexcept {
-        return fixed<Q, D>(float(*this));
-    }
 
     [[nodiscard]] explicit constexpr operator bool() const noexcept{
         return is_zero();
