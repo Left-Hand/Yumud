@@ -53,15 +53,15 @@ static constexpr uint8_t calc_crc8(const std::span<const uint8_t> pbuf){
 
 void Self::push_byte(const uint8_t byte){
     switch(state_){
-        case State::WaitingHeader:
+        case State::AwaitingHeader:
             if(byte != HEADER_TOKEN){
                 reset();
                 break;
             }
             bytes_count_++;
-            state_ = State::WaitingVerlen;
+            state_ = State::AwaitingVerlen;
             break;
-        case State::WaitingVerlen:
+        case State::AwaitingVerlen:
             if(byte != VERLEN_TOKEN){
                 reset();
                 break;
@@ -115,7 +115,7 @@ void Self::flush(){
 
 void Self::reset(){
     bytes_count_ = 0;
-    state_ = State::WaitingHeader;
+    state_ = State::AwaitingHeader;
 }
 
 namespace{

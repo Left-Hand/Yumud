@@ -1,5 +1,5 @@
-#include "ctzclz.hpp"
-#include "mask.hpp"
+#include "../ctzclz.hpp"
+#include "../mask.hpp"
 
 
 using namespace ymd::intrinsics;

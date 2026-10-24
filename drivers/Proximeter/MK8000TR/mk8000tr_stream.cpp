@@ -10,16 +10,16 @@ using Self = MK8000TR_ParseReceiver;
 
 void Self::push_byte(const uint8_t byte){
     switch(state_){
-        case FsmState::WaitingHeader:
+        case FsmState::AwaitingHeader:
             if(byte != HEADER_TOKEN){
                 reset();
                 break;
             }
             frame_.header = byte;
             bytes_count_++;
-            state_ = FsmState::WaitingLen;
+            state_ = FsmState::AwaitingLen;
             break;
-        case FsmState::WaitingLen:
+        case FsmState::AwaitingLen:
             if(byte != LEN_TOKEN){
                 reset();
                 break;
@@ -55,7 +55,7 @@ void Self::flush(){
 
 void Self::reset(){
     bytes_count_ = 0;
-    state_ = FsmState::WaitingHeader;
+    state_ = FsmState::AwaitingHeader;
 }
 
 }

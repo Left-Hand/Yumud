@@ -1,5 +1,5 @@
-#include "uavcan_primitive.hpp"
-#include "uavcan_crc.hpp"
+#include "../uavcan_primitive.hpp"
+#include "../uavcan_crc.hpp"
 
 using namespace ymd;
 using namespace ymd::uavcan;

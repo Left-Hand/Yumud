@@ -161,14 +161,14 @@ private:
     };
 
     enum class State:uint8_t{
-        WaitingHeader,
-        WaitingVerlen,
+        AwaitingHeader,
+        AwaitingVerlen,
         Remaining,
         Emitting
     };
 
     size_t bytes_count_ = 0;
-    volatile State state_ = State::WaitingHeader;
+    volatile State state_ = State::AwaitingHeader;
 
 };
 

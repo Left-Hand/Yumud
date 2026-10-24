@@ -97,12 +97,12 @@ private:
     size_t bytes_count_ = 0;
 
     enum class FsmState:uint8_t{
-        WaitingHeader,
-        WaitingLen,
+        AwaitingHeader,
+        AwaitingLen,
         Remaining
     };
 
-    volatile FsmState state_ = FsmState::WaitingHeader;
+    volatile FsmState state_ = FsmState::AwaitingHeader;
 
 };
 
