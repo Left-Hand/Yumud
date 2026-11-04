@@ -84,8 +84,8 @@ public:
     IResult<> enable_mag_meas(const Enable en);
     IResult<> enable_temp_meas(const Enable en);
 private:    
-    using Phy = MMC5983_Transport;
-    Phy transport_;
+    using Transport = MMC5983_Transport;
+    Transport transport_;
     MMC5983_Regs regs_ = {};
 
     template<typename T>

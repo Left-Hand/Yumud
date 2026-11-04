@@ -55,11 +55,11 @@ public:
 
     IResult<KeyData> get_key_data();
 private:
-    using Phy = HT16K33_Transport;
+    using Transport = HT16K33_Transport;
     using Regset = HT16K33_Regset;
 
     Regset regs_;
-    Phy transport_;
+    Transport transport_;
     Package package_;
 
     IResult<> write_command(const Command cmd);

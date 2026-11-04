@@ -40,7 +40,7 @@ public:
     IResult<math::Vec3<iq24>> get_acc();
 
 private:
-    using Phy = StmicroImu_Transport;
+    using Transport = StmicroImu_Transport;
     Phy transport_;
 
     iq16 acc_scale = 0;

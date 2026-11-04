@@ -79,7 +79,7 @@ class E104BT10 final:public E104BT10_Prelude{
 public:
 
 private:
-    using Phy = E104BT10_Transport;
+    using Transport = E104BT10_Transport;
     Phy transport_;
     
     void refactory(){

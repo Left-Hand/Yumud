@@ -14,7 +14,7 @@
 #endif
 
 using namespace ymd;
-using namespace ymd::drivers;
+using namespace ymd::drivers::drv8323;
 
 using Error = DRV8323R::Error;
 

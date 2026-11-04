@@ -125,34 +125,14 @@ struct [[nodiscard]] PinTag final{
 };
 
 
-template<size_t I>
-requires (I < 16)
-static constexpr auto PA(){
-    return PinTag<PortSource('A'), I>();
-}
+#define DEF_PORT_DEFINES(category, max_num)\
+template<size_t I>\
+requires (I < max_num)\
+using P ## category = hal::PinTag<hal::PortSource((#category)[0]), I>;\
 
-template<size_t I>
-requires (I < 16)
-static constexpr auto PB(){
-    return PinTag<PortSource('B'), I>();
-}
-
-template<size_t I>
-requires (I < 16)
-static constexpr auto PC(){
-    return PinTag<PortSource('C'), I>();
-}
-
-template<size_t I>
-requires (I < 16)
-static constexpr auto PD(){
-    return PinTag<PortSource('D'), I>();
-}
-
-template<size_t I>
-requires (I < 16)
-static constexpr auto PE(){
-    return PinTag<PortSource('E'), I>();
-}
-
+DEF_PORT_DEFINES(A, 16)
+DEF_PORT_DEFINES(B, 16)
+DEF_PORT_DEFINES(C, 16)
+DEF_PORT_DEFINES(D, 16)
+DEF_PORT_DEFINES(E, 16)
 }

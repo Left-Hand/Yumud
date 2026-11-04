@@ -24,7 +24,7 @@
 
 
 #include "drivers/encoder/magnetic/VCE2755/vce2755.hpp"
-#include "drivers/gatedrv/DRV832X/DRV8323h.hpp"
+#include "drivers/gatedrv/drv832x/drv8323h.hpp"
 
 #include "middlewares/repl/repl.hpp"
 #include "middlewares/repl/repl_server.hpp"
@@ -190,8 +190,79 @@ static void setup_timer(){
 
 
 __attribute__((optimize("Os")))
+static void set_drv8323_7level(hal::PinErased pin, const drivers::drv8323::SevenLevel level){
+    using namespace drivers::drv8323;
+    using Level = SevenLevel;
+
+    switch(level){
+        case Level::Gnd:
+            pin.mode_outpp();
+            pin.set_low();
+            break;
+        case Level::PullDown18k:
+            pin.mode_inpd();
+            pin.set_low();
+            break;
+        case Level::PullDown75k:
+            pin.mode_inpd();
+            pin.set_low();
+            break;
+        case Level::HiZ:
+            pin.mode_inflt();
+            pin.set_low();
+            break;
+        case Level::PullUp75k:
+            pin.mode_inpu();
+            pin.set_high();
+            break;
+        case Level::PullUp18k:
+            pin.mode_inpu();
+            pin.set_high();
+            break;
+        case Level::Vdd:
+            pin.mode_outpp();
+            pin.set_high();
+            break;
+    }
+}
+
+__attribute__((optimize("Os")))
+static void set_drv8323_4level(hal::PinErased pin, const drivers::drv8323::FourLevel level){
+    using namespace drivers::drv8323;
+    using Level = FourLevel;
+
+    switch(level){
+        case Level::Gnd:
+            pin.mode_outpp();
+            pin.set_low();
+            break;
+        case Level::PullDown47k:
+            pin.mode_inpd();
+            pin.set_low();
+            break;
+        case Level::HiZ:
+            pin.mode_inflt();
+            pin.set_low();
+            break;
+        case Level::Vdd:
+            pin.mode_outpp();
+            pin.set_high();
+            break;
+    }
+}
+
+namespace exphal{
+
+template<size_t I>
+requires (I < 16)
+using PA = hal::PinTag<hal::PortSource('A'), I>;
+
+}
+
+
+__attribute__((optimize("Os")))
 static void setup_drv8323(){
-    auto drv8323_en_pin_ = hal::PA<11>().into();
+    auto drv8323_en_pin_ = exphal::PA<11>().into();
     auto drv8323_slp_pin_ = hal::PA<12>().into();
     auto drv8323_nfault_pin_ = hal::PA<6>().into();
     drv8323_nfault_pin_.mode_inpu();
@@ -201,38 +272,19 @@ static void setup_drv8323(){
     drv8323_slp_pin_.mode_outpp();
     drv8323_slp_pin_.set_low();
 
-    auto drv8323_mode_pin_      = hal::PB<4>().into();
+    auto drv8323_pwmmode_pin_      = hal::PB<4>().into();
     auto drv8323_vds_pin_       = hal::PB<3>().into();
     auto drv8323_idrive_pin_    = hal::PB<5>().into();
     auto drv8323_gain_pin_      = hal::PA<15>().into();
 
-    drv8323_mode_pin_.mode_outpp();      //6x pwm
-    drv8323_mode_pin_.set_low();      //6x pwm
-    // drv8323_mode_pin_.outpp(HIGH);    //independent
 
-    // drv8323_gain_pin_.mode_outpp();
-    // drv8323_gain_pin_.set_low();
-    // drv8323_gain_pin_.mode_outpp();
-    // drv8323_gain_pin_.set_low();
-    // drv8323_gain_pin_.inpd();//10x
-    // drv8323_gain_pin_.mode_inflt();//20x
-
-    //40x
-    drv8323_gain_pin_.mode_outpp();
-    drv8323_gain_pin_.set_high();
+    using namespace drivers;
 
 
-    //使用更小的拉灌电流有助于减小mcu侧的adc毛刺
-    // drv8323_idrive_pin_.outpp(HIGH);//Sink 2A / Source1A
-    drv8323_idrive_pin_.mode_inpu();
-    // drv8323_idrive_pin_.mode_inflt();//Sink 240mA/ Source 120mA
-    // drv8323_idrive_pin_.mode_outpp();
-    // drv8323_idrive_pin_.set_low();
-
-
-    drv8323_vds_pin_.mode_outpp(); //10A保护
-    drv8323_vds_pin_.set_low(); //10A保护
-    // drv8323_vds_pin_.outpp(HIGH); //dangerous no ocp protect!!!!
+    set_drv8323_4level(drv8323_pwmmode_pin_.erase(), drv8323::PWMMODE_6X_LVL);
+    set_drv8323_7level(drv8323_idrive_pin_.erase(), drv8323::IDRIVE_MAXIUM_LVL);
+    set_drv8323_4level(drv8323_gain_pin_.erase(), drv8323::AMPLIFIER_GAIN_40X_LVL);
+    set_drv8323_7level(drv8323_vds_pin_.erase(), drv8323::VDS_OCP_60mV_LVL);
 }
 
 
