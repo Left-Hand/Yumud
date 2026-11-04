@@ -279,7 +279,7 @@ struct [[nodiscard]] WriteParam final{
     constexpr std::array<uint8_t, 8> to_u8x8() const {
         alignas(4) auto && buf = make_head_and_0x00(static_cast<uint8_t>(Command::WriteParam));
         buf[1] = static_cast<uint8_t>(param_id);
-        for(int i = 0; i < 6; ++i) {
+        for(size_t i = 0; i < 6; ++i) {
             buf[i + 2] = param_value[i];
         }
         return buf;
@@ -312,7 +312,7 @@ struct [[nodiscard]] WriteSettingParam final{
         alignas(4) auto && buf = make_head_and_0x00(static_cast<uint8_t>(Command::WriteSettingParam));
         buf[1] = static_cast<uint8_t>(static_cast<uint16_t>(setting_param_id) & 0xFF);
         buf[2] = static_cast<uint8_t>(static_cast<uint16_t>(setting_param_id) >> 8);
-        for(int i = 0; i < 5; ++i) {
+        for(size_t i = 0; i < 5; ++i) {
             buf[i + 3] = param_data[i];
         }
         return buf;
@@ -637,7 +637,7 @@ struct [[nodiscard]] SaveSettingParam final{
 namespace param_msgs{
 static constexpr auto WRITE_PARAM_COMMAND = Command::WriteParam;
 
-struct PositionLoopPid{
+struct [[nodiscard]] PositionLoopPid final{
     static constexpr ParamId PARAM_ID = ParamId::SetPositionLoopPid;
 
     KpCode kp_code;
@@ -655,7 +655,7 @@ struct PositionLoopPid{
 };
 
 
-struct SpeedLoopPid{
+struct [[nodiscard]] SpeedLoopPid final{
     static constexpr ParamId PARAM_ID = ParamId::SetSpeedLoopPid;
 
     KpCode kp_code;
@@ -673,7 +673,7 @@ struct SpeedLoopPid{
 };
 
 
-struct CurrentLoopPid{
+struct [[nodiscard]] CurrentLoopPid final{
     static constexpr ParamId PARAM_ID = ParamId::SetCurrentLoopPid;
 
     KpCode kp_code;
@@ -693,185 +693,5 @@ struct CurrentLoopPid{
 
 }
 
-
-
-
-struct FrameFactory{
-    const NodeId motor_id;
-
-    // 电机状态控制命令
-    constexpr hal::CanClassicFrame 
-    get_status1_and_errors() const {
-        auto && buf = make_head_and_0x00(static_cast<uint8_t>(Command::GetStatus1AndErrors));
-        return make_can_frame(std::move(buf));
-    }
-
-    constexpr hal::CanClassicFrame 
-    clear_errors() const {
-        auto && buf = make_head_and_0x00(static_cast<uint8_t>(Command::ClearErrors));
-        return make_can_frame(std::move(buf));
-    }
-
-    constexpr hal::CanClassicFrame 
-    get_status2() const {
-        auto && buf = make_head_and_0x00(static_cast<uint8_t>(Command::GetStatus2));
-        return make_can_frame(std::move(buf));
-    }
-
-    constexpr hal::CanClassicFrame 
-    get_status3() const {
-        auto && buf = make_head_and_0x00(static_cast<uint8_t>(Command::GetStatus3));
-        return make_can_frame(std::move(buf));
-    }
-
-    constexpr hal::CanClassicFrame 
-    motor_off() const {
-        auto && buf = make_head_and_0x00(static_cast<uint8_t>(Command::MotorOff));
-        return make_can_frame(std::move(buf));
-    }
-
-    constexpr hal::CanClassicFrame 
-    motor_on() const {
-        auto && buf = make_head_and_0x00(static_cast<uint8_t>(Command::MotorOn));
-        return make_can_frame(std::move(buf));
-    }
-
-    constexpr hal::CanClassicFrame 
-    motor_stop() const {
-        auto && buf = make_head_and_0x00(static_cast<uint8_t>(Command::MotorStop));
-        return make_can_frame(std::move(buf));
-    }
-
-    constexpr hal::CanClassicFrame 
-    manipulate_braker(const req_msgs::ManipulateBraker & msg) const {
-        return make_can_frame(msg.to_u8x8());
-    }
-
-    constexpr hal::CanClassicFrame 
-    openloop_control(const req_msgs::OpenloopControl & msg) const {
-        return make_can_frame(msg.to_u8x8());
-    }
-
-    constexpr hal::CanClassicFrame 
-    torque_closed_loop_control(const req_msgs::TorqueClosedLoopControl & msg) const {
-        return make_can_frame(msg.to_u8x8());
-    }
-
-    constexpr hal::CanClassicFrame 
-    speed_closed_loop_control(const req_msgs::SpeedClosedLoopControl & msg) const {
-        return make_can_frame(msg.to_u8x8());
-    }
-
-    constexpr hal::CanClassicFrame 
-    multi_turn_pos_closed_loop_control1(const req_msgs::MultiTurnPosClosedLoopControl1 & msg) const {
-        return make_can_frame(msg.to_u8x8());
-    }
-
-    constexpr hal::CanClassicFrame 
-    multi_turn_pos_closed_loop_control2(const req_msgs::MultiTurnPosClosedLoopControl2 & msg) const {
-        return make_can_frame(msg.to_u8x8());
-    }
-
-    constexpr hal::CanClassicFrame 
-    solo_turn_pos_closed_loop_control1(const req_msgs::SoloTurnPosClosedLoopControl1 & msg) const {
-        return make_can_frame(msg.to_u8x8());
-    }
-
-    constexpr hal::CanClassicFrame 
-    solo_lap_position_control2(const req_msgs::SoloLapPositionControl2 & msg) const {
-        return make_can_frame(msg.to_u8x8());
-    }
-
-    constexpr hal::CanClassicFrame 
-    incremental_pos_closed_loop_control1(const req_msgs::IncrementalPosClosedLoopControl1 & msg) const {
-        return make_can_frame(msg.to_u8x8());
-    }
-
-    constexpr hal::CanClassicFrame 
-    incremental_pos_closed_loop_control2(const req_msgs::IncrementalPosClosedLoopControl2 & msg) const {
-        return make_can_frame(msg.to_u8x8());
-    }
-
-    constexpr hal::CanClassicFrame 
-    read_param(const req_msgs::ReadParam & msg) const {
-        return make_can_frame(msg.to_u8x8());
-    }
-
-    template<typename ParamMsg>
-    constexpr hal::CanClassicFrame 
-    write_param(const ParamMsg & msg) const {
-        alignas(4) std::array<uint8_t, 8> buf;
-        buf[0] = static_cast<uint8_t>(Command::WriteParam);
-        buf[1] = static_cast<uint8_t>(ParamMsg::PARAM_ID);
-        msg.fill_bytes(std::span<uint8_t, 6>(buf.data() + 2, 6));
-        return make_can_frame(std::move(buf));
-    }
-
-    constexpr hal::CanClassicFrame 
-    read_encoder_data() const {
-        auto && buf = make_head_and_0x00(static_cast<uint8_t>(Command::ReadEncoderData));
-        return make_can_frame(std::move(buf));
-    }
-
-    constexpr hal::CanClassicFrame 
-    calibrate_encoder() const {
-        auto && buf = make_head_and_0x00(static_cast<uint8_t>(Command::CalibrateEncoder));
-        return make_can_frame(std::move(buf));
-    }
-
-    constexpr hal::CanClassicFrame 
-    set_current_as_zero_point_rom() const {
-        auto && buf = make_head_and_0x00(static_cast<uint8_t>(Command::SetCurrentAsZeroPointRom));
-        return make_can_frame(std::move(buf));
-    }
-
-    constexpr hal::CanClassicFrame 
-    read_multi_turn_angle() const {
-        auto && buf = make_head_and_0x00(static_cast<uint8_t>(Command::ReadMultiTurnAngle));
-        return make_can_frame(std::move(buf));
-    }
-
-    constexpr hal::CanClassicFrame 
-    read_single_turn_angle() const {
-        auto && buf = make_head_and_0x00(static_cast<uint8_t>(Command::ReadSingleTurnAngle));
-        return make_can_frame(std::move(buf));
-    }
-
-    constexpr hal::CanClassicFrame 
-    set_current_as_zero_point_ram() const {
-        auto && buf = make_head_and_0x00(static_cast<uint8_t>(Command::SetCurrentAsZeroPointRam));
-        return make_can_frame(std::move(buf));
-    }
-
-    constexpr hal::CanClassicFrame 
-    read_setting_param(const req_msgs::ReadSettingParam & msg) const {
-        return make_can_frame(msg.to_u8x8());
-    }
-
-    constexpr hal::CanClassicFrame 
-    write_setting_param(const req_msgs::WriteSettingParam & msg) const {
-        return make_can_frame(msg.to_u8x8());
-    }
-
-    constexpr hal::CanClassicFrame 
-    save_setting_param() const {
-        auto && buf = make_head_and_0x00(static_cast<uint8_t>(Command::SaveSettingParam));
-        return make_can_frame(std::move(buf));
-    }
-
-    constexpr hal::CanClassicFrame 
-    reboot() const {
-        auto && buf = make_head_and_0x00(static_cast<uint8_t>(Command::Reboot));
-        return make_can_frame(std::move(buf));
-    }
-
-private:
-    constexpr hal::CanClassicFrame make_can_frame(std::array<uint8_t, 8> && u8x8) const {
-        return hal::CanClassicFrame::from_parts(
-            motor_id.to_canid(),
-            hal::CanClassicPayload::from_u8x8(u8x8)
-        );
-    }
-};
 
 }

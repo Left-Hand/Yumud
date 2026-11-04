@@ -13,9 +13,12 @@ class OutputStream;
 
 namespace math{
 struct alignas(4) [[nodiscard]] fp32 final{
-	using Self = fp32;
 
-    struct Fields{
+    static constexpr uint32_t NONSIGN_MASK = 0x7fffffff;
+    static constexpr uint32_t NAN_BITS = 0x7fc00000;
+    static constexpr uint32_t INFINITY_BITS = 0x7F800000;
+
+    struct [[nodiscard]] Fields final{
         uint32_t mant:23;
         uint32_t exp:8;
         uint32_t sign:1;
@@ -42,21 +45,48 @@ struct alignas(4) [[nodiscard]] fp32 final{
 		return std::bit_cast<uint32_t>(*this);
 	}
 
-    [[nodiscard]] constexpr Self zero() const noexcept {
-        return std::bit_cast<Self>(uint32_t(0));
+    [[nodiscard]] constexpr fp32 zero() const noexcept {
+        return std::bit_cast<fp32>(uint32_t(0));
     }
 
-	[[nodiscard]] constexpr std::partial_ordering compare(const fp32 other) noexcept {
-		return float(*this) <=> float(other);
+    
+	[[nodiscard]] constexpr std::partial_ordering operator <=> (const fp32 other) const noexcept {
+        return float(*this) <=> float(other);
 	}
+
+	[[nodiscard]] constexpr bool operator == (const fp32 & other) const noexcept = default;
+
+    [[nodiscard]] constexpr std::partial_ordering compare(const fp32 other) const noexcept {
+        return *this <=> other;
+    }
+
+
+	[[nodiscard]] static consteval fp32 from_nan(){
+		return fp32::from_bits(NAN_BITS);
+	}
+
+	[[nodiscard]] static consteval fp32 from_infinity(){
+		return fp32::from_bits(INFINITY_BITS);
+	}
+
 
 	[[nodiscard]] constexpr bool is_nan() const noexcept {
-		return std::bit_cast<uint32_t>(*this) == 0x7fc00000;
+		return (std::bit_cast<uint32_t>(*this) & NONSIGN_MASK) == NAN_BITS;
 	}
 
-	[[nodiscard]] static consteval Self from_nan(){
-		return Self::from_bits(0x7fc00000);
+	[[nodiscard]] constexpr fp32 flip_sign() const noexcept {
+		return fp32::from_bits(std::bit_cast<uint32_t>(*this) ^ 0x80000000);
 	}
+
+
+	[[nodiscard]] constexpr bool is_infinity() const noexcept {
+		return (std::bit_cast<uint32_t>(*this) & NONSIGN_MASK) == INFINITY_BITS;
+	}
+
+    [[nodiscard]] constexpr bool is_special() const noexcept {
+        //keep arithmetic 'or' for branchless
+        return is_nan() | is_infinity();
+    }
 
     [[nodiscard]] explicit constexpr operator float() const noexcept {
         return std::bit_cast<float>(*this);
