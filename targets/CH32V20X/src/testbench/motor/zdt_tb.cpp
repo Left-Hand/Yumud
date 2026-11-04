@@ -43,8 +43,10 @@ void zdt_main(){
         .force_sync(EN)
         .finalize();
 
-    zdtmotor::ZdtFrameFactory factory1 = zdtmotor::ZdtFrameFactory::with_node_id(1);
-    zdtmotor::ZdtFrameFactory factory2 = zdtmotor::ZdtFrameFactory::with_node_id(2);
+    constexpr auto id1 = zdtmotor::NodeId::from_u8(1);
+    constexpr auto id2 = zdtmotor::NodeId::from_u8(2);
+    constexpr auto factory1 = zdtmotor::ZdtFrameFactory::with_node_id(id1);
+    constexpr auto factory2 = zdtmotor::ZdtFrameFactory::with_node_id(id2);
 
     #if PHY_SEL == PHY_SEL_UART
     COMM_UART.init({

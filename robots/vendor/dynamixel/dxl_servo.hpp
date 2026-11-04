@@ -1,6 +1,6 @@
 #pragma once
 
-#include "dynamixel_newtype.hpp"
+#include "dynamixel_types.hpp"
 
 namespace ymd::robots::dxl{
 
@@ -44,7 +44,7 @@ static constexpr uint8_t ADDR_MOVING_STATUS = 123;
 static constexpr uint8_t ADDR_PRESENT_TEMPERATURE = 146;
 
 
-enum class CtrlMode:uint8_t{
+enum class [[nodiscard]] CtrlMode:uint8_t{
     // see https://emanual.robotis.com/docs/en/dxl/x/xc330-t288/#operating-mode11
     // 0	Current Control Mode	
     // DYNAMIXEL only controls current(torque) regardless of speed and position. 

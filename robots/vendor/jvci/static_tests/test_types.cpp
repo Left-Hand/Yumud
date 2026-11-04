@@ -9,7 +9,7 @@ using namespace ymd::robots::jvci;
 namespace {
 
 // 测试强类型转换
-[[maybe_unused]] static void test_newtype() {
+[[maybe_unused]] static void test_types() {
     {
         // PositionCode 正值测试
         static constexpr auto p1 = PositionCode::from_degrees(360.5f);

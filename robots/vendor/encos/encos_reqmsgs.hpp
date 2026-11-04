@@ -1,4 +1,4 @@
-#include "encos_newtype.hpp"
+#include "encos_types.hpp"
 
 
 namespace ymd::robots::encos{
