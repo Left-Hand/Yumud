@@ -1,4 +1,4 @@
-#include "script_primitive.hpp"
+#include "../script_primitive.hpp"
 
 using namespace ymd;
 using namespace ymd::script;

@@ -33,6 +33,7 @@ struct [[nodiscard]] Register final{
     }
 
     constexpr Resolution resolution() const noexcept{return Resolution{resolution_kind};}
+    constexpr bool is_quantity_inlined() const noexcept{return inline_quantity != 0;} 
 };
 
 struct [[nodiscard]] Error final{
@@ -63,15 +64,25 @@ struct [[nodiscard]] TunneledStream final{
 struct [[nodiscard]] SubframeType final{
     using Self = SubframeType;
     using Category = SubframeCategory;
-    uint8_t alternate:4;
-    Category category:4;
+
+    uint8_t bits;
+    // uint8_t alternate_bits:4;
+    // Category category:4;
 
     static constexpr Self from_u8_unchecked(uint8_t b){
         return std::bit_cast<Self>(b);
     }
 
+    [[nodiscard]] constexpr uint8_t alternate() const noexcept{
+        return std::bit_cast<uint8_t>(*this) & 0x0f;
+    }
+
+    [[nodiscard]] constexpr Category category() const noexcept{
+        return static_cast<Category>((std::bit_cast<uint8_t>(*this) >> 4) & 0x0f);
+    }
+
     [[nodiscard]] constexpr bool is_register_subframe() const noexcept{
-        switch(category){
+        switch(category()){
             case Category::Write: 
             case Category::Read: 
             case Category::Reply: return true;
@@ -81,7 +92,7 @@ struct [[nodiscard]] SubframeType final{
     }
 
     [[nodiscard]] constexpr bool is_error_subframe() const noexcept{
-        switch(category){
+        switch(category()){
             case Category::Error: return true;
             default: return false;
         }
@@ -90,7 +101,7 @@ struct [[nodiscard]] SubframeType final{
 
     template<typename T>
     [[nodiscard]] constexpr T alternate_as() const noexcept{
-        uint8_t al = std::bit_cast<uint8_t>(*this) & 0x0f;
+        uint8_t al = alternate();
         return std::bit_cast<T>(al);
     }
 };
@@ -139,7 +150,11 @@ struct [[nodiscard]] Value final{
 };
 
 
-static constexpr uint8_t * u8ptr_push_varuint(uint8_t * cursor, uint32_t value){
+static constexpr uint8_t * u8ptr_push_varuint(
+    uint8_t * __restrict cursor, 
+    const uint8_t * __restrict sentinel, 
+    uint32_t value
+){
     while(true){
         uint8_t this_byte = value & 0x7f;
         value >>= 7;
@@ -149,6 +164,9 @@ static constexpr uint8_t * u8ptr_push_varuint(uint8_t * cursor, uint32_t value){
             *cursor++ = this_byte;
             break;
         }
+
+        if(cursor >= sentinel) return cursor;
+
     }
     return cursor;
 }
@@ -176,13 +194,31 @@ u8ptr_try_pop_varuint(const uint8_t*& cursor, const uint8_t * sentinel) {
     return result;
 }
 
+struct RegisterSerializeBuilder{
+    using Self = RegisterSerializeBuilder;
+    uint8_t * cursor;
+    const uint8_t * sentinel;
+
+
+        // let write_command = self.base_command + new_resolution.type_code();
+
+        // let start_size = frame.size();
+
+        // if count <= 3 {
+        //     // Short form: command encodes count in lower 2 bits
+        //     frame.write_u8(write_command + count as u8);
+        // } else {
+        //     // Long form: count follows command byte
+        //     frame.write_u8(write_command);
+        //     frame.write_u8(count as u8);
+        // }
+};
+
 namespace subframes{
 
 struct Register{
 
 };
-
-}
 
 struct [[nodiscard]] FrameParser final{
     using Self = FrameParser;
@@ -240,4 +276,5 @@ struct [[nodiscard]] FrameParser final{
 };
 
 
+}
 }

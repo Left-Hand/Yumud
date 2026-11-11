@@ -32,12 +32,12 @@ static constexpr Result<void, typename Serializer::Error> serialize_u16_args(
 template<typename Serializer>
 static constexpr Result<void, typename Serializer::Error> serialize_rtu_header(
     Serializer & srz,
-    const uint8_t node_id,
-    const uint8_t func_code
+    const NodeId node_id,
+    const FunctionCode func_code
 ){
     const std::array<uint8_t, 2> buf = {
-        static_cast<uint8_t>(node_id),
-        func_code
+        node_id.bits,
+        func_code.bits
     };
 
     if(const auto res = srz.push_bytes(buf); 
@@ -104,10 +104,10 @@ static constexpr Result<void, typename Serializer::Error>
 serialize_rtu_msg(
     Serializer & srz,
     const Msg & msg,
-    const uint8_t node_id
+    const NodeId node_id
 ){
     if(const auto res = serialize_rtu_header(
-        srz, node_id, std::bit_cast<uint8_t>(Msg::FUNC_CODE)
+        srz, node_id, Msg::FUNC_CODE
     ); res.is_err()) return Err(res.unwrap_err());
 
 
@@ -120,29 +120,6 @@ serialize_rtu_msg(
 
     return Ok();
 }
-
-
-
-
-#if 0
-struct [[nodiscard]] TcpHeader final{
-
-    struct Parts{
-        uint16_t transaction_id;
-        uint8_t unit_id;
-        uint8_t context_length;
-        uint8_t func_code;
-    };
-
-
-    template<typename Serializer>
-    constexpr Result<void, typename Serializer::Error> serialize(
-        Serializer & srz
-    ) const {
-
-    }
-};
-#endif
 
 
 
@@ -159,7 +136,7 @@ static constexpr Result<void, typename Serializer::Error> serialize_tcp_msg(
 ) {
     {
         //  预计算PDU长度 
-        const uint16_t mbap_length = 2 + msg.context_length();
+        const uint16_t mbap_length = 2 + msg.body_length();
         const uint8_t func_code = std::bit_cast<uint8_t>(Msg::FUNC_CODE);
 
         // 长度字段不能超过 Modbus-TCP 限制（理论最大 253）

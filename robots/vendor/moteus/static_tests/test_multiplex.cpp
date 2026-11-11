@@ -9,19 +9,19 @@ namespace{
 [[maybe_unused]] static void test_subframe_type(){
     {
         static constexpr auto ft = SubframeType::from_u8_unchecked(0x28);
-        static_assert(ft.category == SubframeCategory::Reply);
+        static_assert(ft.category() == SubframeCategory::Reply);
     }
 
     {
         static constexpr auto ft = SubframeType::from_u8_unchecked(0x30);
-        static_assert(ft.category == SubframeCategory::Error);
+        static_assert(ft.category() == SubframeCategory::Error);
         static constexpr auto al = ft.alternate_as<subframe_alternate::Error>();
         static_assert(al.is_read == false);
     }
 
     {
         static constexpr auto ft = SubframeType::from_u8_unchecked(0x01);
-        static_assert(ft.category == SubframeCategory::Write);
+        static_assert(ft.category() == SubframeCategory::Write);
         static constexpr auto al = ft.alternate_as<subframe_alternate::Register>();
         static_assert(al.inline_quantity == 1);
         static_assert(al.resolution() == RESOLUTION_INT8);
@@ -31,14 +31,14 @@ namespace{
 
 
 [[maybe_unused]] static void test_write_varuint(){
-    using Storage =  std::array<uint8_t, 8>;
+    using Storage =  std::array<uint8_t, 5>;
     struct Procedure{
         Storage buf;
         size_t len;
 
         static constexpr Procedure make(const uint32_t x){
             Procedure p;
-            p.len = u8ptr_push_varuint(p.buf.begin(), x) - p.buf.begin();
+            p.len = u8ptr_push_varuint(p.buf.begin(), p.buf.end(), x) - p.buf.begin();
             return p;
         }
 

@@ -9,6 +9,15 @@
 
 namespace ymd::robots::briter{
 
+struct NodeId{
+    uint8_t bits;
+
+    constexpr modbus::NodeId into_modbus() const {return {bits};}
+    constexpr hal::CanStdId into_canid() const {
+        return hal::CanStdId::from_u11(bits);
+    }
+};
+
 struct [[nodiscard]] ErasedFrame{
     using Self = ErasedFrame;
 
@@ -22,13 +31,13 @@ struct [[nodiscard]] ErasedFrame{
     };
 
 
-    uint8_t node_id;
+    NodeId node_id;
     OpCode op_code;
     uint16_t item_id;
     uint32_t arg;
 
     static constexpr ErasedFrame 
-    from_write_0(const uint8_t node_id, uint16_t item_id) {
+    from_write_0(const NodeId node_id, uint16_t item_id) {
         return ErasedFrame{
             .node_id = node_id,
             .op_code = OpCode::Write0,
@@ -38,7 +47,7 @@ struct [[nodiscard]] ErasedFrame{
     }
 
     static constexpr ErasedFrame 
-    from_write_16(const uint8_t node_id, uint16_t item_id, const uint16_t value) {
+    from_write_16(const NodeId node_id, uint16_t item_id, const uint16_t value) {
         return ErasedFrame{
             .node_id = node_id,
             .op_code = OpCode::Write16,
@@ -48,7 +57,7 @@ struct [[nodiscard]] ErasedFrame{
     }
 
     static constexpr ErasedFrame 
-    from_read_16(const uint8_t node_id, uint16_t item_id) {
+    from_read_16(const NodeId node_id, uint16_t item_id) {
         return ErasedFrame{
             .node_id = node_id,
             .op_code = OpCode::Read16,
@@ -59,7 +68,7 @@ struct [[nodiscard]] ErasedFrame{
 
 
     static constexpr ErasedFrame 
-    from_write_32(const uint8_t node_id, uint16_t item_id, const uint32_t value) {
+    from_write_32(const NodeId node_id, uint16_t item_id, const uint32_t value) {
         return ErasedFrame{
             .node_id = node_id,
             .op_code = OpCode::Write32,
@@ -69,7 +78,7 @@ struct [[nodiscard]] ErasedFrame{
     }
 
     static constexpr ErasedFrame 
-    from_read_32(const uint8_t node_id, uint16_t item_id) {
+    from_read_32(const NodeId node_id, uint16_t item_id) {
         return ErasedFrame{
             .node_id = node_id,
             .op_code = OpCode::Read32,
@@ -99,7 +108,7 @@ struct [[nodiscard]] ErasedFrame{
                     .reg_address = item_id,
                     .reg_value = static_cast<uint16_t>(arg)
                 };
-                return modbus::serialize_rtu_msg(srz, msg, node_id);
+                return modbus::serialize_rtu_msg(srz, msg, node_id.into_modbus());
             }
             case OpCode::Write32:{
                 std::array<uint16_t, 2> buf{
@@ -111,21 +120,21 @@ struct [[nodiscard]] ErasedFrame{
                     .base_address = item_id,
                     .reg_values = std::span(buf)
                 };
-                return modbus::serialize_rtu_msg(srz, msg, node_id);
+                return modbus::serialize_rtu_msg(srz, msg, node_id.into_modbus());
             }
             case OpCode::Read16:{
                 const auto msg = modbus::req_msgs::ReadInputRegisters{
                     .base_address = item_id,
                     .quantity = 1
                 };
-                return modbus::serialize_rtu_msg(srz, msg, node_id);
+                return modbus::serialize_rtu_msg(srz, msg, node_id.into_modbus());
             }
             case OpCode::Read32:{
                 const auto msg = modbus::req_msgs::ReadInputRegisters{
                     .base_address = item_id,
                     .quantity = 2
                 };
-                return modbus::serialize_rtu_msg(srz, msg, node_id);
+                return modbus::serialize_rtu_msg(srz, msg, node_id.into_modbus());
             }
         }
 
@@ -165,8 +174,7 @@ struct [[nodiscard]] ErasedFrame{
 
         const size_t len = cursor.ptr - u8x8.data();
         return hal::CanClassicFrame::from_parts(
-            //TODO check canid type
-            hal::CanStdId::from_u11(node_id),
+            node_id.into_canid(),
             hal::CanClassicPayload::from_u8x8(u8x8, hal::ClassicCanDlc::from_length(len))
         );
     }

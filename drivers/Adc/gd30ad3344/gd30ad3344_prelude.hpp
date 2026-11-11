@@ -114,6 +114,7 @@ struct [[nodiscard]] GD30AD3344_Prelude{
 
     static_assert(sizeof(ConfCode) == 2);
 
+    static_assert(ConfCode::from_default().to_u16() == 0x058b);
 };
 
 

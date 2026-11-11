@@ -71,7 +71,7 @@ struct [[nodiscard]] Serializer final{
 
     {
         // [RTU] 读线圈响应 (0x01) - 返回2个线圈状态
-        constexpr uint8_t node_id = 1;
+        constexpr auto node_id = NodeId{1};
         constexpr auto srz = []{
             auto ret = Serializer{};
             static constexpr uint8_t values[] = {0x03}; // 2个线圈ON
@@ -122,7 +122,7 @@ struct [[nodiscard]] Serializer final{
 
     {
         // [RTU] 读离散输入响应 (0x02) - 返回8个离散输入状态
-        constexpr uint8_t node_id = 1;
+        constexpr auto node_id = NodeId{1};
         constexpr auto srz = []{
             auto ret = Serializer{};
             static constexpr uint8_t values[] = {0xAA}; // 交替的ON/OFF
@@ -147,7 +147,7 @@ struct [[nodiscard]] Serializer final{
     
     {
         // [RTU] 读保持寄存器响应 (0x03) - 返回2个寄存器值
-        constexpr uint8_t node_id = 1;
+        constexpr auto node_id = NodeId{1};
         constexpr auto srz = []{
             auto ret = Serializer{};
             static constexpr uint16_t values[] = {0x000A, 0x0102};
@@ -260,7 +260,7 @@ struct [[nodiscard]] Serializer final{
 
     {
         // [RTU] 读输入寄存器响应 (0x04) - 返回1个寄存器值
-        constexpr uint8_t node_id = 1;
+        constexpr auto node_id = NodeId{1};
         constexpr auto srz = []{
             auto ret = Serializer{};
             static constexpr uint16_t values[] = {0x05DC}; // 1500 decimal
@@ -290,7 +290,7 @@ struct [[nodiscard]] Serializer final{
         constexpr auto srz = []{
             auto ret = Serializer{};
             const auto msg = resp_msgs::WriteSingleCoil{
-                .coil_addr = 0x0000,
+                .coil_address = 0x0000,
                 .coil_value = 0xFF00,  // ON
             };
             serialize_tcp_msg(ret, msg, unitid, 0x00C2).unwrap();
@@ -318,7 +318,7 @@ struct [[nodiscard]] Serializer final{
         constexpr auto srz = []{
             auto ret = Serializer{};
             const auto msg = resp_msgs::WriteSingleCoil{
-                .coil_addr = 0x0000,
+                .coil_address = 0x0000,
                 .coil_value = 0x0000,  // OFF
             };
             serialize_tcp_msg(ret, msg, unitid, 0x00C3).unwrap();
@@ -342,11 +342,11 @@ struct [[nodiscard]] Serializer final{
 
     {
         // [RTU] 写单个线圈响应 (0x05) - 地址10，值ON
-        constexpr uint8_t node_id = 1;
+        constexpr auto node_id = NodeId{1};
         constexpr auto srz = []{
             auto ret = Serializer{};
             const auto msg = resp_msgs::WriteSingleCoil{
-                .coil_addr = 0x000A,  // 地址10
+                .coil_address = 0x000A,  // 地址10
                 .coil_value = 0xFF00,  // ON
             };
             serialize_rtu_msg(ret, msg, node_id).unwrap();
@@ -368,7 +368,7 @@ struct [[nodiscard]] Serializer final{
 
     {
         // [RTU] 写单个寄存器响应 (0x06) - 地址2，值255
-        constexpr uint8_t node_id = 1;
+        constexpr auto node_id = NodeId{1};
         constexpr auto srz = []{
             auto ret = Serializer{};
             const auto msg = resp_msgs::WriteSingleHoldingRegister{
@@ -423,7 +423,7 @@ struct [[nodiscard]] Serializer final{
 
     {
         // [RTU] 写多个线圈响应 (0x0f) - 地址4，写入10个线圈
-        constexpr uint8_t node_id = 1;
+        constexpr auto node_id = NodeId{1};
         constexpr auto srz = []{
             auto ret = Serializer{};
             const auto msg = resp_msgs::WriteMultipleCoils{
@@ -478,7 +478,7 @@ struct [[nodiscard]] Serializer final{
 
     {
         // [RTU] 写多个寄存器响应 (0x10) - 地址4，写入2个寄存器
-        constexpr uint8_t node_id = 1;
+        constexpr auto node_id = NodeId{1};
         constexpr auto srz = []{
             auto ret = Serializer{};
             const auto msg = resp_msgs::WriteMultipleRegisters{
@@ -533,7 +533,7 @@ struct [[nodiscard]] Serializer final{
 
     {
         // [RTU] 报告从机ID响应 - 返回从机ID信息
-        constexpr uint8_t node_id = 5;
+        constexpr auto node_id = NodeId{5};
         constexpr auto srz = []{
             auto ret = Serializer{};
             static constexpr uint8_t data[] = {0x01, 0x02, 0x03, 0x04, 0x05};
@@ -590,7 +590,7 @@ struct [[nodiscard]] Serializer final{
 
     {
         // [RTU] 掩码写寄存器响应 - 地址0x0004，AND掩码0xFF00，OR掩码0x00FF
-        constexpr uint8_t node_id = 1;
+        constexpr auto node_id = NodeId{1};
         constexpr auto srz = []{
             auto ret = Serializer{};
             const auto msg = resp_msgs::MaskWriteRegister{
@@ -651,7 +651,7 @@ struct [[nodiscard]] Serializer final{
 
     {
         // [RTU] 读写多个寄存器响应 - 返回2个寄存器值
-        constexpr uint8_t node_id = 1;
+        constexpr auto node_id = NodeId{1};
         constexpr auto srz = []{
             auto ret = Serializer{};
             static constexpr uint16_t values[] = {0x0001, 0x1234};

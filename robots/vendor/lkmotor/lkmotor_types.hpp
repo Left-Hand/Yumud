@@ -5,7 +5,6 @@
 #include "core/utils/bits/bitfield_proxy.hpp"
 #include "primitive/can/can_frame.hpp"
 
-
 namespace ymd::robots::lkmotor{
 
 enum class [[nodiscard]] Command:uint8_t{
@@ -167,7 +166,7 @@ struct [[nodiscard]] NodeId final{
 };
 
 
-struct [[nodiscard]] ErrorState final{
+struct [[nodiscard]] ErrorFlag final{
     uint8_t under_voltage:1;      // 位0：低电压状态
     uint8_t over_voltage:1;       // 位1：高电压状态
     uint8_t driver_over_temp:1;   // 位2：驱动温度状态
@@ -181,13 +180,13 @@ struct [[nodiscard]] ErrorState final{
         return std::bit_cast<uint8_t>(*this);
     }
 
-    static constexpr ErrorState from_u8(const uint8_t b){
-        return std::bit_cast<ErrorState>(b);
+    static constexpr ErrorFlag from_u8(const uint8_t b){
+        return std::bit_cast<ErrorFlag>(b);
     }
 };
 
 
-struct [[nodiscard]] MotorState final{
+struct [[nodiscard]] MotorStateFlag final{
     uint8_t is_enabled:1;         // 0x00：电机开启；0x10：电机关闭
     uint8_t reserved:7;           // 保留位
 };

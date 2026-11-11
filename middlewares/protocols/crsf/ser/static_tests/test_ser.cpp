@@ -1,12 +1,13 @@
-#include "crsf_ser.hpp"
-#include "../crsf_primitive.hpp"
-#include "../crsf_packed_code.hpp"
+#include "../crsf_ser.hpp"
+#include "../../crsf_primitive.hpp"
+#include "../../crsf_packed_code.hpp"
 
 using namespace ymd;
 using namespace ymd::crsf;
 
-namespace {
 
+
+namespace {
 
 [[maybe_unused]] static void test_ser_funcs(){
     {

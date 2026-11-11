@@ -259,7 +259,7 @@ enum class [[nodiscard]] ElementType:uint8_t{
     B1 = 0b00,
     B2 = 0b01,
     B4 = 0b10,
-    Float = 0b11
+    Fp32 = 0b11
 };
 
 

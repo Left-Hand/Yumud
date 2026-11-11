@@ -147,7 +147,7 @@ void stl06n_main(){
         // DEBUG_PRINTLN(ev.dist_cm, ev.signal_strength.to_dbm());
     };
 
-    auto stl06n_parser_ = stl06n::STL06N_ParseReceiver(lidar_ev_handler);
+    auto stl06n_parser_ = stl06n::ParseState::from_default();
 
 
     #if defined(CH32V20X)
@@ -185,6 +185,9 @@ void stl06n_main(){
                 uint8_t byte;
                 if(lidar_uart_.try_read_byte(byte) == 0) break;
                 stl06n_parser_.push_byte(static_cast<uint8_t>(byte));
+            }
+            if(stl06n_parser_.has_event()){
+                lidar_ev_handler(stl06n_parser_.get_event_then_reset());
             }
         };
 

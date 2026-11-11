@@ -1,6 +1,6 @@
 #pragma once
 
-#include "stl06n_utils.hpp"
+#include "stl06n_primitive.hpp"
 
 namespace ymd::drivers::stl06n{
 

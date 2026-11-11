@@ -1,4 +1,4 @@
-#include "crsf_extended_msgs.hpp"
+#include "../crsf_extended_msgs.hpp"
 
 using namespace ymd;
 using namespace ymd::crsf;

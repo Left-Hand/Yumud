@@ -5,43 +5,83 @@
 
 namespace ymd::cyphal::crc{
 
-[[nodiscard]] static constexpr uint16_t crc16(
-    const std::span<const uint8_t> bytes, 
-    uint16_t value = 0xffffu
-){
-    for(size_t i = 0; i < bytes.size(); ++i){
-        value ^= static_cast<uint16_t>(bytes[i]) << 8u;
-
-        #pragma GCC unroll(8)
-        for(uint8_t bit = 8; bit > 0; --bit){
-            value = (value & 0x8000) ? ((value << 1) ^ 0x1021u) : (value << 1);
-        }
+struct [[nodiscard]] Crc16Builder final{
+    static constexpr Crc16Builder from_default(){
+        Crc16Builder self;
+        self.checksum = 0xffff;
+        return self;
     }
-}
 
-namespace crc32_details{
+    constexpr Crc16Builder push_byte(const uint8_t byte) const noexcept {
+        const std::array<uint8_t, 1> arr = {byte};
+        return this->push_bytes(std::span(arr));
+    }
+
+    constexpr Crc16Builder push_bytes(const std::span<const uint8_t> bytes) const noexcept {
+        auto self = *this;
+        for(size_t i = 0; i < bytes.size(); ++i){
+            self.checksum ^= static_cast<uint16_t>(bytes[i]) << 8u;
+
+            #pragma GCC unroll(8)
+            for(uint8_t bit = 8; bit > 0; --bit){
+                self.checksum = (self.checksum & 0x8000) ? ((self.checksum << 1) ^ 0x1021u) : (self.checksum << 1);
+            }
+        }
+        return self;
+    }
+
+    constexpr uint16_t finalize() const noexcept {
+        return checksum;
+    }
+
+private:
+    uint16_t checksum;
+};
+
+
+struct [[nodiscard]] Crc32Builder final{
     static constexpr uint32_t XOR = 0xffffffffu;
     static constexpr uint32_t REFLECTED_POLY = 0x82f63b78u;
     static constexpr uint32_t RESIDUE = 0xb798b438u;
+
+    static constexpr Crc32Builder from_default(){
+        Crc32Builder self;
+        self.checksum = XOR;
+        return self;
+    }
+
+    constexpr Crc32Builder push_byte(const uint8_t byte) const noexcept {
+        const std::array<uint8_t, 1> arr = {byte};
+        return this->push_bytes(std::span(arr));
+    }
+
+    constexpr Crc32Builder push_bytes(const std::span<const uint8_t> bytes) const noexcept {
+        auto self = *this;
+        for(size_t i = 0; i < bytes.size(); ++i){
+            for(size_t j = 0; j < bytes.size(); ++j){
+                self.checksum ^= static_cast<uint32_t>(bytes[j]);
+                #pragma GCC unroll(8)
+                for(size_t i = 0; i < 8; ++i){
+                    self.checksum = (self.checksum & 0x01u) ? ((self.checksum >> 1) ^ REFLECTED_POLY) : (self.checksum >> 1);
+                }
+            }
+        }
+        return self;
+    }
+
+    constexpr uint16_t finalize() const noexcept {
+        return checksum;
+    }
+
+private:
+    uint32_t checksum;
 };
 
-[[nodiscard]] static constexpr 
-uint32_t crc32c(
-    const std::span<const uint8_t> bytes, 
-    uint32_t value = crc32_details::XOR
-){
-    for(size_t j = 0; j < bytes.size(); ++j){
-        value ^= static_cast<uint32_t>(bytes[j]);
-        #pragma GCC unroll(8)
-        for(size_t i = 0; i < 8; ++i){
-            value = (value & 0x01u) ? ((value >> 1) ^ crc32_details::REFLECTED_POLY) : (value >> 1);
-        }
-    }
-}
 
 
-namespace crc64_details{
-static constexpr std::array<std::uint64_t, 256> TABLE{{
+struct [[nodiscard]] Crc64Builder final{
+
+static constexpr std::array<std::uint64_t, 256> TABLE = {
     0x0000000000000000ULL, 0x42F0E1EBA9EA3693ULL, 0x85E1C3D753D46D26ULL, 0xC711223CFA3E5BB5ULL,
     0x493366450E42ECDFULL, 0x0BC387AEA7A8DA4CULL, 0xCCD2A5925D9681F9ULL, 0x8E224479F47CB76AULL,
     0x9266CC8A1C85D9BEULL, 0xD0962D61B56FEF2DULL, 0x17870F5D4F51B498ULL, 0x5577EEB6E6BB820BULL,
@@ -106,9 +146,8 @@ static constexpr std::array<std::uint64_t, 256> TABLE{{
     0xCF8B0890283E370CULL, 0x8D7BE97B81D4019FULL, 0x4A6ACB477BEA5A2AULL, 0x089A2AACD2006CB9ULL,
     0x14DEA25F3AF9026DULL, 0x562E43B4931334FEULL, 0x913F6188692D6F4BULL, 0xD3CF8063C0C759D8ULL,
     0x5DEDC41A34BBEEB2ULL, 0x1F1D25F19D51D821ULL, 0xD80C07CD676F8394ULL, 0x9AFCE626CE85B507ULL,
-}};
-
-static constexpr std::uint64_t CRC_INITIAL_VALUE = UINT64_MAX;
-}
+};
 
 };
+static constexpr std::uint64_t CRC_INITIAL_VALUE = UINT64_MAX;
+}

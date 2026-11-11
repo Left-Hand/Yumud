@@ -1,4 +1,4 @@
-#include "rmmotor_primitive.hpp"
+#include "../rmmotor_primitive.hpp"
 
 using namespace ymd;
 using namespace ymd::robots::dji;
