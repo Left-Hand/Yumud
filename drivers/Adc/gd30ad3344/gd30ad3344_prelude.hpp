@@ -58,12 +58,6 @@ struct [[nodiscard]] GD30AD3344_Prelude{
         _1000Hz   = 0b111,  // 1000SPS
     };
 
-    // 上拉使能 PULL_UP_EN[3]
-    enum class [[nodiscard]] PullUpEn : uint16_t {
-        Disable    = 0b0,    // 禁用上拉
-        Enable     = 0b1,    // 启用上拉 (默认)
-    };
-
     // 无操作控制 NOP[1:0]
     enum class [[nodiscard]] Nop : uint16_t {
         NOP_00     = 0b00,   // 无效，不更新
