@@ -147,7 +147,7 @@ void stl06n_main(){
         // DEBUG_PRINTLN(ev.dist_cm, ev.signal_strength.to_dbm());
     };
 
-    auto stl06n_parser_ = stl06n::ParseState::from_default();
+    auto stl06n_parser_ = stl06n::RxFramingState::from_default();
 
 
     #if defined(CH32V20X)

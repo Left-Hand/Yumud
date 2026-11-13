@@ -24,7 +24,7 @@ static constexpr hal::CanClassicFrame RM6623_CALIBRATE_CANFRAME =
     );
 
 
-struct [[nodiscard]] RM6623CurrentCodeInterpreter final{
+struct [[nodiscard]] RM6623CurrentCodeConverter final{
     template<typename T>
     static constexpr CurrentCode from_amps_bounded(const T amps){
         const auto bits = rm6623::utils::scale_1000(amps);

@@ -17,14 +17,14 @@ static constexpr T abs_diff(const T a, const T b){
 
 [[maybe_unused]] static void test_codes(){
     {
-        constexpr auto code1 = RM6623CurrentCodeInterpreter::from_amps_bounded(1.0f);
-        static_assert(abs_diff(RM6623CurrentCodeInterpreter::to_amps<float>(code1) ,1.0f) < 1e-3);
+        constexpr auto code1 = RM6623CurrentCodeConverter::from_amps_bounded(1.0f);
+        static_assert(abs_diff(RM6623CurrentCodeConverter::to_amps<float>(code1) ,1.0f) < 1e-3);
 
-        constexpr auto code2 = RM6623CurrentCodeInterpreter::from_amps_bounded(5.0f);
-        static_assert(abs_diff(RM6623CurrentCodeInterpreter::to_amps<float>(code2), 5.0f) < 1e-3);
+        constexpr auto code2 = RM6623CurrentCodeConverter::from_amps_bounded(5.0f);
+        static_assert(abs_diff(RM6623CurrentCodeConverter::to_amps<float>(code2), 5.0f) < 1e-3);
 
-        constexpr auto code3 = RM6623CurrentCodeInterpreter::from_amps_bounded(-5.0f);
-        static_assert(abs_diff(RM6623CurrentCodeInterpreter::to_amps<float>(code3), -5.0f) < 1e-3);
+        constexpr auto code3 = RM6623CurrentCodeConverter::from_amps_bounded(-5.0f);
+        static_assert(abs_diff(RM6623CurrentCodeConverter::to_amps<float>(code3), -5.0f) < 1e-3);
     }
 }
 

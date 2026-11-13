@@ -11,7 +11,7 @@ static constexpr hal::CanStdId C6x0_HIGHER_QUAD_CANID = hal::CanStdId::from_u11(
 static constexpr hal::CanStdId C6x0_LOWER_QUAD_CANID = hal::CanStdId::from_u11(0x1ff);
 static constexpr size_t C6x0_NUM_MAX_MOTORS = 8;
 
-struct [[nodiscard]] C620CurrentCodeInterpreter final{
+struct [[nodiscard]] C620CurrentCodeConverter final{
     template<typename T>
     static constexpr CurrentCode from_amps_bounded(const T amps){
         const auto bits = c620::utils::scale_16384_by_20(amps);
@@ -26,7 +26,7 @@ struct [[nodiscard]] C620CurrentCodeInterpreter final{
     }
 };
 
-struct [[nodiscard]] C610CurrentCodeInterpreter final{
+struct [[nodiscard]] C610CurrentCodeConverter final{
     template<typename T>
     static constexpr CurrentCode from_amps_bounded(const T amps){
         const auto bits = c620::utils::scale_16384_by_10(amps);

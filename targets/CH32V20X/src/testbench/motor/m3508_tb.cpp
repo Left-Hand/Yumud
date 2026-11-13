@@ -73,7 +73,7 @@ void m3508_main(){
         const iq16 x1 = 3 * iq16(sin(2 * now_secs));
         // const iq16 x2 = 6 * iq16(cos(2 * now_secs));
 
-        const auto current_code = C620CurrentCodeInterpreter::from_amps_bounded(x1);
+        const auto current_code = C620CurrentCodeConverter::from_amps_bounded(x1);
 
         const auto can_frame = TxPacket{
             .current_codes = {

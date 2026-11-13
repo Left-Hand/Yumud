@@ -9,9 +9,9 @@ namespace ymd::drivers::stl06n{
 
 
 
-class [[nodiscard]] ParseState final{
+class [[nodiscard]] RxFramingState final{
 public:
-    using Self = ParseState;
+    using Self = RxFramingState;
 
 
     alignas(4) std::array<uint8_t, 48> buffer;

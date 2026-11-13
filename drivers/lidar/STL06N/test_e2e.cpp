@@ -13,7 +13,7 @@ namespace{
         // static constexpr uint8_t setmode_frame[] = {0x54, 0xA2, 0x04, 0xD8, 0x09, 0x00, 0x00, 0x16};
 
         static constexpr auto event = [&]{
-            auto state = ParseState::from_default();
+            auto state = RxFramingState::from_default();
             state.push_bytes(std::span(stop_frame));
             // state.push_bytes(std::span(setmode_frame));
             // [[assume(state.has_event())]];

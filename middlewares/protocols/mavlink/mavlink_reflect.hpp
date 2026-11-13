@@ -214,7 +214,7 @@ struct _nth_offset<0, Tup>{
 
 
 template<typename T>
-struct BytesProxy{
+struct ProxyFromPtr{
     using ptr_type = std::conditional_t<std::is_const_v<T>, const uint8_t *, uint8_t *>;
     using U = std::remove_const_t<T>;
 
@@ -234,7 +234,7 @@ struct BytesProxy{
 
 template<typename T>
 requires(tmp::is_cstyle_char_array_v<T>)
-struct BytesProxy<T>{
+struct ProxyFromPtr<T>{
     static_assert(not std::is_pointer_v<T>);
     using ptr_type = std::conditional_t<std::is_const_v<T>, const uint8_t *, uint8_t *>;
     using U = std::remove_const_t<T>;
@@ -282,18 +282,18 @@ struct BytesProxy<T>{
 
 
 template<typename R, typename B>
-static constexpr auto make_member_bytes_proxy(B ptr){
+static constexpr auto make_proxy_from_ptr(B ptr){
     static_assert(not std::is_pointer_v<R>);
     using T = std::conditional_t<std::is_const_v<std::remove_pointer_t<B>>, 
         const R, R>;
-    return BytesProxy<T>(ptr);
+    return ProxyFromPtr<T>(ptr);
 }
 
 
 
 template<typename T>
 requires(tmp::is_cstyle_array_v<T> and (not tmp::is_cstyle_char_array_v<T>))
-struct BytesProxy<T>{
+struct ProxyFromPtr<T>{
     using ptr_type = std::conditional_t<std::is_const_v<T>, const uint8_t *, uint8_t *>;
     using U = std::remove_const_t<T>;
 
@@ -311,12 +311,12 @@ struct BytesProxy<T>{
     constexpr auto operator[](this auto && self, const size_t idx) {
         if(idx >= CAPACITY) __builtin_trap();
         
-        return make_member_bytes_proxy<maymut_element_type>(&self.ptr[idx * ELEMENT_SIZE]);
+        return make_proxy_from_ptr<maymut_element_type>(&self.ptr[idx * ELEMENT_SIZE]);
     }
 };
 
 
-#define MAVLINK_CODEGEN_PROXY(_NAME, _RET, ...) (_RET, _NAME, __VA_ARGS__)
+#define DEF_MAVLINK_MSG_MEMBER_PROXY(_NAME, _RET, ...) (_RET, _NAME, __VA_ARGS__)
 
 #define _MAVLINK_CODEGEN_ELEMENT_RANK(_method_tuple_) \
 _TRAIT_METHOD_PICK_NAME(_method_tuple_),
@@ -328,11 +328,11 @@ _TRAIT_METHOD_PICK_RET(_method_tuple_),
 #define _MAVLINK_CODEGEN_MEMBER_BYTES_PROXY(_method_tuple_) \
 constexpr auto _TRAIT_METHOD_PICK_NAME(_method_tuple_) (this auto && self){\
     constexpr size_t OFFSET = nth_offset_v<static_cast<size_t>(ElementRank::_TRAIT_METHOD_PICK_NAME(_method_tuple_))>;\
-    return make_member_bytes_proxy<_TRAIT_METHOD_PICK_RET(_method_tuple_)>(&self.bytes[OFFSET]);}\
+    return make_proxy_from_ptr<_TRAIT_METHOD_PICK_RET(_method_tuple_)>(&self.bytes[OFFSET]);}\
 
 #define _MAVLINK_CODEGEN_STRUCT_BASE(NAME, NUM_MSG_ID, ...) \
 template<typename Storage>\
-struct [[nodiscard]] NAME##_Facade final{\
+struct [[nodiscard]] NAME final{\
     static constexpr MavMessageId MSG_ID = MavMessageId{NUM_MSG_ID};\
     using members_tuple = std::tuple<MACRO_MAP(_MAVLINK_CODEGEN_TYPETUPLE, __VA_ARGS__) void>;\
     enum class ElementRank:int{MACRO_MAP(_MAVLINK_CODEGEN_ELEMENT_RANK, __VA_ARGS__) _NUM_MEMBERS};\
@@ -345,7 +345,7 @@ struct [[nodiscard]] NAME##_Facade final{\
     MACRO_MAP(_MAVLINK_CODEGEN_MEMBER_BYTES_PROXY, __VA_ARGS__) \
 };\
 
-#define MAVLINK_CODEGEN_DEFMSG(NAME, NUM_MSG_ID, ...) _MAVLINK_CODEGEN_STRUCT_BASE(NAME, NUM_MSG_ID, __VA_ARGS__)
+#define DEF_MAVLINK_MSG_PROXY(NAME, NUM_MSG_ID, ...) _MAVLINK_CODEGEN_STRUCT_BASE(NAME, NUM_MSG_ID, __VA_ARGS__)
 
 
 
