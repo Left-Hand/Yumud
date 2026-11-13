@@ -129,11 +129,11 @@ struct [[nodiscard]] KeySize final{
 
     using enum Kind;
 
-    constexpr KeySize(Kind k):kind_(k){}
+
 
     [[nodiscard]] constexpr std::tuple<size_t, size_t> 
     nk_and_nr(){
-        switch (kind_){
+        switch (kind){
             case KeySize::_128Bits:
                 return {4, 10};
             case KeySize::_192Bits:
@@ -144,8 +144,7 @@ struct [[nodiscard]] KeySize final{
         __builtin_unreachable();
     }
 
-private:
-    Kind kind_;
+    Kind kind;
 };
 
 
@@ -348,19 +347,19 @@ struct [[nodiscard]] AesCipher final{
 
     [[nodiscard]] static constexpr AesCipher from_128bits(std::span<const uint8_t, 16> key_buffer){
         AesCipher ret;
-        ret.compute(KeySize::_128Bits, key_buffer.data());
+        ret.compute(KeySize(KeySize::_128Bits), key_buffer.data());
         return ret;
     }
 
     [[nodiscard]] static constexpr AesCipher from_192bits(std::span<const uint8_t, 24> key_buffer){
         AesCipher ret;
-        ret.compute(KeySize::_192Bits, key_buffer.data());
+        ret.compute(KeySize(KeySize::_192Bits), key_buffer.data());
         return ret;
     }
 
     [[nodiscard]] static constexpr AesCipher from_256bits(std::span<const uint8_t, 32> key_buffer){
         AesCipher ret;
-        ret.compute(KeySize::_256Bits, key_buffer.data());
+        ret.compute(KeySize(KeySize::_256Bits), key_buffer.data());
         return ret;
     }
 

@@ -64,11 +64,11 @@ enum class Error:uint8_t{
         // Find longest match in sliding window
         for (size_t i = window_start; i < src_pos; ++i) {
             size_t length = 0;
-            const size_t max_length = std::min({
-                static_cast<size_t>(MAX_MATCH_LENGTH),
-                src_size - src_pos,
+            const size_t max_length = std::min(std::min(
+                MAX_MATCH_LENGTH,
+                src_size - src_pos),
                 LOOKAHEAD_SIZE
-            });
+            );
             
             // Calculate matching length from position i
             while (length < max_length && src[i + length] == src[src_pos + length]) {

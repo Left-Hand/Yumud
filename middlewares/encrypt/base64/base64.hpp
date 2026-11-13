@@ -59,12 +59,12 @@ static constexpr std::array<uint8_t, 128> BASE64_DEC_TABLE = {
     49,  50,  51, 255, 255, 255, 255, 255
 };
 
-[[nodiscard]] static constexpr uint32_t get_enc_len(uint32_t before_encode_len){
+[[nodiscard]] static constexpr size_t get_enc_len(size_t before_encode_len){
 	if(before_encode_len%3) return (before_encode_len/3+1)*4;
 	else return (before_encode_len/3)*4;
 }
 
-[[nodiscard]] static constexpr uint32_t get_dec_len(uint32_t before_encode_len){
+[[nodiscard]] static constexpr size_t get_dec_len(size_t before_encode_len){
 	if(before_encode_len%4) return 0;
 	return (before_encode_len/4)*3;
 }
@@ -72,8 +72,8 @@ static constexpr std::array<uint8_t, 128> BASE64_DEC_TABLE = {
 }
 
 
-struct Base64Error{
-    enum class Kind:uint8_t{
+struct [[nodiscard]] Base64Error final{
+    enum class [[nodiscard]] Kind:uint8_t{
         InvalidLength,
         InvalidCharacter,
         OutputNotEnough,

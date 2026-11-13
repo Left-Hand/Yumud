@@ -15,7 +15,6 @@ enum class Curve25519Error : uint8_t {
     InvalidPublicKeySize,
     InvalidSecretKeySize,
     InvalidBasepointSize,
-    NullptrProvided,
     KeyGenerationFailed,
     InvalidKeyFormat
 };

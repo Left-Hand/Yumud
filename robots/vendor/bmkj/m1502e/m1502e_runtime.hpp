@@ -1,7 +1,6 @@
 #pragma once 
 
 #include "m1502e_msgs.hpp"
-#include "middlewares/reactive/cellprobe.hpp"
 
 namespace ymd::robots::bmkj::m1502e{
 

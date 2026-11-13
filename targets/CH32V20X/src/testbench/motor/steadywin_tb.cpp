@@ -17,7 +17,6 @@
 
 #include "robots/vendor/steadywin/can_simple/steadywin_can_simple_msgs.hpp"
 #include "robots/vendor/steadywin/can_simple/steadywin_can_simple_factory.hpp"
-#include "middlewares/reactive/cellprobe.hpp"
 #include "robots/kinematics/differential_drive_kinematics.hpp"
 
 #include "middlewares/repl/repl.hpp"
@@ -324,30 +323,34 @@ void steadywin_main(){
     ;
 
 
-    sync::AtomicCell<Angular<iq16>> ramped_body_angular_x2_;
-    sync::AtomicCell<iq16> ramped_body_linear_x2_;
+    struct BodyState{
+        Angular<iq16> ramped_body_angular_x2;
+        iq16 ramped_body_linear_x2;
+    
+        Angular<iq16> constrained_body_angular_x2;
+        iq16 constrained_body_linear_x2;
+    };
 
-    sync::AtomicCell<Angular<iq16>> constrained_body_angular_x2_;
-    sync::AtomicCell<iq16> constrained_body_linear_x2_;
+    BodyState state;
 
     auto on_mc_callback = [&]{
-        ramped_body_linear_x2_.set(step_to_ad(
-            ramped_body_linear_x2_.get(), 
-            constrained_body_linear_x2_.get(), 
+        state.ramped_body_linear_x2 = step_to_ad(
+            state.ramped_body_linear_x2, 
+            state.constrained_body_linear_x2, 
             iq16(BODY_LINEAR_X3_DRIVE_LIMIT * MOTOR_CTRL_DELTA_TIME),
             iq16(BODY_LINEAR_X3_BRAKE_LIMIT * MOTOR_CTRL_DELTA_TIME)
-        ));
+        );
 
-        ramped_body_angular_x2_.set(make_angular_from_turns(step_to_ad(
-            ramped_body_angular_x2_.get().to_turns(),
-            constrained_body_angular_x2_.get().to_turns(), 
+        state.ramped_body_angular_x2 = (make_angular_from_turns(step_to_ad(
+            state.ramped_body_angular_x2.to_turns(),
+            state.constrained_body_angular_x2.to_turns(), 
             (BODY_ANGULAR_X3_DRIVE_LIMIT * MOTOR_CTRL_DELTA_TIME).to_turns(),
             (BODY_ANGULAR_X3_BRAKE_LIMIT * MOTOR_CTRL_DELTA_TIME).to_turns()
         )));
 
         const auto [desired_left_motor_x2, desired_right_motor_x2] = BODY_KINEMATICS.inverse(
-            ramped_body_linear_x2_.get(),
-            ramped_body_angular_x2_.get()
+            state.ramped_body_linear_x2,
+            state.ramped_body_angular_x2
         );
 
 
@@ -455,8 +458,8 @@ void steadywin_main(){
                 const iq16 ax3
             ){
                 // DEBUG_PRINTLN(lx2);
-                constrained_body_linear_x2_.set(CLAMP2(lx2, 2.0_iq16));
-                constrained_body_angular_x2_.set(Angular<iq16>::from_radians(ax2));
+                state.constrained_body_linear_x2 = (CLAMP2(lx2, 2.0_iq16));
+                state.constrained_body_angular_x2 = (Angular<iq16>::from_radians(ax2));
             })
 
             // script::make_function("w", [&](

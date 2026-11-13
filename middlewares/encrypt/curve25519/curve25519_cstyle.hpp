@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <cstddef>
 
 // MIT LICENISE
 // https://github.com/matrixcascade/PainterEngine/blob/master/core/PX_curve25519.h

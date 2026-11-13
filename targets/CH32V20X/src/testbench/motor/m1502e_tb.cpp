@@ -77,89 +77,10 @@ private:
 
 
 
-struct [[nodiscard]] MotorControlLawModule{
-    using Self = MotorControlLawModule;
-    static constexpr uq16 MAX_TORQUE = 2_uq16;
-    struct Inputs{
-        sync::Probe<uq16> kp;
-        sync::Probe<uq16> kd;
-        sync::Probe<iq16> x1_ref;
-        sync::Probe<iq16> x2_ref;
-        sync::Probe<iq16> x1_now;
-        sync::Probe<iq16> x2_now;
-        sync::Probe<iq16> disturbance;
-    };
-
-    struct Outputs{
-        sync::AtomicCell<iq16> torque_ref;
-    };
-
-    Inputs inputs;
-    Outputs outputs = {};
-
-
-    void iterate(){
-        const auto x1_contribute = extended_mul(
-            inputs.kp.get(), (inputs.x1_ref.get() - inputs.x1_now.get()));
-        const auto x2_contribute = extended_mul(
-            inputs.kd.get(), (inputs.x2_ref.get() - inputs.x2_now.get()));
-        const auto torque_ref = fixed_downcast<16>(x1_contribute + x2_contribute);
-        outputs.torque_ref.set(CLAMP(torque_ref, -iq16(MAX_TORQUE), MAX_TORQUE));
-        // outputs.torque_ref.set(fixed_downcast<16>(x1_contribute));
-
-        // const auto x1_contribute = (inputs.x1_ref.get() - inputs.x1_now.get());
-        // const auto x2_contribute = (inputs.x2_ref.get() - inputs.x2_now.get());
-        // outputs.torque_ref.set(CLAMP2(torque_ref, MAX_TORQUE));
-        // outputs.torque_ref.set((x1_contribute));
-    }
-};
-
-struct [[nodiscard]] MotorStateObserveModule{
-    using Self = MotorStateObserveModule;
-    struct Inputs{
-        sync::Probe<iq16> torque_ref;
-    };
-
-    struct Outputs{
-        sync::AtomicCell<iq16> x1;
-        sync::AtomicCell<iq16> x2;
-        sync::AtomicCell<iq16> x3;
-        sync::AtomicCell<Angular<uq16>> rotor_lap_angle;
-        sync::AtomicCell<iq16> disturbance;
-        sync::AtomicCell<iq16> current_amps;
-    };
-
-    Inputs inputs;
-    Outputs outputs = {};
-
-    struct [[nodiscard]] Feedback{
-        Angular<uq32> lap_angle;
-        iq16 speed_rps;
-        iq16 current_amps;
-    };
-
-    void iterate(const Feedback & feedback){
-        const auto next_rotor_lap_angle = feedback.lap_angle.cast_inner<uq16>();
-        const auto rotor_lap_angle = outputs.rotor_lap_angle.get().cast_inner<iq16>();
-
-        const auto diff_angle = (next_rotor_lap_angle.cast_inner<iq16>() 
-            - rotor_lap_angle).signed_normalized();
-
-        outputs.rotor_lap_angle.set(next_rotor_lap_angle);
-        outputs.x1.set(outputs.x1.get() + diff_angle.to_turns());
-        outputs.x2.set(feedback.speed_rps);
-        outputs.current_amps.set(feedback.current_amps);
-        // feedback_state_ = feedback_differ_.update(feedback_state_, rotor_multi_angle_.to_turns());
-        
-        // const auto sensored_elec_angle = ((next_rotor_lap_angle * POLE_PAIRS) + ANGLE_BASE).normalized(); 
-
-    }
-};
-
-struct CtrlSystemOutput{
-    sync::Probe<iq16> left_torque;
-    sync::Probe<iq16> right_torque;
-};
+// struct CtrlSystemOutput{
+//     sync::Probe<iq16> left_torque;
+//     sync::Probe<iq16> right_torque;
+// };
 
 static constexpr size_t CTRL_FREQ = 500;
 
@@ -200,25 +121,6 @@ void m1502e_main(){
     )
         .unwrap();
 
-    sync::AtomicCell<iq16> left_torque;
-    sync::AtomicCell<iq16> right_torque;
-
-    CtrlSystemOutput ctl_sys_output{
-        .left_torque = left_torque.probe(),
-        .right_torque = right_torque.probe()
-    };
-
-    MotorStateObserveModule left_motor_state_observe{
-        .inputs = {
-            .torque_ref = left_torque.probe()
-        }
-    };
-
-    MotorStateObserveModule right_motor_state_observe{
-        .inputs = {
-            .torque_ref = right_torque.probe()
-        }
-    };
 
     std::array<Option<LoopMode>, 2> loop_modes{None, None};
 
@@ -248,8 +150,8 @@ void m1502e_main(){
 
 
     auto motor_pusblish_torque_isr = [&]{
-        const auto left_current_amps = ctl_sys_output.left_torque.get();
-        const auto right_current_amps = - ctl_sys_output.right_torque.get();
+        const auto left_current_amps = 1.0_iq16;
+        const auto right_current_amps = - 1.0_iq16;
 
         const auto frame = frame_factory.set_low_quad_motor_setpoint({
             .setpoints = {
@@ -264,7 +166,6 @@ void m1502e_main(){
     };
 
     auto body_ctl_iterate_isr = [&]{ 
-
         // track_ref_ = command_shaper_.update(track_ref_, x1_input.get(), x2_input.get());
         // x1_ref.set(fixed_downcast<16>(track_ref_.x1));
         // x2_ref.set(track_ref_.x2);
@@ -275,19 +176,9 @@ void m1502e_main(){
         [[maybe_unused]] const auto motor_id = msg.motor_id;
         switch(motor_id.nth().count()){
             case 1:
-                left_motor_state_observe.iterate({
-                    .lap_angle = msg.lap_position_code.to_angle(),
-                    .speed_rps = msg.speed_code.to_rps(),
-                    .current_amps = msg.current_code.to_amps()
-                });
                 loop_modes[0] = Some(msg.loop_mode);
                 break;
             case 2:
-                right_motor_state_observe.iterate({
-                    .lap_angle = msg.lap_position_code.to_angle(),
-                    .speed_rps = msg.speed_code.to_rps(),
-                    .current_amps = msg.current_code.to_amps()
-                });
                 loop_modes[1] = Some(msg.loop_mode);
                 break;
             default:
@@ -414,8 +305,6 @@ void m1502e_main(){
         [[maybe_unused]] const auto [s,c] = math::sincos(omega * now_secs);
         // x1_input.set(amplitude * frac(omega * now_secs));
         // x2_input.set(amplitude * omega);
-        left_torque.set(amplitude * iq16(s));
-        right_torque.set(amplitude * iq16(c));
         // left_torque.set(0.2_iq16);
         // right_torque.set(0.2_iq16);
 
@@ -426,27 +315,6 @@ void m1502e_main(){
         static auto report_timer = async::RepeatTimer::from_duration(2ms);
         
         report_timer.invoke_if([&]{
-
-            const auto & left_states = left_motor_state_observe.outputs;
-            const auto & right_states = right_motor_state_observe.outputs;
-
-
-            DEBUG_PRINTLN_IDLE(
-                // cnt_.load()
-                left_states.x1,
-                left_states.x2,
-                left_states.rotor_lap_angle.get().to_turns(),
-                
-                right_states.x1,
-                right_states.x2,
-                right_states.rotor_lap_angle.get().to_turns()
-                // x1_ref,
-                // x2_ref,
-                // motor_control_law_module.outputs.torque_ref.get()
-                // outputs.current_amps,
-                // motor_state_observe_module.inputs.torque_ref.get()
-                
-            );
         });
     }
 }
