@@ -9,7 +9,6 @@
 #include "core/mem/o1heap/o1heap_alloc.hpp"
 #include "core/string/view/string_view.hpp"
 #include "core/string/utils/split_iter.hpp"
-#include "core/string/utils/line_input_sinker.hpp"
 #include "core/utils/iter/foreach.hpp"
 #include "core/clock/time.hpp"
 #include "core/string/utils/simularity/ngram.hpp"

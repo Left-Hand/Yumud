@@ -17,7 +17,7 @@ static constexpr bool is_nearly_equal(float a, float b, float epsilon = 0.0001f)
 namespace {
 
 
-[[maybe_unused]] static void position_code_test(){
+[[maybe_unused]] static void test_position_code(){
     {
         constexpr auto i16_max = std::numeric_limits<int16_t>::max();
         constexpr auto turns1 = static_cast<float>(PositionCode{.bits = i16_max}.to_angle().to_turns());
@@ -31,7 +31,7 @@ namespace {
     }
 }
 
-[[maybe_unused]] static void speed_code_test(){
+[[maybe_unused]] static void test_speed_code(){
     // 速度：单位 0.00025 转/秒，如 val = 1000 表示 0.25 转/秒
 
     {
@@ -47,7 +47,7 @@ namespace {
     }
 }
 
-[[maybe_unused]] static void accerlation_code_test(){
+[[maybe_unused]] static void test_accerlation_code(){
     // 加速度：单位 0.01 转/秒^2，如 acc = 40 表示 0.4 转/秒^2
 
     {
@@ -63,7 +63,7 @@ namespace {
     }
 }
 
-[[maybe_unused]] static void torque_code_test(){
+[[maybe_unused]] static void test_torque_code(){
     // 扭矩：单位 0.00025 N*m，如 val = 1000  torque = 0.25 N*m
 
     // {

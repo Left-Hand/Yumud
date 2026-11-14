@@ -8,6 +8,7 @@ namespace ymd::str{
 
 template<typename T>
 [[nodiscard]] static constexpr size_t strnlen_from_right(const T * str, size_t steps) {
+    if(str == nullptr) return 0;
     if (steps == 0) [[unlikely]] return 0;
     
     size_t idx = steps;
@@ -33,6 +34,7 @@ template<typename T>
 
 template<typename T>
 [[nodiscard]] static constexpr size_t strnlen_from_left(const T * str, size_t steps){
+    if(str == nullptr) return 0;
     if(steps == 0) [[unlikely]] return 0;
     
     size_t length = 0;
