@@ -59,13 +59,13 @@ struct [[nodiscard]] CmdPacketBuilder final {
     uint8_t * ptr;
 
     constexpr CmdPacketBuilder<CmdPacketBuildStep::Identifier>
-    push_header() && requires(Step == CmdPacketBuildStep::Header) {
+    add_header() && requires(Step == CmdPacketBuildStep::Header) {
         ptr = u8ptr_push_u16le(ptr, 0xfeee);
         return {ptr};
     }
 
     constexpr CmdPacketBuilder<CmdPacketBuildStep::Torque>
-    push_identifier(const Identifier identifier) && requires(Step == CmdPacketBuildStep::Identifier) {
+    add_identifier(const Identifier identifier) && requires(Step == CmdPacketBuildStep::Identifier) {
         uint16_t bits = 0;
         bits |= (std::bit_cast<uint8_t>(identifier) << 0);
         bits |= (0x00 << 8); // reserved byte
@@ -74,31 +74,31 @@ struct [[nodiscard]] CmdPacketBuilder final {
     }
 
     constexpr CmdPacketBuilder<CmdPacketBuildStep::Speed>
-    push_tau_code(const TorqueCode code) && requires(Step == CmdPacketBuildStep::Torque) {
+    add_tau_code(const TorqueCode code) && requires(Step == CmdPacketBuildStep::Torque) {
         ptr = u8ptr_push_u16le(ptr, code.bits);
         return {ptr};
     }
 
     constexpr CmdPacketBuilder<CmdPacketBuildStep::Position>
-    push_x2_code(const X2Code code) && requires(Step == CmdPacketBuildStep::Speed) {
+    add_x2_code(const X2Code code) && requires(Step == CmdPacketBuildStep::Speed) {
         ptr = u8ptr_push_u16le(ptr, code.bits);
         return {ptr};
     }
 
     constexpr CmdPacketBuilder<CmdPacketBuildStep::Kp>
-    push_x1_code(const X1Code code) && requires(Step == CmdPacketBuildStep::Position) {
+    add_x1_code(const X1Code code) && requires(Step == CmdPacketBuildStep::Position) {
         ptr = u8ptr_push_u32le(ptr, static_cast<uint32_t>(code.bits));
         return {ptr};
     }
 
     constexpr CmdPacketBuilder<CmdPacketBuildStep::Kd>
-    push_kp_code(const KpCode code) && requires(Step == CmdPacketBuildStep::Kp) {
+    add_kp_code(const KpCode code) && requires(Step == CmdPacketBuildStep::Kp) {
         ptr = u8ptr_push_u16le(ptr, code.bits);
         return {ptr};
     }
 
     constexpr CmdPacketBuilder<CmdPacketBuildStep::Crc>
-    push_kd_code(const KdCode code) && requires(Step == CmdPacketBuildStep::Kd) {
+    add_kd_code(const KdCode code) && requires(Step == CmdPacketBuildStep::Kd) {
         ptr = u8ptr_push_u16le(ptr, code.bits);
         return {ptr};
     }
@@ -134,14 +134,14 @@ struct [[nodiscard]] RecvPacketBuilder final {
 
 
     constexpr RecvPacketBuilder<RecvPacketBuildStep::Identifier>
-    push_header() && requires(Step == RecvPacketBuildStep::Header) {
+    add_header() && requires(Step == RecvPacketBuildStep::Header) {
         ptr = u8ptr_push_u8(ptr, 0xFC);
         ptr = u8ptr_push_u8(ptr, 0xEE);
         return {ptr};
     }
 
     constexpr RecvPacketBuilder<RecvPacketBuildStep::Torque>
-    push_identifier(const Identifier identifier) && requires(Step == RecvPacketBuildStep::Identifier) {
+    add_identifier(const Identifier identifier) && requires(Step == RecvPacketBuildStep::Identifier) {
         uint8_t bits = 0;
         bits |= (std::bit_cast<uint8_t>(identifier) << 0);
         ptr = u8ptr_push_u8(ptr, bits);
@@ -149,49 +149,49 @@ struct [[nodiscard]] RecvPacketBuilder final {
     }
 
     constexpr RecvPacketBuilder<RecvPacketBuildStep::Temp2>
-    push_temp1(const int8_t temp1) && requires(Step == RecvPacketBuildStep::Temp1) {
+    add_temp1(const int8_t temp1) && requires(Step == RecvPacketBuildStep::Temp1) {
         ptr = u8ptr_push_u8(ptr, static_cast<uint8_t>(temp1));
         return {ptr};
     }
 
     constexpr RecvPacketBuilder<RecvPacketBuildStep::Vol>
-    push_temp2(const uint8_t temp2) && requires(Step == RecvPacketBuildStep::Temp2) {
+    add_temp2(const uint8_t temp2) && requires(Step == RecvPacketBuildStep::Temp2) {
         ptr = u8ptr_push_u8(ptr, temp2);
         return {ptr};
     }
 
     constexpr RecvPacketBuilder<RecvPacketBuildStep::Torque>
-    push_vol(const uint8_t vol) && requires(Step == RecvPacketBuildStep::Vol) {
+    add_vol(const uint8_t vol) && requires(Step == RecvPacketBuildStep::Vol) {
         ptr = u8ptr_push_u8(ptr, vol);
         return {ptr};
     }
 
     constexpr RecvPacketBuilder<RecvPacketBuildStep::Speed>
-    push_torque(const int16_t torque) && requires(Step == RecvPacketBuildStep::Torque) {
+    add_torque(const int16_t torque) && requires(Step == RecvPacketBuildStep::Torque) {
         ptr = u8ptr_push_u16le(ptr, static_cast<uint16_t>(torque));
         return {ptr};
     }
 
     constexpr RecvPacketBuilder<RecvPacketBuildStep::Position>
-    push_speed(const int16_t speed) && requires(Step == RecvPacketBuildStep::Speed) {
+    add_speed(const int16_t speed) && requires(Step == RecvPacketBuildStep::Speed) {
         ptr = u8ptr_push_u16le(ptr, static_cast<uint16_t>(speed));
         return {ptr};
     }
 
     constexpr RecvPacketBuilder<RecvPacketBuildStep::MError>
-    push_pos(const int32_t pos) && requires(Step == RecvPacketBuildStep::Position) {
+    add_pos(const int32_t pos) && requires(Step == RecvPacketBuildStep::Position) {
         ptr = u8ptr_push_u32le(ptr, static_cast<uint32_t>(pos));
         return {ptr};
     }
 
     constexpr RecvPacketBuilder<RecvPacketBuildStep::MWarning>
-    push_merror(const uint32_t merror) && requires(Step == RecvPacketBuildStep::MError) {
+    add_merror(const uint32_t merror) && requires(Step == RecvPacketBuildStep::MError) {
         ptr = u8ptr_push_u32le(ptr, merror);
         return {ptr};
     }
 
     constexpr RecvPacketBuilder<RecvPacketBuildStep::Res2>
-    push_mwarning(const uint16_t mwarning) && requires(Step == RecvPacketBuildStep::MWarning) {
+    add_mwarning(const uint16_t mwarning) && requires(Step == RecvPacketBuildStep::MWarning) {
         uint16_t bits = 0;
         bits |= (0x0000 & 0x1FFF) << 0;                       // RES1:13 保留
         bits |= static_cast<uint16_t>(mwarning & 0x07) << 13; // MWarning:3
@@ -200,7 +200,7 @@ struct [[nodiscard]] RecvPacketBuilder final {
     }
 
     constexpr RecvPacketBuilder<RecvPacketBuildStep::Crc>
-    push_res2(const uint16_t res2) && requires(Step == RecvPacketBuildStep::Res2) {
+    add_res2(const uint16_t res2) && requires(Step == RecvPacketBuildStep::Res2) {
         ptr = u8ptr_push_u16le(ptr, res2);
         return {ptr};
     }

@@ -25,43 +25,43 @@ struct [[nodiscard]] TxPacketBuilder final {
     uint8_t * ptr;
 
     constexpr TxPacketBuilder<TxPacketBuildStep::Mode>
-    push_header() && requires(Step == TxPacketBuildStep::Header) {
+    add_header() && requires(Step == TxPacketBuildStep::Header) {
         ptr = u8ptr_push_u16le(ptr, 0xfeee);
         return {ptr};
     }
 
     constexpr TxPacketBuilder<TxPacketBuildStep::Torque>
-    push_mode(const ModeInfo mode_info) && requires(Step == TxPacketBuildStep::Mode) {
+    add_mode(const ModeInfo mode_info) && requires(Step == TxPacketBuildStep::Mode) {
         ptr = u8ptr_push_u8(ptr, std::bit_cast<uint8_t>(mode_info));
         return {ptr};
     }
 
     constexpr TxPacketBuilder<TxPacketBuildStep::Speed>
-    push_tau_code(const TorqueCode code) && requires(Step == TxPacketBuildStep::Torque) {
+    add_tau_code(const TorqueCode code) && requires(Step == TxPacketBuildStep::Torque) {
         ptr = u8ptr_push_u16le(ptr, code.bits);
         return {ptr};
     }
 
     constexpr TxPacketBuilder<TxPacketBuildStep::Position>
-    push_x2_code(const X2Code code) && requires(Step == TxPacketBuildStep::Speed) {
+    add_x2_code(const X2Code code) && requires(Step == TxPacketBuildStep::Speed) {
         ptr = u8ptr_push_u16le(ptr, code.bits);
         return {ptr};
     }
 
     constexpr TxPacketBuilder<TxPacketBuildStep::Kp>
-    push_x1_code(const X1Code code) && requires(Step == TxPacketBuildStep::Position) {
+    add_x1_code(const X1Code code) && requires(Step == TxPacketBuildStep::Position) {
         ptr = u8ptr_push_u32le(ptr, code.bits);
         return {ptr};
     }
 
     constexpr TxPacketBuilder<TxPacketBuildStep::Kd>
-    push_kp_code(const KpCode code) && requires(Step == TxPacketBuildStep::Kp) {
+    add_kp_code(const KpCode code) && requires(Step == TxPacketBuildStep::Kp) {
         ptr = u8ptr_push_u16le(ptr, code.bits);
         return {ptr};
     }
 
     constexpr TxPacketBuilder<TxPacketBuildStep::Crc>
-    push_kd_code(const KdCode code) && requires(Step == TxPacketBuildStep::Kd) {
+    add_kd_code(const KdCode code) && requires(Step == TxPacketBuildStep::Kd) {
         ptr = u8ptr_push_u16le(ptr, code.bits);
         return {ptr};
     }

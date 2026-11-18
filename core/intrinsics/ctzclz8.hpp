@@ -16,7 +16,7 @@ static constexpr auto CLZ8_LUT = []{
         if (i == 0) {
             lut[i] = 8;  // placeholder, but clz8 should never be called with 0
         } else {
-            lut[i] = __builtin_clz(i) - 8 * (sizeof(size_t) - 1);
+            lut[i] = std::countl_zero(i) - 8 * (sizeof(size_t) - 1);
         }
     }
     return lut;

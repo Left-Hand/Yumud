@@ -14,13 +14,13 @@ namespace{
         static constexpr auto buffer = []{
             alignas(4) std::array<uint8_t, 17> temp_buffer;
             build_tx_frame(temp_buffer)
-                .push_header()
-                .push_mode(ModeInfo{.bits = 0x1e})  // 示例模式信息
-                .push_tau_code(TorqueCode{.bits = 100})  // 示例扭矩码
-                .push_x2_code(X2Code{.bits = 200})  // 示例速度码
-                .push_x1_code(X1Code{.bits = 5000})  // 示例位置码
-                .push_kp_code(KpCode{.bits = 1500})  // 示例Kp码
-                .push_kd_code(KdCode{.bits = 1000})  // 示例Kd码
+                .add_header()
+                .add_mode(ModeInfo{.bits = 0x1e})  // 示例模式信息
+                .add_tau_code(TorqueCode{.bits = 100})  // 示例扭矩码
+                .add_x2_code(X2Code{.bits = 200})  // 示例速度码
+                .add_x1_code(X1Code{.bits = 5000})  // 示例位置码
+                .add_kp_code(KpCode{.bits = 1500})  // 示例Kp码
+                .add_kd_code(KdCode{.bits = 1000})  // 示例Kd码
                 .finalize();
             
             return temp_buffer;

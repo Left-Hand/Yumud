@@ -41,8 +41,8 @@ struct PackedCluster{
 };
 
 
-static constexpr auto LCD_WIDTH = 320u;
-static constexpr auto LCD_HEIGHT = 170u;
+static constexpr size_t LCD_WIDTH = 320u;
+static constexpr size_t LCD_HEIGHT = 170u;
 
 
 void stl06n_main(){
