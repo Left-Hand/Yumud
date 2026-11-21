@@ -137,6 +137,6 @@ public:
     IResult<> write_u32(const uint32_t data);
     IResult<uint32_t> trans_u8_receive_u32(const uint8_t data);
 private:
-    Option<hal::GpioIntf &> may_nrst_pin_;
+    Option<hal::PinErased &> may_nrst_pin_;
 };
 }

@@ -41,7 +41,7 @@ public:
 
 private:
     using Transport = StmicroImu_Transport;
-    Phy transport_;
+    Transport transport_;
 
     iq16 acc_scale = 0;
     iq16 gyr_scale = 0;

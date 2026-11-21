@@ -1,21 +1,22 @@
 #pragma once
 
 
+#include "hal/gpio/pin.hpp"
 
 namespace ymd::drivers{
 
 class JQ8900_Transport{
 public:
-    JQ8900_Transport(hal::GpioIntf & ser):pin_(ser){}
+    JQ8900_Transport(hal::PinErased & ser):pin_(ser){}
     void tick();
     bool pending();
     void blocking_write_byte(const uint8_t data);
 
     void init(){
-        pin_.outpp();
+        pin_.mode_outpp();
     }
 private:
-    hal::GpioIntf & pin_;
+    hal::PinErased & pin_;
 };
 
 
@@ -36,7 +37,7 @@ private:
     void send_line(const uint8_t value, const Command cmd);
     void send_num(const int value);
 public:
-    JQ8900(hal::GpioIntf & ser):transport_(ser){};
+    JQ8900(hal::PinErased & ser):transport_(ser){};
 
     void init(){
         transport_.init();

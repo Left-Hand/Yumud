@@ -1,11 +1,7 @@
 #pragma once
 
-#include "core/platform.hpp"
+#include "hal/gpio/pin.hpp"
 #include "core/utils/Option.hpp"
-
-namespace ymd::hal{
-    class GpioIntf;
-}
 
 namespace ymd::drivers{
 
@@ -13,11 +9,11 @@ namespace ymd::drivers{
 class TTP229{
 public:
     explicit TTP229(
-        Some<hal::GpioIntf *> sck_gpio, 
-        Some<hal::GpioIntf *> sdo_gpio)
-    :
-        sck_pin_(sck_gpio.deref()), 
-        sdo_pin_(sdo_gpio.deref()){;}
+        hal::PinErased sck_pin,
+        hal::PinErased sdo_pin
+    ):
+        sck_pin_(sck_pin), 
+        sdo_pin_(sdo_pin){;}
 
     ~TTP229(){;}
 
@@ -27,8 +23,8 @@ public:
 private:
     Option<uint8_t> num_ = None;
     uint16_t map_ = 0;
-    hal::GpioIntf & sck_pin_;
-    hal::GpioIntf & sdo_pin_;
+    hal::PinErased sck_pin_;
+    hal::PinErased sdo_pin_;
 };
 
 };

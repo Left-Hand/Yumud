@@ -1,6 +1,6 @@
 #include "TM1637.hpp"
 #include "core/debug/debug.hpp"
-#include "hal/gpio/gpio.hpp"
+#include "hal/gpio/pin.hpp"
 
 using namespace ymd;
 using namespace ymd::drivers;
@@ -11,7 +11,7 @@ template<typename T = void>
 using IResult = Result<T, Error>;
 
 IResult<> TM1637_Transport::write_byte(const uint8_t data){
-    sda_pin_.outod();
+    sda_pin_.mode_outod();
     for(uint8_t mask = 0x01; mask; mask <<= 1){
         scl_pin_.set_low();
         sda_pin_.write(BoolLevel::from(mask & data));
@@ -25,7 +25,7 @@ IResult<> TM1637_Transport::write_byte(const uint8_t data){
 
 
 IResult<> TM1637_Transport::wait_ack(){
-    sda_pin_.inpu();
+    sda_pin_.mode_inpu();
     scl_pin_.set_low();
     clock::delay(5us);
     scl_pin_.set_high();
@@ -68,8 +68,10 @@ IResult<> TM1637_Transport::read_byte(uint8_t & data){
 }
 
 IResult<> TM1637_Transport::iic_start(const uint8_t data){
-    scl_pin_.outod(HIGH);
-    sda_pin_.outod(HIGH);
+    scl_pin_.mode_outod();
+    sda_pin_.mode_outod();
+    scl_pin_.set_high();
+    sda_pin_.set_high();
     clock::delay(2us);
     sda_pin_.set_low();
     if(const auto res = write_byte(data);
@@ -79,7 +81,7 @@ IResult<> TM1637_Transport::iic_start(const uint8_t data){
 
 IResult<> TM1637_Transport::iic_stop(){
     scl_pin_.set_low();
-    sda_pin_.outod();
+    sda_pin_.mode_outod();
     clock::delay(2us);
     sda_pin_.set_low();
     clock::delay(2us);

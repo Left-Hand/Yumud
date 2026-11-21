@@ -5,7 +5,7 @@
 #include "core/utils/Errno.hpp"
 
 #include "hal/conn/spi/spidrv.hpp"
-#include "hal/gpio/gpio.hpp"
+#include "hal/gpio/pin.hpp"
 
 namespace ymd::drivers{
 
@@ -69,23 +69,6 @@ struct TM7705_Regset:public TM7705_Prelude{
 };
 
 class TM7705_Transport final: public TM7705_Prelude{
-public:
-    struct Config{
-        Some<hal::Gpio *> sclk_pin;
-        Some<hal::Gpio *> dout_pin;
-        Some<hal::Gpio *> din_pin;
-        Some<hal::Gpio *> cs_pin;
-        Some<hal::Gpio *> drdy_pin;
-    };
-
-    TM7705_Transport(const Config & cfg) :
-        sclk_pin_{cfg.sclk_pin.deref()},
-        dout_pin_{cfg.dout_pin.deref()},
-        din_pin_{cfg.din_pin.deref()},
-        cs_pin_{cfg.cs_pin.deref()},
-        drdy_pin_{cfg.drdy_pin.deref()}
-        {;}
-private:
     hal::PinErased  sclk_pin_;
     hal::PinErased  dout_pin_;
     hal::PinErased  din_pin_;

@@ -337,6 +337,14 @@ public:
     // [[nodiscard]] bool has_int_io() const noexcept {
     //     return int_input_.is_some();
     // }
+
+    [[nodiscard]] bool is_int_io_active(){
+        return false;
+    }
+
+    [[nodiscard]] bool has_int_io() const noexcept {
+        return false;
+    }
 private:
     hal::I2cDrv i2c_drv_;
     // Option<hal::InterruptInput> int_input_;

@@ -2,7 +2,7 @@
 
 
 #include "core/math/real.hpp"
-#include "hal/gpio/gpio.hpp"
+#include "hal/gpio/pin.hpp"
 
 
 namespace ymd::hal{

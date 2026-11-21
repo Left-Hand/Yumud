@@ -2,7 +2,7 @@
 #pragma once
 
 #include "Encoder.hpp"
-#include "hal/gpio/gpio.hpp"
+#include "hal/gpio/pin.hpp"
 #include "hal/exti/exti.hpp"
 #include "hal/timer/timer.hpp"
 

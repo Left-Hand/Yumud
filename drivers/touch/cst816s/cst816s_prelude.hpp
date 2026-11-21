@@ -96,7 +96,7 @@ public:
 protected:
 
 
-    struct [[nodiscard]] TouchEvent{
+    struct [[nodiscard]] TouchEvent final{
 
         uint16_t x;
         uint16_t y;
@@ -118,15 +118,15 @@ protected:
             const uint8_t touch_x_h_and_action = bytes[TOUCH_X_H_AND_ACTION_OFF];
             const uint8_t touch_y_h_and_finger = bytes[TOUCH_Y_H_AND_FINGER_OFF];
 
-            const uint32_t x = static_cast<uint32_t>(bytes[TOUCH_X_L_OFF]) |
-                (static_cast<uint32_t>(touch_x_h_and_action & 0x0F) << 8);
+            const uint16_t px = static_cast<uint16_t>(bytes[TOUCH_X_L_OFF]) |
+                (static_cast<uint16_t>(touch_x_h_and_action & 0x0F) << 8);
 
-            const uint32_t y = static_cast<uint32_t>(bytes[TOUCH_Y_L_OFF]) |
+            const uint16_t py = static_cast<uint16_t>(bytes[TOUCH_Y_L_OFF]) |
                 (static_cast<uint32_t>(touch_y_h_and_finger & 0x0F) << 8);
 
             auto & self = *this;
-            self.x = static_cast<uint16_t>(x);
-            self.y = static_cast<uint16_t>(y);
+            self.x = (px);
+            self.y = (py);
             self.gesture = GestureId(None); // Default to None
             self.action = static_cast<uint8_t>(touch_x_h_and_action >> 6);
             self.finger_id = static_cast<uint8_t>(touch_y_h_and_finger >> 4);

@@ -5,7 +5,7 @@
 #include "core/utils/errno.hpp"
 
 #include "hal/conn/i2c/soft/soft_i2c.hpp"
-#include "hal/gpio/gpio.hpp"
+#include "hal/gpio/pin.hpp"
 
 
 namespace ymd::drivers{

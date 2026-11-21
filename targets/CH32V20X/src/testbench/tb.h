@@ -12,7 +12,6 @@ namespace ymd::hal{
     class Can;
     class Uart;
     class SpiBase;
-    class GpioIntf;
     class I2cBase;
     class Uart;
     class DmaChannel;
