@@ -33,10 +33,10 @@ static constexpr size_t clz16(uint16_t x) {
     // x must be nonzero
     // Use 8-bit LUT on high byte if high byte has any bit set
     if (x >> 8) {
-        return clz8(static_cast<uint8_t>(x >> 8));
+        return CLZ8_LUT[static_cast<uint8_t>(x >> 8)];
     } else {
         // High byte is zero, so we have at least 8 leading zeros
-        return 8 + clz8(static_cast<uint8_t>(x & 0xFF));
+        return 8 + CLZ8_LUT[static_cast<uint8_t>(x & 0xFF)];
     }
 }
 

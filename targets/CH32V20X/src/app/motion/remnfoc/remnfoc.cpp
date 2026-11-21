@@ -161,6 +161,7 @@ static void setup_timer(){
         }).unwrap()
         ;
 
+
     timer.configure_bdtr(CONF_DEADTIME_NANOS, Default);
     timer.enable_arr_sync(EN);
 
@@ -503,7 +504,6 @@ static constexpr void init_default_performer(AllPerformer & perfomer){
         
         static constexpr auto RBTRIP_PARAMS = motioner::RoundtripParaments{
             .fs = CONF_FOC_FREQ,
-            // .revs_per_direction = 2, 
             .cruising_ticks = 2 * SIDESHAFT_CALIBRATE_STEPS_PER_REV,
             .ticks_per_rev = SIDESHAFT_CALIBRATE_STEPS_PER_REV,
             .x1_initial = iiq32(-0.25), 
@@ -1809,61 +1809,6 @@ void remnfoc_main(){
 
         state.encoder_conversion_complete_tick = get_tmrtick();
 
-        // #if 0
-        // {
-        //     enum class [[nodiscard]] Stage:uint8_t{
-        //         Reset,
-        //         Init,
-        //         TestU,
-        //         TestV,
-        //         TestW,
-        //         Forward,
-        //         Backward,
-        //         Succeed = 0x0e,
-        //         Failed = 0x0f,
-        //     };
-
-        //     using Counter = WordSizeCounter<Stage, 4>;
-
-        //     {
-        //         const auto now_counter = Counter{fsm_ctx.counter};
-        //         const auto now_stage = now_counter.stage().get();
-        //         const auto now_count_value = now_counter.count_value().get();
-
-        //         Stage next_stage = Stage::Failed;
-        //         uint32_t next_count_value = 0;
-
-        //         auto gaurd = make_scope_guard([&]{
-        //             Counter counter{0};
-        //             counter.stage().set(next_stage);
-        //             counter.count_value().set(next_count_value);
-        //             fsm_ctx.counter = counter.bits;
-        //         });
-
-
-        //         switch(now_stage){
-        //             case Stage::Reset:{
-        //                 next_stage = Stage::Init;
-        //                 next_count_value = 0;
-        //                 break;
-        //             }
-        //             case Stage::Init:{
-        //                 next_stage = Stage::;
-        //                 next_count_value = 0;
-        //                 break;
-        //             }
-
-        //             case Stage::Ramp:{
-        //                 break;
-        //             }
-
-        //             default:
-        //                 break;
-        //         }
-        //     }
-        // }
-        // #endif
-
 
 
         {
@@ -2073,6 +2018,7 @@ void remnfoc_main(){
 
     // DEBUG_PRINTLN("pwup");
 
+    #if 0
     [[maybe_unused]] auto poll_repl_activity = [&]{
         [[maybe_unused]] static repl::ReplServer repl_server{&DBG_UART, &DBG_UART};
         // repl_server.enable_echo(DISEN);
@@ -2122,6 +2068,9 @@ void remnfoc_main(){
 
         repl_server.invoke(list);
     };
+    #else
+    [[maybe_unused]] auto poll_repl_activity = [&]{};
+    #endif
     
 
 

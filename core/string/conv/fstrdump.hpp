@@ -19,7 +19,7 @@ struct alignas(4) [[nodiscard]] FstrDump final{
 	uint32_t fract_part;
 	
 	//小数部分的位数 eg: "12.34" => 2
-	uint8_t num_frac_digits;
+	uint8_t num_fract_digits;
 
 	//是否为负数
 	bool is_negative;
@@ -48,7 +48,7 @@ struct alignas(4) [[nodiscard]] FstrDump final{
 
 		uint64_t trunc_part = 0;
 		uint64_t fract_part = 0;
-		uint8_t num_frac_digits = 0;
+		uint8_t num_fract_digits = 0;
 
 		ParsingStatus status = ParsingStatus::from_default();
 		
@@ -83,8 +83,8 @@ struct alignas(4) [[nodiscard]] FstrDump final{
 							return Err(ParseNumericError::FractOverflow);
 						}
 
-						if(num_frac_digits < std::size(str::POW10_TABLE)){
-							num_frac_digits++;
+						if(num_fract_digits < std::size(str::POW10_TABLE)){
+							num_fract_digits++;
 						}else{
 							return Err(ParseNumericError::FractToolong);
 						}
@@ -131,7 +131,7 @@ struct alignas(4) [[nodiscard]] FstrDump final{
 		return Ok(FstrDump{
 			.trunc_part = static_cast<uint32_t>(trunc_part),
 			.fract_part = static_cast<uint32_t>(fract_part),
-			.num_frac_digits = num_frac_digits,
+			.num_fract_digits = num_fract_digits,
 			.is_negative = bool(status.existing_sign == '-')
 		});
 	}
@@ -140,7 +140,7 @@ struct alignas(4) [[nodiscard]] FstrDump final{
 		return os << dump.trunc_part << os.splitter() 
 			<< dump.fract_part << os.splitter() 
 			<< dump.is_negative << os.splitter() 
-			<< dump.num_frac_digits
+			<< dump.num_fract_digits
 		;
 	}
 };

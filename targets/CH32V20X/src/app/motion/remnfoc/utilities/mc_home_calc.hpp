@@ -34,8 +34,8 @@ static constexpr iiq32 calc_home_abs_position64(
             break;
         }
         case HomeMethod::Nearest:{
-            constexpr int64_t HALF = int64_t(INT32_MAX);
-            constexpr int64_t NEG_HALF = int64_t(INT32_MIN);
+            static constexpr int64_t HALF = int64_t(INT32_MAX);
+            static constexpr int64_t NEG_HALF = int64_t(INT32_MIN);
             const int64_t diff = int64_t(enc_abs_postion32.to_bits()) - int64_t(home_abs_offset32.to_bits());
 
             const int32_t adjust_revs = [&]{

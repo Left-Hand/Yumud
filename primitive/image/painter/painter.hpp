@@ -2,7 +2,6 @@
 
 #include "painter_base.hpp"
 #include "core/string/encoding/gbk.hpp"
-#include "core/string/encoding/ascii.hpp"
 #include "core/utils/Option.hpp"
 
 
@@ -194,7 +193,9 @@ public:
         const math::Vec2u & pos, 
         const StringView str)
     {
-        AsciiIterator iter(str);
+        const char * cursor = str.data();
+        const char * end = str.end();
+
         if(may_src_image_.is_none())
             return Err(Error(Error::Kind::ImageNotSet));
         if(may_enfont_.is_none())
@@ -208,9 +209,10 @@ public:
                 return Err(Error(Error::Kind::StringLengthTooLong));
             }
 
-            if(not iter.has_next()) break;
+            if(cursor >= end) break;
 
-            const auto chr = iter.next();
+            const auto chr = *cursor;
+            cursor ++;
             if(const auto res = draw_wchar(math::Vec2u(x, pos.y), chr);
                 res.is_err()) return res;
             x += (enfont.get_size().x + padding_);
@@ -223,7 +225,7 @@ public:
         const math::Vec2u & pos, 
         const StringView str)
     {
-        GbkIterator iter(str);
+        gbk::GbkIterator iter(str.to_std());
 
         if(may_src_image_.is_none())
             return Err(Error(Error::Kind::ImageNotSet));
@@ -244,9 +246,9 @@ public:
             if(not iter.has_next()) break;
 
             const auto chr = iter.next();
-            if(const auto res = draw_wchar(math::Vec2u(x, pos.y), chr.count());
+            if(const auto res = draw_wchar(math::Vec2u(x, pos.y), chr.value);
                 res.is_err()) return res;
-            const auto & font = chr.count() > 0x80 ? chfont : enfont;
+            const auto & font = chr.value > 0x80 ? chfont : enfont;
             x += font.get_size().x + padding_;
 
         }

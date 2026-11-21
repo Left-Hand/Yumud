@@ -426,12 +426,12 @@ struct [[nodiscard]] FixedPointSynthesizer final{
 			}
 		};
 		
-		if (dump.num_frac_digits == 0){
+		if (dump.num_fract_digits == 0){
 			return apply_sign(static_cast<T>(dump.trunc_part));
 		}else{
 
 			const T res = T::from_bits(
-				static_cast<D>((uint64_t(dump.fract_part) * INV_POW10_TABLE[dump.num_frac_digits]) >> 32)
+				static_cast<D>((uint64_t(dump.fract_part) * INV_POW10_TABLE[dump.num_fract_digits]) >> 32)
 			) + static_cast<T>(dump.trunc_part);
 
 			return apply_sign(res);
@@ -477,7 +477,7 @@ struct [[nodiscard]] FixedPointDeformatter final:public BasicFixedPointDeformatt
 			}
 		}
 
-		if(dump.num_frac_digits >= TABLE_LEN){
+		if(dump.num_fract_digits >= TABLE_LEN){
 			return Err(ParseNumericError::FractToolong);
 		}
 
@@ -515,10 +515,10 @@ struct [[nodiscard]] FloatDeformatter final{
 			return static_cast<T>(unsigned_ret);
 		};
 		
-		if (dump.num_frac_digits == 0){
+		if (dump.num_fract_digits == 0){
 			return Ok(static_cast<T>(conv_ret(dump.trunc_part)));
 		}else{
-			const T fract_part = dump.fract_part * TABLE[dump.num_frac_digits];
+			const T fract_part = dump.fract_part * TABLE[dump.num_fract_digits];
 			return Ok(conv_ret(fract_part + static_cast<T>(dump.trunc_part)));
 		}
 	}

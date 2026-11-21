@@ -178,9 +178,7 @@ public:
         return trim_withfn(is_ascii_whitespace);
     }
 
-    [[nodiscard]] constexpr explicit operator std::string_view() const noexcept{
-        return std::string_view(p_str_, length_);
-    }
+
 
     [[nodiscard]] std::span<const uint8_t> as_bytes() const noexcept{
         return std::span<const uint8_t>(reinterpret_cast<const uint8_t *>(p_str_), length_);
@@ -189,9 +187,17 @@ public:
     [[nodiscard]] std::span<const unsigned char> as_uchars() const noexcept{
         return std::span<const unsigned char>(reinterpret_cast<const unsigned char *>(p_str_), length_);
     }
-
+    
     [[nodiscard]] constexpr std::span<const char> chars() const noexcept{
         return std::span<const char>(p_str_, length_);
+    }
+
+    [[nodiscard]] constexpr explicit operator std::string_view() const noexcept{
+        return std::string_view(p_str_, length_);
+    }
+
+    [[nodiscard]] constexpr std::string_view to_std() const noexcept{
+        return std::string_view(p_str_, length_);
     }
 
     __attribute__((__always_inline__))

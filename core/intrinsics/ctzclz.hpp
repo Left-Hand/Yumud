@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ctzclz8.hpp"
 #include "reverse.hpp"
 
 namespace ymd::intrinsics{
@@ -94,19 +95,19 @@ static constexpr uint8_t CLZ_DE_BRUIJN_TABLE[32] = {
     23, 19, 11, 3, 16, 14, 7, 24, 12, 4, 8, 25, 5, 26, 27, 0
 };
 
-[[nodiscard]] static constexpr uint32_t clz32_nonzero(uint32_t x) {
-    if(x == 0) __builtin_unreachable();
-    // 反转位顺序
-    // 通过位反转，clz就变成了ctz
-    x = bitreverse32(x);  // GCC/Clang内置函数
-    return ctz32_nonzero(x);
-}
+// [[nodiscard]] static constexpr uint32_t clz32_nonzero(uint32_t x) {
+//     if(x == 0) __builtin_unreachable();
+//     // 反转位顺序
+//     // 通过位反转，clz就变成了ctz
+//     x = bitreverse32(x);  // GCC/Clang内置函数
+//     return ctz32_nonzero(x);
+// }
 
 
-[[nodiscard]] static constexpr uint32_t clz32(uint32_t x) {
-    if (x == 0) return 32;
-    return clz32_nonzero(x);
-}
+// [[nodiscard]] static constexpr uint32_t clz32(uint32_t x) {
+//     if (x == 0) return 32;
+//     return clz32_nonzero(x);
+// }
 
 
 }

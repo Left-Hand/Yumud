@@ -137,7 +137,7 @@ struct GcodeValue{
         uint8_t has_trunc_part:1;
         uint8_t has_fract_part:1;
         uint8_t is_negative:1;
-        uint8_t num_frac_digits:4;
+        uint8_t num_fract_digits:4;
         char existing_sign;
 
         static constexpr Specifiers from_default(){
@@ -148,8 +148,8 @@ struct GcodeValue{
 
 
     uint16_t trunc_part_;
-    Specifiers specifiers_;
     uint32_t fract_part_;
+    Specifiers specifiers_;
 
     constexpr uint32_t unsigned_digit() const noexcept {
         return static_cast<uint32_t>(trunc_part_);
@@ -167,28 +167,6 @@ struct GcodeValue{
     }
 
 
-    template<std::floating_point T>
-    constexpr T to_floating() const noexcept {
-        T temp = static_cast<T>(fract_part_);
-        for(size_t i = 0; i < static_cast<size_t>(specifiers_.num_frac_digits); i++){
-            temp *= static_cast<T>(0.1);
-        }
-
-        temp += static_cast<T>(trunc_part_);
-        if(specifiers_.is_negative) temp = -temp;
-        return temp;
-    }
-
-
-    constexpr float to_f32() const noexcept {
-        return to_floating<float>();
-    }
-
-    constexpr double to_f64() const noexcept {
-        return to_floating<double>();
-    }
-
-
     template<size_t NUM_Q, typename D>
     constexpr math::fixed<NUM_Q, D> to_fixed() const noexcept {
         constexpr size_t TABLE_LEN = std::size(str::POW10_TABLE);
@@ -203,7 +181,7 @@ struct GcodeValue{
 
         using T = math::fixed<NUM_Q, D>;
         const int32_t trunc_part = static_cast<int32_t>(signed_digit());
-        const size_t num_frac_digits = static_cast<size_t>(specifiers_.num_frac_digits);
+        const size_t num_fract_digits = static_cast<size_t>(specifiers_.num_fract_digits);
 		auto conv_ret = [&](const T unsigned_ret) -> T{
 			if constexpr(std::is_unsigned_v<T>){
 				return unsigned_ret;
@@ -213,13 +191,13 @@ struct GcodeValue{
 			}
 		};
 		
-		if (num_frac_digits == 0){
+		if (num_fract_digits == 0){
 			return static_cast<T>(conv_ret(trunc_part));
 		}else{
 
 			const T frac = [&] -> T{
 				return T::from_bits(
-					static_cast<D>((uint64_t(fract_part_) * TABLE[num_frac_digits]) >> 32)
+					static_cast<D>((uint64_t(fract_part_) * TABLE[num_fract_digits]) >> 32)
 				);
 			}();
 
@@ -229,16 +207,15 @@ struct GcodeValue{
 
     template<typename T>
     constexpr T to_numeric() const noexcept {
-        if constexpr(std::is_floating_point_v<T>){
-            return to_floating<T>();
-        }else if constexpr(tmp::is_fixedpoint_v<T>){
+        if constexpr(tmp::is_fixedpoint_v<T>){
             static constexpr size_t Q_NUM = tmp::fixedpoint_qnum_v<T>;
             return to_fixed<
                 Q_NUM, 
                 tmp::fixedpoint_underlying_type_t<T>
             >();
+        }else{
+            return void();
         }
-        __builtin_unreachable();
     }
 
     static constexpr Result<GcodeValue, Error> try_from_str(const StringView str){
@@ -250,7 +227,7 @@ struct GcodeValue{
 
 		uint64_t trunc_part = 0;
 		uint64_t fract_part = 0;
-		uint8_t num_frac_digits = 0;
+		uint8_t num_fract_digits = 0;
 
 		Specifiers specifiers = Specifiers::from_default();
 		
@@ -285,8 +262,8 @@ struct GcodeValue{
 							return Err(ParseNumericError::FractOverflow);
 						}
 
-						if(num_frac_digits < std::size(str::POW10_TABLE)){
-							num_frac_digits++;
+						if(num_fract_digits < std::size(str::POW10_TABLE)){
+							num_fract_digits++;
 						}else{
 							return Err(ParseNumericError::FractToolong);
 						}
@@ -330,13 +307,13 @@ struct GcodeValue{
 		}
 
 
-        specifiers.num_frac_digits = num_frac_digits;
+        specifiers.num_fract_digits = num_fract_digits;
 
 
 		return Ok(Self{
 			.trunc_part_ = static_cast<uint16_t>(trunc_part),
-			.specifiers_ = specifiers,
 			.fract_part_ = static_cast<uint32_t>(fract_part),
+			.specifiers_ = specifiers,
 		});
 
     };
@@ -434,16 +411,16 @@ private:
 
 
 namespace details{
-constexpr IResult<StringView> query_value_str(const StringView line, const char letter) {
+constexpr IResult<StringView> query_value_str(const StringView line_str, const char letter) {
     auto value_position = ({
-        const auto may_index = line.find(letter);
+        const auto may_index = line_str.find(letter);
         if(may_index.is_none()) 
             return Err(GcodeParseError::NoLetterFounded);
         may_index.unwrap();
     });
 
     auto iter = StringSplitIter(
-        line.substr(value_position).unwrap(), ' '
+        line_str.substr(value_position).unwrap(), ' '
     );
 
     if(not iter.has_next()) 
@@ -452,28 +429,30 @@ constexpr IResult<StringView> query_value_str(const StringView line, const char 
 }
 
 template<typename T, typename FnMap>
-constexpr IResult<T> query_tmp(const StringView line, const char letter, FnMap && fn) {
-    if(const auto either_str = query_value_str(line, letter);
+constexpr IResult<T> query_tmp(const StringView line_str, const char letter, FnMap && fn) {
+    if(const auto either_str = query_value_str(line_str, letter);
         either_str.is_err()) return Err(either_str.unwrap_err());
     else 
         return std::forward<FnMap>(fn)(either_str.unwrap());
+    // return query_value_str(line_str, letter).and_then(std::move(fn));
 }
 }
 
 struct [[nodiscard]] GcodeLine final{
-    StringView line;
+    StringView line_str;
+
     constexpr IResult<Mnemonic> query_mnemonic() const noexcept {
-        if(line.length() == 0) 
+        if(line_str.length() == 0) 
             return Err(GcodeParseError::NoMnemonicFounded);
 
-        const auto may_mnemoic = Mnemonic::try_from_letter(line[0]);
+        const auto may_mnemoic = Mnemonic::try_from_letter(line_str[0]);
         if(may_mnemoic.is_none()) 
             return Err(GcodeParseError::InvalidMnemonic);
         return Ok(may_mnemoic.unwrap());
     }
 
     constexpr IResult<uint16_t> query_major(const Mnemonic mnemoic) const noexcept {
-        return details::query_tmp<uint16_t>(line, mnemoic.to_letter(), 
+        return details::query_tmp<uint16_t>(line_str, mnemoic.to_letter(), 
         [](const StringView str) -> Result<uint16_t, Error>{
             const auto res = (strconv::FstrDump::parse(str.substr(1).unwrap()));
             if(res.is_err()) return Err(res.unwrap_err());
@@ -485,12 +464,12 @@ struct [[nodiscard]] GcodeLine final{
     };
 
     constexpr IResult<uint16_t> query_minor(const Mnemonic mnemoic) const noexcept {
-        return details::query_tmp<uint16_t>(line, mnemoic.to_letter(), 
+        return details::query_tmp<uint16_t>(line_str, mnemoic.to_letter(), 
         [](const StringView str) -> Result<uint16_t, Error>{
             const auto res = (strconv::FstrDump::parse(str.substr(1).unwrap()));
             if(res.is_err()) return Err(res.unwrap_err());
             const auto dump = res.unwrap();
-            if(dump.num_frac_digits == 0) return Err(GcodeParseError::NoMinorNumber);
+            if(dump.num_fract_digits == 0) return Err(GcodeParseError::NoMinorNumber);
             if(dump.fract_part > std::numeric_limits<uint16_t>::max())
                 return Err(GcodeParseError::MinorNumberOverflow);
             return Ok(uint16_t(dump.fract_part));
@@ -498,7 +477,7 @@ struct [[nodiscard]] GcodeLine final{
     };
 
     constexpr IResult<iq16> query_arg_value(const char letter) const noexcept {
-        return details::query_tmp<iq16>(line, letter, [](const StringView str) -> IResult<iq16>{
+        return details::query_tmp<iq16>(line_str, letter, [](const StringView str) -> IResult<iq16>{
             const auto res = (strconv::defmt_from_str<iq16>(str.substr(1).unwrap()));
             if(res.is_err()) return Err(res.unwrap_err());
             return Ok(res.unwrap());

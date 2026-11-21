@@ -6,15 +6,10 @@ using namespace ymd::encrypt;
 
 namespace {
 // Test basic constants
-static_assert(aes::BLOCK_BYTES_SIZE == 16, "Block size should be 16 bytes");
+static_assert(aes::BLOCK_LENGTH == 16, "Block size should be 16 bytes");
 static_assert(aes::SEED_KEY_SIZE == 32, "Seed key size should be 32 bytes");
 static_assert(aes::KEYSCHEDULE_MAX_ROW == 60, "Key schedule max rows should be 60");
 static_assert(aes::KEYSCHEDULE_MAX_COLUMN == 4, "Key schedule max columns should be 4");
-
-// Test KeySize enum values
-static_assert(static_cast<uint8_t>(aes::KeySize::_128Bits) == 0, "aes::KeySize::_128Bits should be 0");
-static_assert(static_cast<uint8_t>(aes::KeySize::_192Bits) == 1, "aes::KeySize::_192Bits should be 1");
-static_assert(static_cast<uint8_t>(aes::KeySize::_256Bits) == 2, "aes::KeySize::_256Bits should be 2");
 
 // Test GF(2^8) multiplication operations
 static_assert(aes::details::gfmultby01(0x57) == 0x57, "gfmultby01 failed");

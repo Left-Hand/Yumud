@@ -7,7 +7,7 @@
 
 namespace ymd::encrypt::aes{
 
-static constexpr size_t  BLOCK_BYTES_SIZE		= 16;
+static constexpr size_t  BLOCK_LENGTH		= 16;
 static constexpr size_t  SEED_KEY_SIZE			= 32;
 static constexpr size_t  KEYSCHEDULE_MAX_ROW	    = 60;
 static constexpr size_t  KEYSCHEDULE_MAX_COLUMN =  4;
@@ -371,8 +371,8 @@ struct [[nodiscard]] AesCipher final{
 
         for (size_t i=0;i<nblocks;i++){
             cipher_block(
-                ptr_to_block(input+i*16),
-                ptr_to_block(output+i*16)
+                ptr_to_block(input+i * BLOCK_LENGTH),
+                ptr_to_block(output+i * BLOCK_LENGTH)
             );
         }
     }
@@ -385,8 +385,8 @@ struct [[nodiscard]] AesCipher final{
 
         for (size_t i = 0;i < nblocks;i++){
             inv_cipher_block(
-                ptr_to_block(input + i*16),
-                ptr_to_block(output + i*16)
+                ptr_to_block(input + i * BLOCK_LENGTH),
+                ptr_to_block(output + i * BLOCK_LENGTH)
             );
         }
     }
@@ -394,8 +394,8 @@ struct [[nodiscard]] AesCipher final{
 
     __attribute__((optimize("Ofast")))
     constexpr void cipher_block(
-        std::span<const uint8_t, BLOCK_BYTES_SIZE> input, 
-        std::span<uint8_t, BLOCK_BYTES_SIZE> output
+        std::span<const uint8_t, BLOCK_LENGTH> input, 
+        std::span<uint8_t, BLOCK_LENGTH> output
     ) const noexcept {
         State state;
         for (size_t i = 0; i < (4 * 4); ++i){
@@ -424,8 +424,8 @@ struct [[nodiscard]] AesCipher final{
 
     __attribute__((optimize("Ofast")))
     constexpr void inv_cipher_block(
-        std::span<const uint8_t, BLOCK_BYTES_SIZE> input, 
-        std::span<uint8_t, BLOCK_BYTES_SIZE> output
+        std::span<const uint8_t, BLOCK_LENGTH> input, 
+        std::span<uint8_t, BLOCK_LENGTH> output
     ) const noexcept {
         State state;
 

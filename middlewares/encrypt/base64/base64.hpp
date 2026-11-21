@@ -94,18 +94,6 @@ struct [[nodiscard]] Base64Error final{
 private:
 
     Kind kind_;
-
-    friend OutputStream & operator << (OutputStream & os, const Base64Error & self){
-        switch(self.kind_){
-            case Kind::InvalidLength:   
-                return os << "InvalidLength";
-            case Kind::InvalidCharacter:    
-                return os << "InvalidCharacter";
-            case Kind::OutputNotEnough:     
-                return os << "OutputNotEnough";
-        }
-        __builtin_unreachable();
-    }
 };
 
 
