@@ -30,12 +30,12 @@ namespace ymd::drivers{
 struct TCA8418_Prelude{
     static constexpr auto DEFAULT_I2C_ADDR = hal::I2cSlaveAddr<7>::from_u7(0b0110100);
 
-    enum class Error_Kind:uint8_t{
+    enum class DeviceErrorKind:uint8_t{
         VerifyFailed,
         InvalidChipId
     };
 
-    DEF_ERROR_SUMWITH_HALERROR(Error, Error_Kind)
+    DEF_ERROR_SUMWITH_HALERROR(Error, DeviceErrorKind)
 
     template<typename T = void>
     using IResult = Result<T, Error>;

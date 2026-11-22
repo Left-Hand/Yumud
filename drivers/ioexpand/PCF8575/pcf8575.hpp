@@ -9,7 +9,7 @@
 namespace ymd::drivers{
 class PCF8575 final{
 public:
-    static constexpr auto DEFAULT_I2C_ADDR = hal::I2cSlaveAddr<7>::from_u8(0b01000000);
+    static constexpr auto DEFAULT_I2C_ADDR = hal::I2cSlaveAddr<7>::from_u7(0b0100000);
 
     explicit PCF8575(const hal::I2cDrv & i2c_drv):
         i2c_drv_(i2c_drv){;}

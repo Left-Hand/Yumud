@@ -10,11 +10,11 @@
 namespace ymd::drivers{
 
 struct TM7705_Prelude{
-    enum class Error_Kind{
+    enum class DeviceErrorKind{
 
     };
 
-    DEF_ERROR_SUMWITH_HALERROR(Error, Error_Kind)
+    DEF_ERROR_SUMWITH_HALERROR(Error, DeviceErrorKind)
 
     using RegAddr = uint8_t;
 

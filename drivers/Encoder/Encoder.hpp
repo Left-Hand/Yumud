@@ -13,7 +13,7 @@
 namespace ymd::drivers{
 
 namespace details{
-enum class [[nodiscard]] EncoderError_Kind:uint8_t{
+enum class [[nodiscard]] EncoderDeviceErrorKind:uint8_t{
     UnknownPackage,
     EEpromProgramFailed,
     CantSetup,
@@ -85,11 +85,11 @@ struct alignas(4) [[nodiscard]] EncoderFaultBitFields final{
 static_assert(sizeof(EncoderFaultBitFields) == 4);
 
 }
-DEF_ERROR_SUMWITH_HALERROR(EncoderError, details::EncoderError_Kind)
+DEF_ERROR_SUMWITH_HALERROR(EncoderError, details::EncoderDeviceErrorKind)
 }
 
 namespace ymd{
-OutputStream& operator << (OutputStream& os, const drivers::details::EncoderError_Kind value);
+OutputStream& operator << (OutputStream& os, const drivers::details::EncoderDeviceErrorKind value);
 }
 
 

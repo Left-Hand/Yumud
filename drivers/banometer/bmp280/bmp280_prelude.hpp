@@ -57,12 +57,12 @@ static constexpr uint8_t RESET_KEY = 0xB6;
 
 using RegAddr = uint8_t;
 
-enum class [[nodiscard]] Error_Kind{
+enum class [[nodiscard]] DeviceErrorKind{
     ChipIdMismatch,
     NoPressure
 };
 
-DEF_ERROR_SUMWITH_HALERROR(Error, Error_Kind)
+DEF_ERROR_SUMWITH_HALERROR(Error, DeviceErrorKind)
 
 template<typename T = void>
 using IResult = Result<T, Error>;

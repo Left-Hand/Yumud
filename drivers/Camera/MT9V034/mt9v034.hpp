@@ -179,12 +179,12 @@ struct MT9V034_Prelude{
         AgcAecEnable = 0xAF
     };
 
-    enum class Error_Kind:uint8_t{
+    enum class DeviceErrorKind:uint8_t{
         ChipVersionMisMatch
     };
 
-    DEF_ERROR_SUMWITH_HALERROR(Error, Error_Kind)
-    DEF_FRIEND_DERIVE_DEBUG(Error_Kind)
+    DEF_ERROR_SUMWITH_HALERROR(Error, DeviceErrorKind)
+    DEF_FRIEND_DERIVE_DEBUG(DeviceErrorKind)
 
     template<typename T = void>
     using IResult = Result<T, Error>;

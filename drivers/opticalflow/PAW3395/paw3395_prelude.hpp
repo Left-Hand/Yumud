@@ -18,13 +18,13 @@ struct PAW3395_Prelude{
     /* PAW3395 Product ID value */
     static constexpr  uint8_t PAW3395_PRODUCT_ID = 0x51; /* Verify this value with datasheet */
 
-    enum class Error_Kind:uint8_t{
+    enum class DeviceErrorKind:uint8_t{
         InvalidProductId,
         InitTimeout,
         DataNotReady
     };
 
-    DEF_ERROR_SUMWITH_HALERROR(Error, Error_Kind)
+    DEF_ERROR_SUMWITH_HALERROR(Error, DeviceErrorKind)
 
     template<typename T = void>
     using IResult = Result<T, Error>;

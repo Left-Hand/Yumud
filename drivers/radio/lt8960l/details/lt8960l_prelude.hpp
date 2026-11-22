@@ -14,7 +14,7 @@ struct LT8960L_Prelude{
 
     static constexpr uint8_t DEFAULT_I2C_ADDR = 0x1A;
 
-    enum class Error_Kind:uint8_t{
+    enum class DeviceErrorKind:uint8_t{
         TransmitTimeout,
         PacketOverlength,
         ChipIdMismatch,
@@ -23,9 +23,9 @@ struct LT8960L_Prelude{
         Unspecified = 0xff
     };
 
-    DEF_FRIEND_DERIVE_DEBUG(Error_Kind)
+    DEF_FRIEND_DERIVE_DEBUG(DeviceErrorKind)
 
-    DEF_ERROR_SUMWITH_HALERROR(Error, Error_Kind)
+    DEF_ERROR_SUMWITH_HALERROR(Error, DeviceErrorKind)
 
     template<typename T = void>
     using IResult = Result<T, Error>;

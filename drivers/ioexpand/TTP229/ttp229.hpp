@@ -5,26 +5,32 @@
 
 namespace ymd::drivers{
 
-
+namespace ttp229{
 class TTP229{
 public:
-    explicit TTP229(
-        hal::PinErased sck_pin,
-        hal::PinErased sdo_pin
-    ):
-        sck_pin_(sck_pin), 
-        sdo_pin_(sdo_pin){;}
+    hal::PinErased sck_pin;
+    hal::PinErased sdo_pin;
 
-    ~TTP229(){;}
+    [[nodiscard]] uint16_t update(){
+        uint16_t map = 0;
+        sck_pin.set_low();
 
-    void update();
-    [[nodiscard]] bool is_idle();
-    Option<uint8_t> get_num(){return num_;}
-private:
-    Option<uint8_t> num_ = None;
-    uint16_t map_ = 0;
-    hal::PinErased sck_pin_;
-    hal::PinErased sdo_pin_;
+        for (size_t i = 0; i < 16; i++){
+            sck_pin.set_high();
+            sck_pin.set_low();
+            map <<= 1; 
+            map |= sdo_pin.read().to_bool();
+        }
+
+        return map;
+    }
+    bool is_idle(){
+        return sdo_pin.read() == LOW;
+    }
 };
+
+
+}
+
 
 };

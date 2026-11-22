@@ -23,15 +23,15 @@ namespace ymd::drivers{
 
 // TM1637 常用基础工具
 struct _TM1637_Prelude{
-    enum class Error_Kind:uint8_t{
+    enum class DeviceErrorKind:uint8_t{
         DisplayLengthTooLong,
         IndexOutOfRange,
         DutyGreatThanOne,
         DutyLessThanZero
     };
 
-    DEF_ERROR_SUMWITH_HALERROR(Error, Error_Kind)
-    DEF_FRIEND_DERIVE_DEBUG(Error_Kind)
+    DEF_ERROR_SUMWITH_HALERROR(Error, DeviceErrorKind)
+    DEF_FRIEND_DERIVE_DEBUG(DeviceErrorKind)
 
     template<typename T = void>
     using IResult = Result<T, Error>;

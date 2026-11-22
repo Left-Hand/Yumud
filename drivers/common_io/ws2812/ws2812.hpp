@@ -36,7 +36,7 @@ struct W8212_BurstPwmSer{
 struct WS2812_Transport{
 public:
 
-    hal::PinErased & pin;
+    hal::PinErased pin;
 
 
     void send_bit(const bool b);

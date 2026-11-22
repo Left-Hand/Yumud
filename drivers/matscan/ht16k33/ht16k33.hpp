@@ -20,7 +20,7 @@ public:
     template<typename Set>
     explicit HT16K33(Set && set, 
         const hal::I2cDrv & i2c_drv, 
-        const hal::PinErased & int_input_gpio)
+        const hal::PinErased int_input_gpio)
     :
         transport_(i2c_drv)
     {

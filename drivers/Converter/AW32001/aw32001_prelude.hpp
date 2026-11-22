@@ -38,12 +38,12 @@
 namespace ymd::drivers{
 
 struct AW32001_Prelude{
-    enum class [[nodiscard]] Error_Kind:uint8_t{
+    enum class [[nodiscard]] DeviceErrorKind:uint8_t{
         NotReady,
         UnexpectedProductId,
     };
 
-    DEF_ERROR_SUMWITH_HALERROR(Error, Error_Kind)
+    DEF_ERROR_SUMWITH_HALERROR(Error, DeviceErrorKind)
 
     template<typename T = void>
     using IResult = Result<T, Error>;

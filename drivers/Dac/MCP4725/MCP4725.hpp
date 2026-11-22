@@ -8,30 +8,29 @@ namespace ymd::drivers{
 
 class MCP4725 final:public MCP4725_Prelude{
 public:
-    explicit MCP4725(hal::I2cDrv & i2c_drv):
-        i2c_drv_(i2c_drv){}    
-    explicit MCP4725(hal::I2cDrv && i2c_drv):
-        i2c_drv_(std::move(i2c_drv)){}    
+
+    hal::I2cDrv i2c_drv;
+
+    struct VoltageCode{
+        uint16_t bits;
+
+        static constexpr VoltageCode from_mv(const uint16_t mv){
+            const uint16_t Dn = ( 4096 * mv) / VREF_5V; //这里的VREF_5V定义为5000
+            return {Dn};
+        }
+    };
 
     //使用快速模式写命令写DAC寄存器
-    [[nodsicard]] IResult<> write_data_volt(uint16_t Vout)   //电压单位mV
-    {
-        const uint8_t Dn = ( 4096 * Vout) / VREF_5V; //这里的VREF_5V定义为5000
-        const uint8_t temp = (0x0F00 & Dn) >> 8;  //12位数据。0000XXXX XXXXXXXX 
-
-        if(const auto res = i2c_drv_.write_reg(temp, Dn);
-            res.is_err()) return Err(res.unwrap_err());
-        return Ok();
+    [[nodsicard]] IResult<> write_volt(const VoltageCode vc){
+        return write_u16(vc.bits);
     }
     
-    [[nodsicard]] IResult<> write_data_u16(uint16_t data)   //12位数字量
-    {
-        if(const auto res = i2c_drv_.write_reg(uint8_t(data >> 8), uint8_t(data));
+    [[nodsicard]] IResult<> write_u16(uint16_t data){
+        if(const auto res = i2c_drv.write_reg(uint8_t(data >> 8), uint8_t(data));
             res.is_err()) return Err(res.unwrap_err());
         return Ok();
     }
-private:
-    hal::I2cDrv i2c_drv_;
+
 };
 
 }

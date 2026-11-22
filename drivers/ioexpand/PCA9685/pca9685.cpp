@@ -68,7 +68,7 @@ IResult<> PCA9685::set_frequency(uint32_t freq, iq16 trim){
 }
 
 IResult<> PCA9685::set_pwm(const Nth nth, uint16_t on, uint16_t off){
-    if(nth.count() >= 16) return Err(Error::IndexOutOfRange);
+    if(nth.count() >= 16) PCA9685_PANIC();
     if(
         #ifdef PCA9685_VOLATILE_REFLASH
         true

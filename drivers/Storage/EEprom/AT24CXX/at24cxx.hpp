@@ -14,14 +14,14 @@ namespace ymd::drivers{
 
 struct AT24CXX_Prelude{
 public:
-    enum class Error_Kind:uint8_t{
+    enum class DeviceErrorKind:uint8_t{
         DeviceIsBusyStore,
         DeviceIsBusyLoad,
         PayloadOverlength
     };
 
-    DEF_FRIEND_DERIVE_DEBUG(Error_Kind)
-    DEF_ERROR_SUMWITH_HALERROR(Error,Error_Kind)
+    DEF_FRIEND_DERIVE_DEBUG(DeviceErrorKind)
+    DEF_ERROR_SUMWITH_HALERROR(Error,DeviceErrorKind)
 
     template<typename T = void>
     using IResult = Result<T, Error>;

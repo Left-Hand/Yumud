@@ -5,8 +5,8 @@ using namespace ymd;
 using namespace ymd::drivers;
 
 namespace ymd{
-OutputStream& operator<<(OutputStream& os, const drivers::details::ImuError_Kind value){
-    DeriveDebugDispatcher<drivers::details::ImuError_Kind>::call(os, value);
+OutputStream& operator<<(OutputStream& os, const drivers::details::ImuDeviceErrorKind value){
+    DeriveDebugDispatcher<drivers::details::ImuDeviceErrorKind>::call(os, value);
     return os;
 }
 }

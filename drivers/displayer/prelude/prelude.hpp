@@ -16,13 +16,13 @@
 
 namespace ymd::drivers{
 namespace details{
-enum class DisplayerError_Kind:uint8_t{
+enum class DisplayerDeviceErrorKind:uint8_t{
     CantSetup,
     NoAvailablePhy
 };
-DEF_DERIVE_DEBUG(DisplayerError_Kind)
+DEF_DERIVE_DEBUG(DisplayerDeviceErrorKind)
 }
-DEF_ERROR_SUMWITH_HALERROR(DisplayerError, details::DisplayerError_Kind)
+DEF_ERROR_SUMWITH_HALERROR(DisplayerError, details::DisplayerDeviceErrorKind)
 
 template<typename T>
 struct DrawTarget;

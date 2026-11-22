@@ -12,11 +12,11 @@
 namespace ymd::drivers::drv8323{
 
 struct DRV832X_Prelude{
-    enum class Error_Kind{
+    enum class DeviceErrorKind{
 
     };
 
-    DEF_ERROR_SUMWITH_HALERROR(Error, Error_Kind)
+    DEF_ERROR_SUMWITH_HALERROR(Error, DeviceErrorKind)
 
     template<typename T = void>
     using IResult = Result<T, Error>;

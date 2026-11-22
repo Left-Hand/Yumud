@@ -10,7 +10,7 @@ namespace ymd::drivers{
 
 struct [[nodiscard]] GD30AD3344_Prelude{
 
-    // DEF_ERROR_SUMWITH_HALERROR(Error, Error_Kind)
+    // DEF_ERROR_SUMWITH_HALERROR(Error, DeviceErrorKind)
     using Error = hal::HalError;
 
     template<typename T = void>

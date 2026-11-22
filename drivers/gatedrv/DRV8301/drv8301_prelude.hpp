@@ -14,14 +14,14 @@ namespace ymd::drivers{
 
 
 struct DRV8301_Prelude{
-    enum class Error_Kind:uint8_t{
+    enum class DeviceErrorKind:uint8_t{
         Status1 = 0x00,
         Status2 = 0x01,
         Ctrl1 = 0x02,
         Ctrl2 = 0x03
     };
 
-    DEF_ERROR_SUMWITH_HALERROR(Error, Error_Kind)
+    DEF_ERROR_SUMWITH_HALERROR(Error, DeviceErrorKind)
 
     template<typename T = void>
     using IResult = Result<T, Error>;

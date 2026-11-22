@@ -31,12 +31,12 @@ struct SHT30_Prelude{
     // ADDR (pin 2) connected to logic high
     static constexpr auto EXTRA_I2C_ADDR = hal::I2cSlaveAddr<7>::from_u7(0x45);
 
-    enum class [[nodiscard]] Error_Kind:uint8_t{
+    enum class [[nodiscard]] DeviceErrorKind:uint8_t{
         CrcMismatch
     };
     
-    DEF_FRIEND_DERIVE_DEBUG(Error_Kind)
-    DEF_ERROR_SUMWITH_HALERROR(Error, Error_Kind)
+    DEF_FRIEND_DERIVE_DEBUG(DeviceErrorKind)
+    DEF_ERROR_SUMWITH_HALERROR(Error, DeviceErrorKind)
 
     template<typename T = void>
     using IResult = Result<T, Error>;
