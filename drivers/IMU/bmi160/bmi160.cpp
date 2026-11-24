@@ -277,29 +277,51 @@ IResult<> BMI160::reset(){
     return write_command(std::bit_cast<uint8_t>(Command::SOFT_RESET));
 }
 
-IResult<math::Vec3<iq24>> BMI160::get_acc(){
-    auto conv = [&](const int16_t x) -> iq16{
-        return iq16::from_bits(x) * acc_scale_;
-    };
+
+static constexpr size_t accfs_to_ng(const AccFs accfs){
+    switch(accfs){
+        case AccFs::_2G: return 2;
+        case AccFs::_4G: return 4;
+        case AccFs::_8G: return 8;
+        case AccFs::_16G: return 16;
+    }
+    return 0;
+};
+
+static constexpr size_t gyrfs_to_ndeg(const GyrFs gyrfs){
+    switch(gyrfs){
+        case GyrFs::_2000deg: return 2000;
+        case GyrFs::_1000deg: return 1000;
+        case GyrFs::_500deg: return 500;
+        case GyrFs::_250deg: return 250;
+        case GyrFs::_125deg: return 125;
+    }
+    return 0;
+};
+
+IResult<Acc3i> BMI160::get_acc(){
     
-    return Ok{math::Vec3<iq24>{
-        conv(regs_.acc.x),
-        conv(regs_.acc.y),
-        conv(regs_.acc.z)
-    }};
+    const auto acc3i = Acc3i{
+        .bvalue = {
+            regs_.acc.x,
+            regs_.acc.y,
+            regs_.acc.z
+        },
+        .halfscale_ng = accfs_to_ng(acc_fs_)
+    };
+    return Ok(acc3i);
 }
 
-IResult<math::Vec3<iq24>> BMI160::get_gyr(){
-    auto conv = [&](const int16_t x) -> iq16{
-        return iq16::from_bits(x) * gyr_scale_;
+IResult<Gyr3i> BMI160::get_gyr(){
+    const auto gyr3i = Gyr3i{
+        .bvalue = {
+            regs_.gyr.x,
+            regs_.gyr.y,
+            regs_.gyr.z
+        },
+        .halfscale_ndeg = gyrfs_to_ndeg(gyr_fs_)
     };
-    
-    // DEBUG_PRINTLN(regs_.gyr);
-    return Ok{math::Vec3<iq24>{
-        conv(regs_.gyr.x),
-        conv(regs_.gyr.y),
-        conv(regs_.gyr.z)
-    }};
+    return Ok(gyr3i);
 }
 
 IResult<> BMI160::set_pmu_mode(const PmuType pmu, const PmuMode mode){
@@ -345,7 +367,7 @@ IResult<> BMI160::set_acc_fs(const AccFs fs){
     reg.acc_fs = fs;
     if(const auto res = write_reg(reg);
         res.is_err()) return res;
-    acc_scale_ = accfs_to_scale(fs);
+    acc_fs_ = fs;
     return Ok();
 }
 
@@ -361,7 +383,7 @@ IResult<> BMI160::set_gyr_fs(const GyrFs fs){
     reg.gyr_fs = fs;
     if(const auto res = write_reg(reg);
         res.is_err()) return res;
-    gyr_scale_ = gyrfs_to_scale(fs);
+    gyr_fs_ = fs;
     return Ok();
 }
 

@@ -100,6 +100,6 @@ void bmi160_main(){
         const auto gyr = bmi.get_gyr().unwrap();
         // Quat gest = Quat::from_shortest_arc({0,0,1}, acc);
         // DEBUG_PRINTLN_IDLE(gest);
-        DEBUG_PRINTLN_IDLE(acc, gyr);
+        DEBUG_PRINTLN_IDLE(acc.bvalue, gyr.bvalue);
     }
 }

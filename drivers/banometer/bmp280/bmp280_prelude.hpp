@@ -67,7 +67,7 @@ DEF_ERROR_SUMWITH_HALERROR(Error, DeviceErrorKind)
 template<typename T = void>
 using IResult = Result<T, Error>;
 
-struct Coeffs{
+struct [[nodiscard]] Coeffs final{
     uint16_t digT1;
     int16_t digT2;
     int16_t digT3;
