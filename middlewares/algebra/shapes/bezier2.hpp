@@ -11,15 +11,6 @@ public:
     math::Vec2<T> p1;  // 控制点
     math::Vec2<T> p2;  // 结束点
 
-public:
-    // 构造函数
-    constexpr explicit Bezier2(
-        const math::Vec2<T>& _p0, 
-        const math::Vec2<T>& _p1, 
-        const math::Vec2<T>& _p2
-    )
-        : p0(_p0), p1(_p1), p2(_p2) {}
-
 
     // 在t处计算曲线上的点 (t ∈ [0, 1])
     constexpr math::Vec2<T> evaluate(T t) const noexcept {

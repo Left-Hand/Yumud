@@ -327,11 +327,12 @@ IResult<> LT8920::read_block(std::span<uint8_t> bytes){
 }
 
 IResult<> LT8920::reset(){
-    if(nrst_gpio.is_some()){
-        auto & gpio = nrst_gpio.unwrap();
-        gpio.outpp(LOW);
+    if(nrst_pin.is_some()){
+        auto pin = nrst_pin.unwrap();
+        pin.mode_outpp();
+        pin.set_low();
         clock::delay(20ms);
-        gpio.set_high();
+        pin.set_high();
         clock::delay(20ms);
     }
     return Ok();
@@ -473,8 +474,8 @@ IResult<> LT8920::update_fifo_status(){
 }
 
 IResult<bool> LT8920::get_fifo_status(){
-    if(fifo_status_gpio.is_some()){
-        return Ok(fifo_status_gpio.unwrap().read().to_bool());
+    if(fifo_status_pin.is_some()){
+        return Ok(fifo_status_pin.unwrap().read().to_bool());
     }else{
         if(const auto res = update_fifo_status();
             res.is_err()) return Err(res.unwrap_err());
@@ -483,8 +484,8 @@ IResult<bool> LT8920::get_fifo_status(){
 }
 
 IResult<bool> LT8920::get_pkt_status(){
-    if(pkt_status_gpio.is_some()){
-        return Ok(pkt_status_gpio.unwrap().read().to_bool());
+    if(pkt_status_pin.is_some()){
+        return Ok(pkt_status_pin.unwrap().read().to_bool());
     }else{
         if(const auto res = update_fifo_status();
             res.is_err()) return Err(res.unwrap_err());

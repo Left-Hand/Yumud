@@ -2,7 +2,7 @@
 #pragma once
 
 #include "Encoder.hpp"
-#include "hal/gpio/gpio.hpp"
+#include "hal/gpio/pin.hpp"
 #include "hal/exti/exti.hpp"
 #include "hal/timer/timer.hpp"
 
@@ -75,8 +75,8 @@ private:
         0b01 //11
     };
 
-    hal::Gpio & a_pin_;
-    hal::Gpio & b_pin_;
+    hal::PinErased  a_pin_;
+    hal::PinErased  b_pin_;
     int32_t cnt_ = 0;
     uint32_t err_cnt_ = 0;
     uint8_t last_code_ = UNSET;

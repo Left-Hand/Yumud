@@ -4,7 +4,7 @@
 #include "core/clock/time.hpp"
 #include "core/math/realmath.hpp"
 
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 #include "hal/conn/uart/hw_singleton.hpp"
 #include "hal/timer/hw_singleton.hpp"
 #include "hal/timer/bipolarity_abstract.hpp"
@@ -155,8 +155,8 @@ void sincos_pwm_main(){
 
     adc.enable_auto_inject(DISEN);
 
-    auto trig_gpio = hal::PC<13>();
-    trig_gpio.outpp();
+    auto trig_pin = hal::PC<13>().into();
+    trig_pin.mode_outpp();
 
 
     adc.register_nvic(hal::NvicPriorityCode::highest(),  EN);
@@ -165,7 +165,7 @@ void sincos_pwm_main(){
         [&](const hal::AdcEvent ev){
             switch(ev){
             case hal::AdcEvent::EndOfInjectedConversion:{
-                trig_gpio.write(trig_gpio.read());
+                trig_pin.write(~trig_pin.read());
                 break;}
             default: break;
             }
@@ -174,7 +174,7 @@ void sincos_pwm_main(){
 
 
     // timer.attach(TimerIT::CC4,{0,0}, [&]{
-    //     trig_gpio = !trig_gpio;
+    //     trig_pin = !trig_pin;
     // });
 
     while(true){

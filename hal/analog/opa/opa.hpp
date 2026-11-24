@@ -2,8 +2,8 @@
 
 #include "core/platform.hpp"
 
-#include "hal/gpio/gpio.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
+// #include "hal/gpio/pin.hpp"
 
 #include "ral/ch32/ch32v203_opa_def.hpp"
 #include "opa_layout.hpp"

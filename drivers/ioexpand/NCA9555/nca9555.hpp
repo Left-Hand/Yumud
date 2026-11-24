@@ -7,7 +7,7 @@
 #include "core/utils/Result.hpp"
 #include "core/utils/Errno.hpp"
 
-#include "hal/gpio/vport.hpp"
+
 #include "hal/conn/i2c/i2cdrv.hpp"
 
 namespace ymd::drivers{ 
@@ -18,11 +18,11 @@ struct NCA9555_Prelude{
 
     using RegAddr = uint8_t;
 
-    enum class Error_Kind{
+    enum class DeviceErrorKind{
         IndexOutOfRange
     };
 
-    DEF_ERROR_SUMWITH_HALERROR(Error, Error_Kind)
+    DEF_ERROR_SUMWITH_HALERROR(Error, DeviceErrorKind)
 
     template<typename T = void>
     using IResult = Result<T, Error>;

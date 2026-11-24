@@ -5,54 +5,55 @@
 #include <bit>
 
 #include <numeric>
+#include "port.hpp"
 
 namespace ymd{
 
-namespace fxmath::details{
+namespace fxmath::impl{
 
 #if 1
+//这段代码没有使用定点格式进行特化，可以动态输入
 __attribute__((const, optimize("-Ofast" )))
-[[nodiscard]] static constexpr float _IQNtoF(const int32_t iqNInput, size_t Q){
-    //这段代码只有一处使用了Q, 不需要使用模板
+[[nodiscard]] static constexpr float fixedpoint_to_f32(const int32_t iqn_input, size_t Q){
     uint32_t uiq23_result_bits;
-    uint32_t uiq31Input;
+    uint32_t uiq31_input;
 
     /* Initialize exponent to the offset iq value. */
-    uint32_t ui16Exp = static_cast<uint32_t>(0x3f80 + ((31u - Q) * (0x80)));
+    uint32_t exponent = static_cast<uint32_t>(0x3f80 + ((31u - Q) * (0x80)));
 
     /* Save the sign of the iqN input to the exponent construction. */
-    if (iqNInput < 0) {
-        ui16Exp |= 0x8000;
-        if (iqNInput == std::numeric_limits<int32_t>::min()) [[unlikely]] {
-            uiq31Input = 0x80000000;
+    if (iqn_input < 0) {
+        exponent |= 0x8000;
+        if (iqn_input == std::numeric_limits<int32_t>::min()) [[unlikely]] {
+            uiq31_input = 0x80000000;
         } else {
-            uiq31Input = -iqNInput;
+            uiq31_input = -iqn_input;
         }
-    } else if (iqNInput == 0) {
+    } else if (iqn_input == 0) {
         return (0);
     } else {
-        uiq31Input = iqNInput;
+        uiq31_input = iqn_input;
     }
 
-    const size_t leading_zeros = __builtin_clz(uiq31Input);
-    uiq31Input <<= leading_zeros;
-    ui16Exp -= (leading_zeros << 7);
+    const size_t leading_zeros = intrinsics::clz32_nonzero(uiq31_input);
+    uiq31_input <<= leading_zeros;
+    exponent -= (leading_zeros << 7);
 
     /* Right shift to uiq23 */
-    uiq23_result_bits = uiq31Input >> 8;
+    uiq23_result_bits = uiq31_input >> 8;
 
     /* Remove the implied MSB bit of the mantissa. */
     uiq23_result_bits &= ~0x00800000;
 
 
-    if (uiq23_result_bits == 0 && uiq31Input != 0) {
+    if (uiq23_result_bits == 0 && uiq31_input != 0) {
         // 尾数为0但值不为0，这意味着尾数是1.0
         // 指数已经正确，不需要调整
         // 但需要确保浮点数构造正确
     }
 
     /* Add the constructed exponent and sign bit to the mantissa. */
-    uiq23_result_bits += ui16Exp << 16;
+    uiq23_result_bits += exponent << 16;
 
     /* Return as float. */
     return std::bit_cast<float>(uiq23_result_bits);
@@ -63,9 +64,9 @@ __attribute__((const, optimize("-Ofast" )))
 #endif
 
 
+//这段代码没有使用定点格式进行特化，可以动态输入
 __attribute__((const, optimize("-Ofast" )))
-[[nodiscard]] static constexpr int32_t _IQFtoN(const float fv, size_t Q){
-    //这段代码没有使用Q进行特化，可以动态输入
+[[nodiscard]] static constexpr int32_t f32_to_fixedpoint(const float f32_val, size_t Q){
     static_assert(sizeof(float) == 4);
     
     // IEEE 754 浮点数常量定义
@@ -74,7 +75,7 @@ __attribute__((const, optimize("-Ofast" )))
     constexpr uint32_t MANTISSA_MASK = 0x007FFFFFU;  // 尾数位掩码
     constexpr uint32_t EXPONENT_BIAS = 127;          // 指数偏移值
     
-    const uint32_t bits = std::bit_cast<uint32_t>(fv);
+    const uint32_t bits = std::bit_cast<uint32_t>(f32_val);
     uint32_t mantissa_bits = (bits & MANTISSA_MASK);
     const bool is_negative = (bits & SIGN_MASK) != 0;
 

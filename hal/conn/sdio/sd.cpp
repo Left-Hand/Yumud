@@ -11,7 +11,7 @@
 *******************************************************************************/
 #include "sd.hpp"
 #include "core/stream/ostream.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 
 #ifdef ENABLE_SDIO
 

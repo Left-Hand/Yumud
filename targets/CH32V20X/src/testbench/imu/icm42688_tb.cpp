@@ -4,7 +4,7 @@
 #include "core/math/realmath.hpp"
 
 #include "hal/conn/uart/hw_singleton.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 #include "hal/conn/i2c/soft/soft_i2c.hpp"
 #include "hal/conn/i2c/i2cdrv.hpp"
 #include "hal/conn/spi/hw_singleton.hpp"
@@ -67,18 +67,19 @@ void icm42688_main(){
     };
     #elif PHY_SEL == PHY_SEL_SPI
 
-    auto cs_gpio = hal::PA<15>();
+    auto cs_pin_ = hal::PA<15>().into().erase();
     auto & spi = hal::spi1;
     spi.init({
         .remap = hal::SPI1_REMAP_PA5_PA6_PA7_PA4,
-        // .remap = hal::SPI2_REMAP_PB13_PB14_PB15_PB12,
         .baudrate = hal::NearestFreq(2_MHz)
     });
+
+    spi.bind_cs_pin(0_nth, cs_pin_);
 
     auto imu = icm42688::ICM42688{
         hal::SpiDrv(
             &spi, 
-            spi.allocate_cs_pin(&cs_gpio).unwrap()
+            hal::SpiSlaveRank(0)
         )
     };
 

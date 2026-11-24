@@ -23,7 +23,7 @@ struct [[nodiscard]] CyberGearRx{
     IResult<> on_ctrl2_feed_back(const uint32_t id, const uint64_t data, const uint8_t dlc);
     IResult<> on_read_para_feed_back(const uint32_t id, const uint64_t data, const uint8_t dlc);
 
-    IResult<> on_receive(const hal::ClassicCanFrame & frame);
+    IResult<> on_receive(const hal::CanClassicFrame & frame);
 };
 
 

@@ -5,7 +5,7 @@
 
 #include "hal/conn/i2c/soft/soft_i2c.hpp"
 #include "hal/conn/uart/hw_singleton.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 
 #include "drivers/shunt/ina3221/ina3221.hpp"
 
@@ -36,8 +36,8 @@ void ina3221_main(){
         .force_sync(EN)
         .finalize();
 
-    auto scl_pin_ = SCL_PIN;
-    auto sda_pin_ = SDA_PIN;
+    auto scl_pin_ = SCL_PIN.into().erase();
+    auto sda_pin_ = SDA_PIN.into().erase();
     auto i2c = hal::SoftI2c(scl_pin_, sda_pin_);
     i2c.init({hal::NearestFreq(1200_KHz)});
 

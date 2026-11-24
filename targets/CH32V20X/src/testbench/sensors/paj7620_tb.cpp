@@ -2,7 +2,7 @@
 #include "hal/conn/i2c/soft/soft_i2c.hpp"
 #include "core/debug/debug.hpp"
 #include "hal/conn/uart/hw_singleton.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 
 #include "drivers/Proximeter/PAJ7620/paj7620.hpp"
 
@@ -24,8 +24,8 @@ void paj7620_main(){
         .baudrate = hal::NearestFreq(576_KHz),
     });
     
-    auto scl_pin_ = SCL_PIN;
-    auto sda_pin_ = SDA_PIN;  
+    auto scl_pin_ = SCL_PIN.into().erase();
+    auto sda_pin_ = SDA_PIN.into().erase();  
 
     hal::SoftI2c i2c = hal::SoftI2c{scl_pin_, sda_pin_};
     i2c.init({hal::NearestFreq(400_KHz)});

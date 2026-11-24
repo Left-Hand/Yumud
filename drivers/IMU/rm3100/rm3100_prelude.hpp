@@ -55,7 +55,7 @@ enum class [[nodiscard]] RegAddr:uint8_t{
 
 //   gain = (0.3671 * (float)cycleCount) + 1.5; //linear equation to calculate the gain from cycle count
 
-enum class [[nodiscard]] Error_Kind:uint8_t{
+enum class [[nodiscard]] DeviceErrorKind:uint8_t{
     ChipIdMismatch,
     IndexOutOfRange
 };
@@ -85,8 +85,8 @@ enum class [[nodiscard]] DRDM:uint8_t {
 };
 
 
-DEF_FRIEND_DERIVE_DEBUG(Error_Kind)
-DEF_ERROR_SUMWITH_HALERROR(Error, Error_Kind)
+DEF_FRIEND_DERIVE_DEBUG(DeviceErrorKind)
+DEF_ERROR_SUMWITH_HALERROR(Error, DeviceErrorKind)
 
 template<typename T = void>
 using IResult = Result<T, Error>;

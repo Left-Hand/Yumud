@@ -18,7 +18,7 @@ static constexpr ElementType element_type_v = [] -> ElementType{
         else if constexpr (sizeof(T) == 4) return ElementType::B4;
         __builtin_unreachable();
     }else if constexpr(std::is_same_v<T, float>){
-        return ElementType::Float;
+        return ElementType::Fp32;
     }else if constexpr(requires {T::ELEMENT_TYPE;}){
         return T::ELEMENT_TYPE;
     }else if constexpr(std::is_same_v<T, Mode>){
@@ -68,7 +68,7 @@ static consteval size_t element_type_to_size(ElementType element_type){
         case ElementType::B1: return 1;
         case ElementType::B2: return 2;
         case ElementType::B4: return 4;
-        case ElementType::Float: return 4;
+        case ElementType::Fp32: return 4;
     }
     __builtin_unreachable();
 }
@@ -116,7 +116,7 @@ static constexpr auto element_to_bits(const T element){
         return std::bit_cast<uint16_t>(element);
     else if constexpr(element_type == ElementType::B4) 
         return std::bit_cast<uint32_t>(element);
-    else if constexpr(element_type == ElementType::Float) 
+    else if constexpr(element_type == ElementType::Fp32) 
         return std::bit_cast<uint32_t>(element);
     else __builtin_unreachable();
 }
@@ -179,8 +179,8 @@ struct [[nodiscard]] SlotFiller final{
     }
 
     template<size_t N, typename ... Args>
-    constexpr void fill_bytes_from_elements(
-        std::span<uint8_t, N> bytes, Args && ... args
+    constexpr void fill_bytes_with_elements(
+        std::span<uint8_t, N> bytes, Args ... args
     ) const noexcept {
         utils::fill_bytes(bytes, slot_command, reg_addr, std::forward<Args>(args)...);
     }

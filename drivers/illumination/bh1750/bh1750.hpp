@@ -18,11 +18,11 @@ public:
         LMode = 3
     };
 
-    enum class [[nodiscard]] Error_Kind{
+    enum class [[nodiscard]] DeviceErrorKind{
 
     };
 
-    DEF_ERROR_SUMWITH_HALERROR(Error, Error_Kind)
+    DEF_ERROR_SUMWITH_HALERROR(Error, DeviceErrorKind)
 
     template<typename T = void>
     using IResult = Result<T, Error>;

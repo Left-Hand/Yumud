@@ -3,21 +3,24 @@
 using namespace ymd;
 using namespace ymd::hal;
 
+#if 0
 void SoftSpi::init(const SpiConfig & cfg){
     set_baudrate(cfg.baudrate);
 
-    mosi_pin_.outpp();
-    sclk_pin_.outpp(HIGH);
+    mosi_pin_.mode_outpp();
+    sclk_pin_.mode_outpp();
+    sclk_pin_.set_high();
 
     for(size_t i = 0; i < cs_port_.size(); i++){
         const auto nth = Nth(i);
         if(cs_port_.is_nth_valid(nth)){
-            cs_port_[nth].outpp(HIGH);
+            cs_port_[nth].mode_outpp(HIGH);
         }
     }
 
-    miso_pin_.inpd();
+    miso_pin_.mode_inpd();
 }
+
 
 
 hal::HalResult SoftSpi::blocking_transceive(uint32_t & data_rx, const uint32_t data_tx){
@@ -72,3 +75,4 @@ hal::HalResult SoftSpi::set_baudrate(const SpiBaudrate baud) {
     }
     return HalResult::Ok();
 }
+#endif

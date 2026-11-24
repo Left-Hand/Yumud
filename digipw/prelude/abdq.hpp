@@ -2,7 +2,6 @@
 
 #include "uvw.hpp"
 #include "primitive/arithmetic/angular.hpp"
-#include "middlewares/algebra/gesture/rotation2.hpp"
 #include "core/math/rotate.hpp"
 
 
@@ -105,8 +104,9 @@ struct [[nodiscard]] alignas(sizeof(T)) AlphaBetaCoord final{
     }
 
 
-    [[nodiscard]] constexpr DqCoord<T> inv_rotate(const math::Rotation2<iq31> rot) const noexcept {
-        const auto inv_rotated = math::inv_rotate_iq31sincos(alpha, beta, rot.sine(), rot.cosine());
+    template<typename U>
+    [[nodiscard]] constexpr DqCoord<T> inv_rotate(const U rot) const noexcept {
+        const auto inv_rotated = math::inv_rotate_sincos_iq31(alpha, beta, rot.sine(), rot.cosine());
         return DqCoord<T>{inv_rotated[0], inv_rotated[1]};
     }
 
@@ -144,7 +144,7 @@ struct [[nodiscard]] alignas(sizeof(T)) AlphaBetaCoord final{
     }
 
 private:
-    using factor_type = std::conditional_t<tmp::is_fixed_point_v<T>, uq32, T>;
+    using factor_type = std::conditional_t<tmp::is_fixedpoint_v<T>, uq32, T>;
     static constexpr factor_type TWO_BY_3 = factor_type(2.0/3);
     static constexpr factor_type SQRT3_BY_3 = factor_type(1.73205080757 / 3);
     static constexpr factor_type SQRT3_BY_2 = factor_type(1.73205080757 / 2);
@@ -187,7 +187,7 @@ struct [[nodiscard]] alignas(sizeof(T)) AlphaBetaZeroCoord final{
     }
 
 private:
-    using factor_type = std::conditional_t<tmp::is_fixed_point_v<T>, uq32, T>;
+    using factor_type = std::conditional_t<tmp::is_fixedpoint_v<T>, uq32, T>;
     static constexpr factor_type TWO_BY_3 = static_cast<factor_type>(2.0/3);
     static constexpr factor_type SQRT3_BY_3 = static_cast<factor_type>(1.73205080757 / 3);
     static constexpr factor_type SQRT3_BY_2 = static_cast<factor_type>(1.73205080757 / 2);
@@ -285,7 +285,7 @@ struct [[nodiscard]] alignas(sizeof(T)) DqCoord final{
 
     template<typename U>
     [[nodiscard]] constexpr AlphaBetaCoord<T> rotate(const U rot) const noexcept {
-        const auto rotated = math::rotate_iq31sincos(d, q, rot.sine(), rot.cosine());
+        const auto rotated = math::rotate_sincos_iq31(d, q, rot.sine(), rot.cosine());
         return AlphaBetaCoord<T>{rotated[0], rotated[1]};
     }
 

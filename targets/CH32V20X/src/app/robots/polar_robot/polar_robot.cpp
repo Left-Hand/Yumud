@@ -3,9 +3,10 @@
 #include "core/debug/debug.hpp"
 #include "core/clock/time.hpp"
 #include "core/async/timer.hpp"
-#include "core/utils/unit/unit.hpp"
 #include "core/string/view/string_view.hpp"
 #include "core/string/utils/split_iter.hpp"
+
+#include "primitive/unit/unit.hpp"
 #include "robots/vendor/zdt/zdt_frame_factory.hpp"
 
 #include "hal/conn/uart/hw_singleton.hpp"
@@ -17,11 +18,6 @@
 
 #include "middlewares/algebra/vectors/polar.hpp"
 #include "middlewares/algebra/vectors/vec2.hpp"
-
-
-
-
-
 
 namespace ymd::robots{
 
@@ -76,7 +72,7 @@ public:
 
     ZdtJointMotorActuator(
         const Config & cfg, 
-        zdtmotor::ZdtFrameFactory & factory
+        const zdtmotor::ZdtFrameFactory & factory
     ):
         cfg_(cfg),
         factory_(factory){;}
@@ -134,7 +130,7 @@ private:
     static constexpr Milliseconds HOMING_TIMEOUT_ = 5000ms;
 
     Config cfg_;
-    zdtmotor::ZdtFrameFactory & factory_;
+    const zdtmotor::ZdtFrameFactory & factory_;
 
     Angular<iq16> last_angle_;
     Option<Milliseconds> homing_begin_ = None;
@@ -446,16 +442,18 @@ void polar_robot_main(){
         hal::CanFilterConfig::accept_all()
     ).unwrap();
 
-    zdtmotor::ZdtFrameFactory factory1 = zdtmotor::ZdtFrameFactory::with_node_id(1);
-    zdtmotor::ZdtFrameFactory factory2 = zdtmotor::ZdtFrameFactory::with_node_id(2);
+    constexpr auto id1 = zdtmotor::NodeId::from_u8(1);
+    constexpr auto id2 = zdtmotor::NodeId::from_u8(2);
+    constexpr auto factory1 = zdtmotor::ZdtFrameFactory::with_node_id(id1);
+    constexpr auto factory2 = zdtmotor::ZdtFrameFactory::with_node_id(id2);
 
     #endif
 
-    ZdtJointMotorActuator radius_joint_ = {{
+    auto radius_joint_ = ZdtJointMotorActuator{{
         .homming_mode = zdtmotor::HommingMode::LapsCollision
     }, factory2};
 
-    ZdtJointMotorActuator theta_joint_ = {{
+    auto theta_joint_ = ZdtJointMotorActuator {{
         .homming_mode = zdtmotor::HommingMode::LapsEndstop
     }, factory1};
     #else

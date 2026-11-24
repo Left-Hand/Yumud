@@ -26,7 +26,7 @@ void BurstDmaPwm::invoke(){
     
 
 
-    dma_channel_.start_transfer_mem2pph<
+    dma_channel_.launch_transfer_mem2pph<
         DmaWordSize::TwoByte, DmaWordSize::TwoByte
     >(
         &timer_oc_.cvr(), pbuf_.data(), pbuf_.size()
@@ -50,8 +50,6 @@ bool BurstDmaPwm::is_done(){
 
 
 
-DShotChannel::DShotChannel(hal::TimerOC & oc):
-    burst_dma_pwm_(oc){;}
 
 BurstDmaPwm::BurstDmaPwm(hal::TimerOC & timer_oc):
     timer_oc_(timer_oc), 
@@ -61,16 +59,3 @@ BurstDmaPwm::BurstDmaPwm(hal::TimerOC & timer_oc):
 
 
 
-void DShotChannel::invoke(){
-    burst_dma_pwm_.invoke();
-}
-
-void DShotChannel::init(){
-    burst_dma_pwm_.set_buf(std::span(buf_));
-    burst_dma_pwm_.install();
-}
-void DShotChannel::set_content(const uint16_t content_bits){
-    DshotContentBuilder::from_default().exact_to(std::span(buf_), content_bits);
-
-    invoke();
-}

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "primitive/gpio/pin_source.hpp"
+#include "hal/gpio/pin.hpp"
 
 #define CAN1_RM0_TX_PIN hal::PA<12>()
 #define CAN1_RM0_RX_PIN hal::PA<11>()
@@ -35,32 +35,32 @@ struct [[nodiscard]] Layout{
 
 template<>
 struct [[nodiscard]] Layout<1, Remap::_0>{
-    using tx_pin_type = PinTag<PortSource::PA, PinSource::_12>;
-    using rx_pin_type = PinTag<PortSource::PA, PinSource::_11>;
+    using tx_pin_type = PinTag<PortSource('A'), 12>;
+    using rx_pin_type = PinTag<PortSource('A'), 11>;
 };
 
 template<>
 struct [[nodiscard]] Layout<1, Remap::_1>{
-    using tx_pin_type = PinTag<PortSource::PB, PinSource::_9>;
-    using rx_pin_type = PinTag<PortSource::PB, PinSource::_8>;
+    using tx_pin_type = PinTag<PortSource('B'), 9>;
+    using rx_pin_type = PinTag<PortSource('B'), 8>;
 };
 
 template<>
 struct [[nodiscard]] Layout<1, Remap::_2>{
-    using tx_pin_type = PinTag<PortSource::PD, PinSource::_1>;
-    using rx_pin_type = PinTag<PortSource::PD, PinSource::_0>;
+    using tx_pin_type = PinTag<PortSource('D'), 1>;
+    using rx_pin_type = PinTag<PortSource('D'), 0>;
 };
 
 template<>
 struct [[nodiscard]] Layout<2, Remap::_0>{
-    using tx_pin_type = PinTag<PortSource::PB, PinSource::_13>;
-    using rx_pin_type = PinTag<PortSource::PB, PinSource::_12>;
+    using tx_pin_type = PinTag<PortSource('B'), 13>;
+    using rx_pin_type = PinTag<PortSource('B'), 12>;
 };
 
 template<>
 struct [[nodiscard]] Layout<2, Remap::_1>{
-    using tx_pin_type = PinTag<PortSource::PB, PinSource::_6>;
-    using rx_pin_type = PinTag<PortSource::PB, PinSource::_5>;
+    using tx_pin_type = PinTag<PortSource('B'), 6>;
+    using rx_pin_type = PinTag<PortSource('B'), 5>;
 };
 
 

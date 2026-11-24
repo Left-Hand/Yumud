@@ -6,7 +6,7 @@
 #include "hal/conn/spi/hw_singleton.hpp"
 
 #include "drivers/encoder/magnetic/MA730/ma730.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 
 using namespace ymd;
 using namespace ymd::drivers;
@@ -32,8 +32,9 @@ void ma730_main(){
         .remap = hal::SPI1_REMAP_PA5_PA6_PA7_PA4,
         .baudrate = hal::NearestFreq(9_MHz)
     });
-    auto spi_cs_pin_ = hal::PA<15>();
-    MA730 ma730{&spi, spi.allocate_cs_pin(&spi_cs_pin_).examine()};
+    auto spi_cs_pin_ = hal::PA<15>().into();
+    spi.bind_cs_pin(0_nth, spi_cs_pin_.erase());
+    MA730 ma730{&spi, hal::SpiSlaveRank(0)};
     ma730.init({
         .direction = CW
     }).examine();

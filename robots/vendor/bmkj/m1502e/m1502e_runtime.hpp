@@ -1,14 +1,13 @@
 #pragma once 
 
 #include "m1502e_msgs.hpp"
-#include "middlewares/reactive/cellprobe.hpp"
 
 namespace ymd::robots::bmkj::m1502e{
 
 struct motor_recipes{
     struct [[nodiscard]] Timeout{};
     struct [[nodiscard]] ShutDown{};
-    struct [[nodiscard]] SendFrame{const hal::ClassicCanFrame frame;};
+    struct [[nodiscard]] SendFrame{const hal::CanClassicFrame frame;};
     struct [[nodiscard]] PropagationException{};
 };
 

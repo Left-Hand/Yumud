@@ -60,7 +60,7 @@ static constexpr int32_t lerp_i32_uq32(
     const int32_t b, 
     const uq32 ratio
 ){
-    return a + intrinsics::mul32hsu(b - a, ratio.to_bits());
+    return a + fxmath::intrinsics::mul32hsu(b - a, ratio.to_bits());
 }
 
 __always_inline __attribute__((const, optimize( "-Ofast" )))
@@ -69,7 +69,7 @@ static constexpr int32_t lerp_u32_uq32(
     const uint32_t b, 
     const uq32 ratio
 ){
-    return a + intrinsics::mul32hu(b - a, ratio.to_bits());
+    return a + fxmath::intrinsics::mul32hu(b - a, ratio.to_bits());
 }
 
 
@@ -265,8 +265,8 @@ __always_inline static constexpr math::fixed<Q, int32_t> hpf_1o_delta(
     const uq32 alpha
 ){
     int32_t a = (y_prev + x_delta).to_bits();
-    int32_t h32 = intrinsics::mul32hsu(a, alpha.to_bits());
-    // uint32_t l32 = intrinsics::mul32(a, alpha.to_bits());
+    int32_t h32 = fxmath::intrinsics::mul32hsu(a, alpha.to_bits());
+    // uint32_t l32 = fxmath::intrinsics::mul32(a, alpha.to_bits());
     // return math::fixed<Q, int32_t>::from_bits(h32 + bool(l32 >= 0x8000'0000 ));
     return math::fixed<Q, int32_t>::from_bits(h32 + 1);
 }

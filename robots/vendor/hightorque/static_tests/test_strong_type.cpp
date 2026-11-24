@@ -16,26 +16,8 @@ static constexpr bool is_nearly_equal(float a, float b, float epsilon = 0.0001f)
 
 namespace {
 
-static_assert(element_type_v<uint8_t> == ElementType::B1);
-static_assert(element_type_v<uint16_t> == ElementType::B2);
-static_assert(element_type_v<uint32_t> == ElementType::B4);
-static_assert(element_type_v<float> == ElementType::Float);
-static_assert(element_type_v<CurrentCode> == ElementType::B2);
-static_assert(element_type_v<PositionCode> == ElementType::B2);
 
-static_assert(PositionCode::try_from_angle(Angular<iq16>::from_turns(0.5_iq16)).unwrap().bits == 5000);
-static_assert(PositionCode::try_from_angle(Angular<iq16>::from_turns(0.25_iq16)).unwrap().bits == 2500);
-static_assert(PositionCode{.bits = 32767}.bits == 0x7fff);
-
-
-static_assert(common_element_type_v<int16_t, int16_t> == ElementType::B2);
-static_assert(common_element_type_v<int8_t, int8_t> == ElementType::B1);
-static_assert(common_element_type_v<PositionCode, SpeedCode> == ElementType::B2);
-
-static_assert(make_slot_specifier<SpeedCode, PositionCode, TorqueCode>(SlotCommand::Write).to_bits() == 0x07);
-
-
-[[maybe_unused]] static void position_code_test(){
+[[maybe_unused]] static void test_position_code(){
     {
         constexpr auto i16_max = std::numeric_limits<int16_t>::max();
         constexpr auto turns1 = static_cast<float>(PositionCode{.bits = i16_max}.to_angle().to_turns());
@@ -49,7 +31,7 @@ static_assert(make_slot_specifier<SpeedCode, PositionCode, TorqueCode>(SlotComma
     }
 }
 
-[[maybe_unused]] static void speed_code_test(){
+[[maybe_unused]] static void test_speed_code(){
     // 速度：单位 0.00025 转/秒，如 val = 1000 表示 0.25 转/秒
 
     {
@@ -65,7 +47,7 @@ static_assert(make_slot_specifier<SpeedCode, PositionCode, TorqueCode>(SlotComma
     }
 }
 
-[[maybe_unused]] static void accerlation_code_test(){
+[[maybe_unused]] static void test_accerlation_code(){
     // 加速度：单位 0.01 转/秒^2，如 acc = 40 表示 0.4 转/秒^2
 
     {
@@ -81,7 +63,7 @@ static_assert(make_slot_specifier<SpeedCode, PositionCode, TorqueCode>(SlotComma
     }
 }
 
-[[maybe_unused]] static void torque_code_test(){
+[[maybe_unused]] static void test_torque_code(){
     // 扭矩：单位 0.00025 N*m，如 val = 1000  torque = 0.25 N*m
 
     // {

@@ -6,8 +6,8 @@
 
 namespace ymd::canopen{
 
-using CanFrame = hal::ClassicCanFrame;
-using CanPayload = hal::ClassicCanPayload;
+using CanFrame = hal::CanClassicFrame;
+using CanPayload = hal::CanClassicPayload;
 using hal::CanStdId;
 using namespace ymd::literals;
 

@@ -19,13 +19,13 @@ struct INA226_Prelude{
     // INA226
     static constexpr uint16_t VALID_CHIP_ID = 0x2260;
 
-    enum class Error_Kind{
+    enum class DeviceErrorKind{
         ChipIdVerifyFailed,
         ManuIdVerifyFailed,
         SolveFailed
     };
 
-    DEF_ERROR_SUMWITH_HALERROR(Error, Error_Kind)
+    DEF_ERROR_SUMWITH_HALERROR(Error, DeviceErrorKind)
 
     template<typename T = void>
     using IResult = Result<T, Error>;

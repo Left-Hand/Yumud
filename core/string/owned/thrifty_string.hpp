@@ -22,19 +22,24 @@ calc_thrifty_string_length(const char * buffer_end, size_t buffer_capacity) {
 }
 
 [[nodiscard]] static constexpr int
-init_thrifty_string_from_sv(const char * src, size_t len, char * buffer_begin, size_t buffer_capacity) {
+init_thrifty_string_from_sv(
+    const char * __restrict src, 
+    size_t len, 
+    char * __restrict dst_begin, 
+    size_t capacity
+) {
     // 错误条件：长度超限
-    if (len > 255 || len > buffer_capacity) return -1;   // -1 表示失败
+    if (len > 255 || len > capacity) return -1;   // -1 表示失败
     
-    if (len == buffer_capacity) {
-        std::copy(src, src + len, buffer_begin);
-    } else if (len + 1 == buffer_capacity) {
-        std::copy(src, src + len, buffer_begin);
-        buffer_begin[buffer_capacity - 1] = 0;
+    if (len == capacity) {
+        std::copy(src, src + len, dst_begin);
+    } else if (len + 1 == capacity) {
+        std::copy(src, src + len, dst_begin);
+        dst_begin[capacity - 1] = 0;
     } else {
-        std::copy(src, src + len, buffer_begin);
-        buffer_begin[buffer_capacity - 2] = 0;
-        buffer_begin[buffer_capacity - 1] = static_cast<char>(len); // len <= 255
+        std::copy(src, src + len, dst_begin);
+        dst_begin[capacity - 2] = 0;
+        dst_begin[capacity - 1] = static_cast<char>(len); // len <= 255
     }
     return static_cast<int>(len);   // 成功返回实际长度（可以为0）
 }
@@ -83,15 +88,6 @@ struct alignas(4) [[nodiscard]] ThriftyInlineString final{
     [[nodiscard]] constexpr const char * data() const noexcept {
         return buffer.data();
     }
-
-    // [[nodiscard]] constexpr char operator [](const size_t idx) const noexcept{
-    //     return data()[idx];
-    // }
-
-    // [[nodiscard]] constexpr char at(const size_t idx) const noexcept{
-    //     if(idx >= N) __builtin_abort();
-    //     return data()[idx];
-    // }
 
     [[nodiscard]] constexpr std::string_view view() const noexcept {
         return std::string_view{data(), length()};

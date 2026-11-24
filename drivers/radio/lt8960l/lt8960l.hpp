@@ -38,7 +38,7 @@ public:
         }
     };
 
-    explicit LT8960L(const hal::Gpio & scl, const hal::Gpio & sda):
+    explicit LT8960L(hal::PinErased scl, hal::PinErased sda):
         transport_(scl, sda){;}
 
 

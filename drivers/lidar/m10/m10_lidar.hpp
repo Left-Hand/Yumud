@@ -24,7 +24,7 @@ public:
     void flush();
 
     void reset(){
-        state_ = FsmState::WaitingHeader1;
+        state_ = FsmState::AwaitingHeader1;
         bytes_count_ = 0;
     }
 private:
@@ -38,12 +38,12 @@ private:
     size_t bytes_count_ = 0;
 
     enum class FsmState:uint8_t{
-        WaitingHeader1,
-        WaitingHeader2,
+        AwaitingHeader1,
+        AwaitingHeader2,
         Remaining
     };
 
-    volatile FsmState state_ = FsmState::WaitingHeader1;
+    volatile FsmState state_ = FsmState::AwaitingHeader1;
 
 };
 }

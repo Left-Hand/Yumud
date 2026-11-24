@@ -53,143 +53,6 @@ __attribute__((always_inline))
 
 static_assert(div_10000(uint32_t(0xFFFFFFFF)) == 0xFFFFFFFF / 10000);
 
-
-template<int8_t Q, bool IS_SIGNED>
-constexpr int32_t m__IQNdiv_impl(int32_t iqNInput1, int32_t iqNInput2)
-{
-    using namespace fxmath::details;
-    bool is_neg = 0;
-    uint32_t uiqNResult;
-
-    if constexpr(IS_SIGNED == true) {
-        /* save sign of denominator */
-        if (iqNInput2 == 0) [[unlikely]]{
-            return INT32_MAX;
-        }else if(iqNInput2 < 0){
-            if(iqNInput2 == INT32_MIN) [[unlikely]] {
-                iqNInput2 = INT32_MAX;
-                is_neg = 1;
-            }else{
-                iqNInput2 = -iqNInput2;
-                is_neg = 1;
-            }
-        }
-
-        /* save sign of numerator */
-        if (iqNInput1 < 0) {
-            is_neg = !is_neg;
-
-            if(iqNInput1 == INT32_MIN) [[unlikely]] {
-                iqNInput1 = INT32_MAX;
-            }else{
-                iqNInput1 = -iqNInput1;
-            }
-        }
-
-    } else {
-        /* Check for divide by zero */
-        if (iqNInput2 == 0) [[unlikely]] {
-            return INT32_MAX;
-        }
-    }
-
-
-    /* Scale inputs so that 0.5 <= uiq32Input2 < 1.0. */
-    // Handle zero case to avoid undefined behavior in __builtin_clz
-    // Find the number of leading zeros to determine the shift amount
-    #if 0
-    //1.046us per call @ch32v303 144mhz(fpu present)
-    #if 0
-    const size_t shift_amount = [&] -> size_t __no_inline{
-        return size_t(CLZ(iqNInput2));
-    }();
-    #else
-    const size_t shift_amount = size_t(CLZ(iqNInput2));
-    #endif
-    #else
-    //0.79us per call @ch32v303 144mhz(fpu present)
-    const size_t shift_amount = __builtin_clz(iqNInput2);
-    #endif
-
-    if(shift_amount >= 32) __builtin_unreachable();
-    
-    uint32_t uiq32Input2 = iqNInput2 << shift_amount;
-    uint64_t uiiqNInput1 = uint64_t(iqNInput1);
-    if constexpr(Q < 31) {
-        const int32_t shifts = (31 - Q - 1 - shift_amount);
-        if(shifts >= 0) {
-            uiiqNInput1 >>= shifts;
-        } else {
-            uiiqNInput1 <<= -shifts;
-        }
-    } else {
-        uiiqNInput1 <<= 1 + shift_amount;
-    }
-
-    /*
-     * Shift input1 back from iq31 to iqN but scale by 2 since we multiply
-     * by result in iq30 format.
-     */
-
-
-    /* Check for saturation. */
-    if (uint32_t(uiiqNInput1 >> 32)) {
-        if (is_neg) {
-            return INT32_MIN;
-        } else {
-            return INT32_MAX;
-        }
-    }
-
-    /* use left most 7 bits as ui8Index into lookup table (range: 32-64) */
-    const size_t ui8Index = size_t((uiq32Input2 >> 25) - 64);
-    uint32_t uiq30Guess = uint32_t(fxmath::details::IQ6DIV_LOOPUP[ui8Index]) << 24;
-
-    
-
-    uint32_t ui30Temp;
-
-    /* 牛顿迭代 lambda - 无分支 */
-    auto newton_iter = [&]() __attribute__((always_inline)){
-        ui30Temp = static_cast<uint32_t>(
-            static_cast<uint64_t>(uiq30Guess) * 
-            static_cast<uint64_t>(uiq32Input2) >> 32
-        );
-        ui30Temp = 0x80000000 - ui30Temp;  /* - (temp - 0x80000000) */
-        uiq30Guess = static_cast<uint64_t>(uiq30Guess) * 
-                    static_cast<uint64_t>(ui30Temp) >> 32;
-        uiq30Guess <<= 2;
-    };
-
-    newton_iter();
-    newton_iter();
-    
-    if constexpr (Q >= 24) {
-        newton_iter();
-    }
-
-    /* Multiply 1/uiq32Input2 and uiqNInput1. */
-    uiqNResult = (static_cast<uint64_t>(uiq30Guess) * static_cast<uint64_t>(uint32_t(uiiqNInput1))) >> 32;
-
-
-    /* Saturate, add the sign and return. */
-    if constexpr(IS_SIGNED == true) {
-        if(is_neg){
-            if(uiqNResult > uint32_t(INT32_MIN)) [[unlikely]] {
-                return INT32_MIN;
-            }
-            return -(int32_t)uiqNResult;
-        }else{
-            if(uiqNResult > uint32_t(INT32_MAX)) [[unlikely]] {
-                return INT32_MAX;
-            }
-            return (int32_t)uiqNResult;
-        }
-    } else {
-        return uiqNResult;
-    }
-}
-
 void test_div_10000(){
     static constexpr size_t NUM_BLOCKS = 256;
     for(uint32_t i = 0; i < NUM_BLOCKS; ++i){
@@ -289,24 +152,24 @@ static constexpr uint32_t ONE_SIXTH_Q31 = 0x0AAAAAAB;  // (1/6) 的Q31近似
 __attribute__((always_inline))
 static constexpr int32_t taylor_3o_optimized(uint32_t t, int32_t S, int32_t C) {
     // 并行计算独立项
-    int32_t tC = intrinsics::mul32hsu(C, t);           // C*t
+    int32_t tC = fxmath::intrinsics::mul32hsu(C, t);           // C*t
     uint32_t t_half = t >> 1;               // t/2
     
     // 计算 S*t/2 和 S*t²/6 可以并行
-    int32_t S_t_half = intrinsics::mul32hsu(S, t_half); // S*t/2
-    int32_t C_t_half = intrinsics::mul32hsu(C, t_half); // C*t/2 (用于t³项)
+    int32_t S_t_half = fxmath::intrinsics::mul32hsu(S, t_half); // S*t/2
+    int32_t C_t_half = fxmath::intrinsics::mul32hsu(C, t_half); // C*t/2 (用于t³项)
     
     // S + C*t
     int32_t S_plus_tC = S + tC;
     
     // 计算 t²项: -S*t²/2
-    int32_t t2_term = intrinsics::mul32hsu(S_t_half, t);  // S*t²/2
+    int32_t t2_term = fxmath::intrinsics::mul32hsu(S_t_half, t);  // S*t²/2
     
     // 计算 t³项: -C*t³/6
     // C*t/2 * t = C*t²/2
-    int32_t C_t2_half = intrinsics::mul32hsu(C_t_half, t);  // C*t²/2
+    int32_t C_t2_half = fxmath::intrinsics::mul32hsu(C_t_half, t);  // C*t²/2
     // 再乘 t/3 得到 C*t³/6
-    int32_t t3_term = intrinsics::mul32hsu(C_t2_half, intrinsics::mul32hu(t, ONE_THIRD_Q31));  // C*t³/6
+    int32_t t3_term = fxmath::intrinsics::mul32hsu(C_t2_half, fxmath::intrinsics::mul32hu(t, ONE_THIRD_Q31));  // C*t³/6
     
     // 最终结果: S + C*t - S*t²/2 - C*t³/6
     int32_t result = S_plus_tC - t2_term - t3_term;
@@ -318,51 +181,51 @@ static constexpr int32_t taylor_3o_optimized(uint32_t t, int32_t S, int32_t C) {
 
 template<typename Fn>
 __attribute__((always_inline, optimize("-Ofast"))) constexpr 
-math::fixed<31, int32_t> ds_exact_sin(fxmath::details::IqSincosIntermediate inter, Fn&& taylor_law) {
+math::fixed<31, int32_t> ds_exact_sin(fxmath::impl::IqSincosIntermediate inter, Fn&& taylor_law) {
 
     #if 0
         //获取查找表的校准值
         int32_t a, b;
         switch(inter.sect_num){
             case 0:
-                a = inter.iq31_sin_coeff;
-                b =  inter.iq31_cos_coeff;
+                a = inter.iq31_sine_coeff;
+                b =  inter.iq31_cosine_coeff;
                 break;
             case 1:
-                a = inter.iq31_cos_coeff;
-                b = -inter.iq31_sin_coeff;
+                a = inter.iq31_cosine_coeff;
+                b = -inter.iq31_sine_coeff;
                 break;
             case 2:
-                a = inter.iq31_cos_coeff;
-                b = -inter.iq31_sin_coeff;
+                a = inter.iq31_cosine_coeff;
+                b = -inter.iq31_sine_coeff;
                 break;
             case 3:
-                a = inter.iq31_sin_coeff;
-                b =  inter.iq31_cos_coeff;
+                a = inter.iq31_sine_coeff;
+                b =  inter.iq31_cosine_coeff;
                 break;
             case 4:
-                a = -inter.iq31_sin_coeff;
-                b = -inter.iq31_cos_coeff;
+                a = -inter.iq31_sine_coeff;
+                b = -inter.iq31_cosine_coeff;
                 break;
             case 5:
-                a = -inter.iq31_cos_coeff;
-                b =  inter.iq31_sin_coeff;
+                a = -inter.iq31_cosine_coeff;
+                b =  inter.iq31_sine_coeff;
                 break;
             case 6:
-                a = -inter.iq31_cos_coeff;
-                b =  inter.iq31_sin_coeff;
+                a = -inter.iq31_cosine_coeff;
+                b =  inter.iq31_sine_coeff;
                 break;
             case 7:
-                a = -inter.iq31_sin_coeff;
-                b = -inter.iq31_cos_coeff;
+                a = -inter.iq31_sine_coeff;
+                b = -inter.iq31_cosine_coeff;
                 break;
             default:
                 __builtin_unreachable();
         }
         return math::fixed<31, int32_t>::from_bits(std::forward<Fn>(taylor_law)(inter.uq32_x_offset, a, b));
     #else
-    int32_t a = inter.iq31_sin_coeff;
-    int32_t b =  inter.iq31_cos_coeff;
+    int32_t a = inter.iq31_sine_coeff;
+    int32_t b =  inter.iq31_cosine_coeff;
 
     bool b01 = bool(inter.sect_num & 0b10) ^ bool(inter.sect_num & 0b01);
     if(b01) std::swap(a, b);
@@ -396,7 +259,7 @@ constexpr std::tuple<uint32_t, uint32_t> left_shift_two_part(const uint32_t x, c
 
 
 __attribute__((always_inline,  optimize( "-Ofast" )))
-constexpr fxmath::details::IqSincosIntermediate DsCosSinPU(uint32_t uq32_x_pu_bits){
+constexpr fxmath::impl::IqSincosIntermediate DsCosSinPU(uint32_t uq32_x_pu_bits){
     #if 0
     constexpr uint32_t uq32_quatpi_bits = uint32_t(((uint64_t(1u) << 32) / 4) * (M_PI));
 
@@ -434,7 +297,7 @@ constexpr fxmath::details::IqSincosIntermediate DsCosSinPU(uint32_t uq32_x_pu_bi
     #endif
 
     //将x继续塌陷 从[0, 2 * pi)变为[0, pi/4) 后期通过诱导公式映射到八个区块的任一区块
-    const uint32_t uq32_eeq_x = intrinsics::mul32hu(uq32_x_pu_bits << 3, uq32_quatpi_bits);
+    const uint32_t uq32_eeq_x = fxmath::intrinsics::mul32hu(uq32_x_pu_bits << 3, uq32_quatpi_bits);
 
     #endif
 
@@ -456,44 +319,23 @@ constexpr fxmath::details::IqSincosIntermediate DsCosSinPU(uint32_t uq32_x_pu_bi
 
 
     #if 1
-    __builtin_prefetch(&fxmath::details::IQ31_SINCOS_TABLE[lut_index], 0, 3);
-    const auto & pair = fxmath::details::IQ31_SINCOS_TABLE[lut_index];
-    const int32_t iq31_sin_coeff = pair[0];
-    const int32_t iq31_cos_coeff = pair[1];
+    __builtin_prefetch(&fxmath::impl::IQ31_SINCOS_TABLE[lut_index], 0, 3);
+    const auto & pair = fxmath::impl::IQ31_SINCOS_TABLE[lut_index];
+    const int32_t iq31_sine_coeff = pair[0];
+    const int32_t iq31_cosine_coeff = pair[1];
     #else
-    const int32_t iq31_sin_coeff = fxmath::details::IQ31_SINCOS_TABLE[lut_index][0];
-    const int32_t iq31_cos_coeff = fxmath::details::IQ31_SINCOS_TABLE[lut_index][1];
+    const int32_t iq31_sine_coeff = fxmath::impl::IQ31_SINCOS_TABLE[lut_index][0];
+    const int32_t iq31_cosine_coeff = fxmath::impl::IQ31_SINCOS_TABLE[lut_index][1];
     #endif
 
-    return fxmath::details::IqSincosIntermediate{
+    return fxmath::impl::IqSincosIntermediate{
         uq32_x_offset, 
-        iq31_sin_coeff,
-        iq31_cos_coeff,
+        iq31_sine_coeff,
+        iq31_cosine_coeff,
         sect_num
     };
 }
 
-template<size_t Q, typename D>
-requires (sizeof(D) == 4)
-MAY_INLINE math::fixed<31, int32_t> ds_sinpu2o(const math::fixed<Q, D> x){
-    return ds_exact_sin((DsCosSinPU(math::pu_to_uq32(x).to_bits()))
-        ,fxmath::details::sincos_exact_laws::taylor_2o);
-}
-
-template<size_t Q, typename D>
-requires (sizeof(D) == 4)
-MAY_INLINE math::fixed<31, int32_t> ds_sinpu3o(const math::fixed<Q, D> x){
-    // return ds_exact_sin((DsCosSinPU(math::pu_to_uq32(x).to_bits()))
-
-
-
-    return ds_exact_sin((DsCosSinPU(math::pu_to_uq32(x).to_bits()))
-        ,fxmath::details::sincos_exact_laws::taylor_3o);
-
-    // return DsCosSinPU(math::pu_to_uq32(x).to_bits())
-    //     .exact_sin(fxmath::details::sincos_exact_laws::taylor_3o);
-
-}
 
 
 template<size_t Q, typename D>
@@ -513,7 +355,7 @@ MAY_INLINE math::fixed<31, int32_t> my_cos2o(const math::fixed<Q, D> x){
 template<size_t Q, typename D>
 requires (sizeof(D) == 4)
 MAY_INLINE math::fixed<31, int32_t> ds_sin3o(const math::fixed<Q, D> x){
-    return fxmath::details::make_sincospu_intermdeiate(rad_to_uq32(x).to_bits())
+    return fxmath::impl::make_sincospu_intermdeiate(rad_to_uq32(x).to_bits())
         .exact_sin(taylor_3o_optimized);
 }
 
@@ -561,8 +403,8 @@ void sincos_main(){
         // return iq20(math::cospu(x));
         // return iq20(math::sinpu_approx(x));
         // return iq20(s) + iq20(c);
-        return ds_sinpu3o(x);
-        // return math::sinpu(x);
+        // return ds_sinpu3o(x);
+        return math::sinpu(x);
         // return my_sinpu2o(x);
         // return math::exp(iq16(math::inv_mag(2 * s, c)));
         // return iq16::from_bits(m__IQNdiv_impl<16, true>(s.to_bits(),c.to_bits()));

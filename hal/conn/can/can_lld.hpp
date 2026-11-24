@@ -32,19 +32,19 @@ Result<void, void> can_initialze(void * p_inst, const void * _CAN_InitStruct);
 void can_transmit_nott(
     void * p_inst, 
     const hal::CanMailboxIndex mbox_idx, 
-    const hal::ClassicCanFrame & frame
+    const hal::CanClassicFrame & frame
 );
 
 //can发送数据帧(ttcan)
 void can_transmit_ttcan(
     void * p_inst, 
     const hal::CanMailboxIndex mbox_idx, 
-    const hal::ClassicCanFrame & frame,
+    const hal::CanClassicFrame & frame,
     const uint16_t tick
 );
 
 
-hal::ClassicCanFrame can_receive(
+hal::CanClassicFrame can_receive(
     void * p_inst, 
     const hal::CanFifoIndex fifo_idx
 );

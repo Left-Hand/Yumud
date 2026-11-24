@@ -3,7 +3,7 @@
 #include "ral/uart.hpp"
 
 #include "hal/dma/dma.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 
 #include "core/sdk.hpp"
 #include "core/intrinsics/volatile.hpp"
@@ -98,79 +98,90 @@ static void notify_volatile_readed(volatile T * p_reg){
 #endif
 
 
+template<typename T>
+static NullablePinErased into_erased_pin(){
+    if constexpr(std::is_same_v<std::decay_t<T>, void>){
+        return NullablePinErased::from_null();
+    }else{
+        const auto tag = T();
+        return NullablePinErased::from(tag.into().erase());
+    }
+}
+
+
 template<UartRemap REMAP>
-[[maybe_unused]] static Gpio _uart_to_tx_pin(const Nth nth){
+[[maybe_unused]] static hal::NullablePinErased _uart_to_tx_pin(const Nth nth){
     switch(nth.count()){
         #ifdef USART1_PRESENT
         case 1:
-            return pintag_to_pin<uart::tx_pin_t<1, REMAP>>();
+            return into_erased_pin<uart::tx_pin_t<1, REMAP>>();
         #endif
         #ifdef USART2_PRESENT
         case 2:
-            return pintag_to_pin<uart::tx_pin_t<2, REMAP>>();
+            return into_erased_pin<uart::tx_pin_t<2, REMAP>>();
         #endif
         #ifdef USART3_PRESENT
         case 3:
-            return pintag_to_pin<uart::tx_pin_t<3, REMAP>>();
+            return into_erased_pin<uart::tx_pin_t<3, REMAP>>();
         #endif
         #ifdef UART4_PRESENT
         case 4:
-            return pintag_to_pin<uart::tx_pin_t<4, REMAP>>();
+            return into_erased_pin<uart::tx_pin_t<4, REMAP>>();
         #endif
         #ifdef UART5_PRESENT
         case 5:
-            return pintag_to_pin<uart::tx_pin_t<5, REMAP>>();
+            return into_erased_pin<uart::tx_pin_t<5, REMAP>>();
         #endif
         #ifdef UART6_PRESENT
         case 6:
-            return pintag_to_pin<uart::tx_pin_t<6, REMAP>>();
+            return into_erased_pin<uart::tx_pin_t<6, REMAP>>();
         #endif
         #ifdef UART7_PRESENT
         case 7:
-            return pintag_to_pin<uart::tx_pin_t<7, REMAP>>();
+            return into_erased_pin<uart::tx_pin_t<7, REMAP>>();
         #endif
         #ifdef UART8_PRESENT
         case 8:
-            return pintag_to_pin<uart::tx_pin_t<8, REMAP>>();
+            return into_erased_pin<uart::tx_pin_t<8, REMAP>>();
         #endif
     }
     UNREACHABLE();
 }
 
 template<UartRemap REMAP>
-[[maybe_unused]] static Gpio _uart_to_rx_pin(const Nth nth){
+[[maybe_unused]] static hal::NullablePinErased _uart_to_rx_pin(const Nth nth){
     switch(nth.count()){
         #ifdef USART1_PRESENT
         case 1:
-            return pintag_to_pin<uart::rx_pin_t<1, REMAP>>();
+            return into_erased_pin<uart::rx_pin_t<1, REMAP>>();
         #endif
         #ifdef USART2_PRESENT
         case 2:
-            return pintag_to_pin<uart::rx_pin_t<2, REMAP>>();
+            return into_erased_pin<uart::rx_pin_t<2, REMAP>>();
         #endif
         #ifdef USART3_PRESENT
         case 3:
-            return pintag_to_pin<uart::rx_pin_t<3, REMAP>>();
+            return into_erased_pin<uart::rx_pin_t<3, REMAP>>();
         #endif
         #ifdef UART4_PRESENT
         case 4:
-            return pintag_to_pin<uart::rx_pin_t<4, REMAP>>();
+            return into_erased_pin<uart::rx_pin_t<4, REMAP>>();
         #endif
         #ifdef UART5_PRESENT
         case 5:
-            return pintag_to_pin<uart::rx_pin_t<5, REMAP>>();
+            return into_erased_pin<uart::rx_pin_t<5, REMAP>>();
         #endif
         #ifdef UART6_PRESENT
         case 6:
-            return pintag_to_pin<uart::rx_pin_t<6, REMAP>>();
+            return into_erased_pin<uart::rx_pin_t<6, REMAP>>();
         #endif
         #ifdef UART7_PRESENT
         case 7:
-            return pintag_to_pin<uart::rx_pin_t<7, REMAP>>();
+            return into_erased_pin<uart::rx_pin_t<7, REMAP>>();
         #endif
         #ifdef UART8_PRESENT
         case 8:
-            return pintag_to_pin<uart::rx_pin_t<8, REMAP>>();
+            return into_erased_pin<uart::rx_pin_t<8, REMAP>>();
         #endif
     }
     UNREACHABLE();
@@ -178,7 +189,7 @@ template<UartRemap REMAP>
 
 
 #define DEF_UART_BIND_PIN_LAYOUTER(name)\
-[[maybe_unused]] static Gpio uart_to_##name##_pin(const Nth nth, const UartRemap remap){\
+[[maybe_unused]] static hal::NullablePinErased uart_to_##name##_pin(const Nth nth, const UartRemap remap){\
     switch(remap){\
         case UartRemap::_0: return _uart_to_##name##_pin<UartRemap::_0>(nth);\
         case UartRemap::_1: return _uart_to_##name##_pin<UartRemap::_1>(nth);\
@@ -308,16 +319,23 @@ void Uart::init(const Config & cfg){
 
     //setup tx pin
     if(cfg.tx_strategy != CommStrategy::Disabled){
-        auto tx_pin = uart_to_tx_pin(inst_nth_, cfg.remap);
-        tx_pin.afpp();
+        auto tx_pin = ({
+            const auto may_pin = uart_to_tx_pin(inst_nth_, cfg.remap);
+            if(may_pin.is_null()) return;
+            may_pin.unwrap_unchecked();
+        });
+        tx_pin.mode_afpp();
     }
 
     //setup rx pin
     if(cfg.rx_strategy != CommStrategy::Disabled){
-        auto rx_pin = uart_to_rx_pin(inst_nth_, cfg.remap);
-
+        auto rx_pin = ({
+            const auto may_pin = uart_to_rx_pin(inst_nth_, cfg.remap);
+            if(may_pin.is_null()) return;
+            may_pin.unwrap_unchecked();
+        });
         //串口的物理层是低有效
-        rx_pin.inpu();
+        rx_pin.mode_inpu();
         // rx_pin.inflt();
     }
 
@@ -342,7 +360,10 @@ void Uart::init(const Config & cfg){
         USART_Init(SPL_INST(p_inst_), &USART_InitStructure);
     }
 
-
+    tx_queue_.clear();
+    rx_queue_.clear();
+    set_tx_strategy(cfg.tx_strategy);
+    set_rx_strategy(cfg.rx_strategy);
 
     //清除中断标志位
     {
@@ -360,8 +381,6 @@ void Uart::init(const Config & cfg){
     lld::usart_enable_error_interrupt(p_inst_, EN);
     register_nvic(UART_INTERRUPT_NVIC_PRIORITY, EN);
 
-    set_tx_strategy(cfg.tx_strategy);
-    set_rx_strategy(cfg.rx_strategy);
 
     RAL_INST(p_inst_)->CTLR1.UE = ENABLE;
 }
@@ -479,7 +498,7 @@ void Uart::poll_tx_dma(){
             const size_t act_dequeue_quantity = tx_queue_.try_pop(
                 std::span(tx_dma_buf_.begin(), req_dequeue_quantity)
             );
-            tx_dma_.start_transfer_mem2pph<DmaWordSize::OneByte, DmaWordSize::OneByte>(
+            tx_dma_.launch_transfer_mem2pph<DmaWordSize::OneByte, DmaWordSize::OneByte>(
                 (&RAL_INST(self.p_inst_)->DATAR.DR), 
                 tx_dma_buf_.begin(), 
                 act_dequeue_quantity
@@ -687,7 +706,7 @@ void Uart::setup_rx_dma(const DmaPriority priority){
     rx_dma_.enable_interrupt<DmaIT::Done>(EN);
     rx_dma_.enable_interrupt<DmaIT::Half>(EN);
 
-    rx_dma_.start_transfer_pph2mem<
+    rx_dma_.launch_transfer_pph2mem<
         DmaWordSize::OneByte, 
         DmaWordSize::OneByte
     >(
@@ -753,13 +772,14 @@ void UartIrqHandler::isr_idle(Uart & self){
 
     switch(self.rx_strategy_){
         case CommStrategy::Dma:{
-            const size_t supposed_dma_buf_index = UART_RX_DMA_BUF_SIZE - self.rx_dma_.pending_count();
+            const size_t supposed_dma_buf_index = 
+                (UART_RX_DMA_BUF_SIZE - self.rx_dma_.pending_count()) &  (UART_RX_DMA_BUF_SIZE - 1);
 
-            constexpr uint32_t half_unaligned_mask = (HALF_UART_RX_DMA_BUF_SIZE - 1);
+            constexpr uint32_t HALF_UNALIGNED_MASK = (HALF_UART_RX_DMA_BUF_SIZE - 1);
 
             // 如果这个索引已经被对齐到全部传输完成或者一半传输完成
             // dma半满和全满中断将会接管缓冲填充操作
-            if(supposed_dma_buf_index & half_unaligned_mask) [[unlikely]] {
+            if(supposed_dma_buf_index & HALF_UNALIGNED_MASK) [[unlikely]] {
                 const auto rx_dma_buf_index = self.rx_dma_buf_index_;
                 const auto required_quantity = (supposed_dma_buf_index >= rx_dma_buf_index)
                     ? (supposed_dma_buf_index - rx_dma_buf_index)
@@ -776,7 +796,7 @@ void UartIrqHandler::isr_idle(Uart & self){
                 }
             }
 
-            self.rx_dma_buf_index_ = supposed_dma_buf_index & (UART_RX_DMA_BUF_SIZE - 1);
+            self.rx_dma_buf_index_ = supposed_dma_buf_index;
             emit_idle_event();
         }
             break;

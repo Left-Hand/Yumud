@@ -1,6 +1,6 @@
 #pragma once
 
-#include "primitive/gpio/pin_source.hpp"
+#include "hal/gpio/pin.hpp"
 
 namespace ymd::hal::spi{
 
@@ -21,42 +21,42 @@ struct Layout{
 
 template<>
 struct Layout<1, Remap::_0>{
-    using sclk_pin_type = PinTag<PortSource::PA, PinSource::_5>;
-    using miso_pin_type = PinTag<PortSource::PA, PinSource::_6>;
-    using mosi_pin_type = PinTag<PortSource::PA, PinSource::_7>;
-    using hwcs_pin_type = PinTag<PortSource::PA, PinSource::_4>;
+    using sclk_pin_type = PinTag<PortSource('A'), 5>;
+    using miso_pin_type = PinTag<PortSource('A'), 6>;
+    using mosi_pin_type = PinTag<PortSource('A'), 7>;
+    using hwcs_pin_type = PinTag<PortSource('A'), 4>;
 };
 
 template<>
 struct Layout<1, Remap::_1>{
-    using sclk_pin_type = PinTag<PortSource::PB, PinSource::_3>;
-    using miso_pin_type = PinTag<PortSource::PB, PinSource::_4>;
-    using mosi_pin_type = PinTag<PortSource::PB, PinSource::_5>;
-    using hwcs_pin_type = PinTag<PortSource::PA, PinSource::_15>;
+    using sclk_pin_type = PinTag<PortSource('B'), 3>;
+    using miso_pin_type = PinTag<PortSource('B'), 4>;
+    using mosi_pin_type = PinTag<PortSource('B'), 5>;
+    using hwcs_pin_type = PinTag<PortSource('A'), 15>;
 };
 
 template<>
 struct Layout<2, Remap::_0>{
-    using sclk_pin_type = PinTag<PortSource::PB, PinSource::_13>;
-    using miso_pin_type = PinTag<PortSource::PB, PinSource::_14>;
-    using mosi_pin_type = PinTag<PortSource::PB, PinSource::_15>;
-    using hwcs_pin_type = PinTag<PortSource::PB, PinSource::_12>;
+    using sclk_pin_type = PinTag<PortSource('B'), 13>;
+    using miso_pin_type = PinTag<PortSource('B'), 14>;
+    using mosi_pin_type = PinTag<PortSource('B'), 15>;
+    using hwcs_pin_type = PinTag<PortSource('B'), 12>;
 };
 
 template<>
 struct Layout<3, Remap::_0>{
-    using sclk_pin_type = PinTag<PortSource::PB, PinSource::_3>;
-    using miso_pin_type = PinTag<PortSource::PB, PinSource::_4>;
-    using mosi_pin_type = PinTag<PortSource::PB, PinSource::_5>;
-    using hwcs_pin_type = PinTag<PortSource::PA, PinSource::_15>;
+    using sclk_pin_type = PinTag<PortSource('B'), 3>;
+    using miso_pin_type = PinTag<PortSource('B'), 4>;
+    using mosi_pin_type = PinTag<PortSource('B'), 5>;
+    using hwcs_pin_type = PinTag<PortSource('A'), 15>;
 };
 
 template<>
 struct Layout<3, Remap::_1>{
-    using sclk_pin_type = PinTag<PortSource::PC, PinSource::_10>;
-    using miso_pin_type = PinTag<PortSource::PC, PinSource::_11>;
-    using mosi_pin_type = PinTag<PortSource::PC, PinSource::_12>;
-    using hwcs_pin_type = PinTag<PortSource::PA, PinSource::_4>;
+    using sclk_pin_type = PinTag<PortSource('C'), 10>;
+    using miso_pin_type = PinTag<PortSource('C'), 11>;
+    using mosi_pin_type = PinTag<PortSource('C'), 12>;
+    using hwcs_pin_type = PinTag<PortSource('A'), 4>;
 };
 
 template<size_t NUM_SPI_NTH, Remap remap>

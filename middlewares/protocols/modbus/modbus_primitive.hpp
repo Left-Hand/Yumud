@@ -11,17 +11,6 @@
 namespace ymd::modbus{
 
 
-enum class [[nodiscard]] LibError:uint8_t{
-    InvalidRequst,
-    InvalidUnitId,
-    InvalidTcpMbap,
-    InvalidCrc,
-    Transport,
-    Timeout,
-    InvalidResponse,
-    InvalidArgument,
-};
-
 enum class [[nodiscard]] ExceptionCode:uint8_t{
     IllegalFunction = 1,      /**< Modbus exception 1 */
     IllegalDataAddress = 2,  /**< Modbus exception 2 */
@@ -40,97 +29,47 @@ enum class [[nodiscard]] ExceptionCode:uint8_t{
 // 0x80~0xFF	保留
 struct [[nodiscard]] FunctionCode final{
 
-    enum class [[nodiscard]] Kind:uint8_t{
-        None = 0,
-        ReadCoils = 1,
-        ReadDiscreteInputs = 2,
-        ReadHoldingRegisters = 3,
-        ReadInputRegisters = 4,
-        WriteSingleCoil = 5,
-        WriteSingleHoldingRegister = 6,
-        WriteMultipleCoils = 15,
-        WriteMultipleRegisters = 16,
-        ReportSlaveId = 17,
-        ReadFileRecord = 20,
-        WriteFileRecord = 21,
-        MaskWriteRegister = 22,
-        ReadWriteRegisters = 23,
-        ResetSlave = 41,
-        ReadDeviceIdentification = 43
-    };
-
-    using enum Kind;
-
-    constexpr FunctionCode(const Kind kind): bits(static_cast<uint8_t>(kind)){;}
-    constexpr FunctionCode(const _None_t): bits(0){;}
-
     uint8_t bits;
-
-    constexpr bool is_none() const noexcept {return bits == 0u;}
-    constexpr bool is_some() const noexcept {return bits != 0u;}
-
-    constexpr Kind unwrap() const noexcept {
-        if(is_none()) 
-            __builtin_trap();
-        return std::bit_cast<Kind>(bits);
-    }
-
-    friend OutputStream & operator<<(OutputStream & os, const Kind kind);
-
-    friend OutputStream & operator<<(OutputStream & os, const FunctionCode & self){
-        if(self.is_none()) return os << "None";
-        return os << self.unwrap();
-    }
 };
 
-
-
-struct [[nodiscard]] ModbusError:public Sumtype<LibError,ExceptionCode>{
-    using enum LibError;
-    using enum ExceptionCode;
-    [[nodiscard]] bool is_exception() const noexcept {
-        return this->is<ExceptionCode>();
-    }
-
-    [[nodiscard]] ExceptionCode unwrap_as_exception() const noexcept {
-        return this->unwrap_as<ExceptionCode>();
-    }
-
-    friend OutputStream & operator<<(OutputStream & os, const LibError & err);
-    friend OutputStream & operator<<(OutputStream & os, const ExceptionCode & err);
-    friend OutputStream & operator<<(OutputStream & os, const ModbusError & err);
-
-};
-
-static constexpr Err<ModbusError> make_err(auto err){
-    return Err<ModbusError>(err);
-}
+static constexpr auto FUNCCODE_NONE                             = FunctionCode{0};
+static constexpr auto FUNCCODE_READ_COILS                       = FunctionCode{1};
+static constexpr auto FUNCCODE_READ_DISCRETE_INPUTS             = FunctionCode{2};
+static constexpr auto FUNCCODE_READ_HOLDING_REGISTERS           = FunctionCode{3};
+static constexpr auto FUNCCODE_READ_INPUT_REGISTERS             = FunctionCode{4};
+static constexpr auto FUNCCODE_WRITE_SINGLE_COIL                = FunctionCode{5};
+static constexpr auto FUNCCODE_WRITE_SINGLE_HOLDING_REGISTER    = FunctionCode{6};
+static constexpr auto FUNCCODE_WRITE_MULTIPLE_COILS             = FunctionCode{15};
+static constexpr auto FUNCCODE_WRITE_MULTIPLE_REGISTERS         = FunctionCode{16};
+static constexpr auto FUNCCODE_REPORT_SLAVE_ID                  = FunctionCode{17};
+static constexpr auto FUNCCODE_READ_FILE_RECORD                 = FunctionCode{20};
+static constexpr auto FUNCCODE_WRITE_FILE_RECORD                = FunctionCode{21};
+static constexpr auto FUNCCODE_MASK_WRITE_REGISTER              = FunctionCode{22};
+static constexpr auto FUNCCODE_READ_WRITE_REGISTERS             = FunctionCode{23};
+static constexpr auto FUNCCODE_RESET_SLAVE                      = FunctionCode{41};
+static constexpr auto FUNCCODE_READ_DEVICE_IDENTIFICATION       = FunctionCode{43};
 
 struct [[nodiscard]] NodeId final{
     using Self = NodeId;
 
-    uint8_t count;
+    uint8_t bits;
 
     [[nodiscard]] constexpr uint8_t to_u8() const noexcept {
-        return count;
+        return bits;
     }
 
     [[nodiscard]] constexpr bool is_boardcast() const noexcept {
-        return count == 0;
+        return bits == 0;
     }
 
     [[nodiscard]] constexpr bool is_preserved() const noexcept {
-        return count >= 248;
+        return bits >= 248;
     }
 
 };  
 
 
-template<typename T = void>
-using IResult = Result<T, ModbusError>;
-
-
-enum class [[nodiscard]] Transport:uint8_t{
+enum class [[nodiscard]] TransportKind:uint8_t{
     RTU = 1,
     TCP = 2,
 };

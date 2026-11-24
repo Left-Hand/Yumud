@@ -1,5 +1,5 @@
 #include "i2c.hpp"
-#include "hal/gpio/gpio.hpp"
+#include "hal/gpio/pin.hpp"
 
 #include "ral/i2c.hpp"
 #include "core/sdk.hpp"
@@ -18,34 +18,34 @@ using namespace ymd;
 
 
 
-static hal::Gpio i2c_get_scl(const void * inst, const uint8_t remap){
+static hal::PinErased  i2c_get_scl(const void * inst, const uint8_t remap){
     (void)remap;
     switch(reinterpret_cast<uint32_t>(inst)){
         #ifdef I2C1_PRESENT
         case I2C1_BASE:
-            return I2C1_SCL_PIN;
+            return I2C1_SCL_PIN.into();
         #endif
 
         #ifdef I2C2_PRESENT
         case I2C2_BASE:
-            return I2C2_SCL_PIN;
+            return I2C2_SCL_PIN.into();
         #endif
     }
 
     __builtin_unreachable();
 }
 
-static hal::Gpio i2c_get_sda(const void * inst, const uint8_t remap){
+static hal::PinErased  i2c_get_sda(const void * inst, const uint8_t remap){
     (void)remap;
     switch(reinterpret_cast<uint32_t>(inst)){
         #ifdef I2C1_PRESENT
         case I2C1_BASE:
-            return I2C1_SDA_PIN;
+            return I2C1_SDA_PIN.into();
         #endif
 
         #ifdef I2C2_PRESENT
         case I2C2_BASE:
-            return I2C2_SDA_PIN;
+            return I2C2_SDA_PIN.into();
         #endif
     }
     __builtin_unreachable();
@@ -113,8 +113,8 @@ bool I2c::locked(){
 void I2c::init(const uint32_t baudrate){
     enable_rcc(EN);
 
-    scl().afod();
-    sda().afod();
+    scl().mode_afod();
+    sda().mode_afod();
 
     I2C_InitTypeDef I2C_InitStructure;
     I2C_InitStructure.I2C_Mode = I2C_Mode_I2C;
@@ -148,8 +148,8 @@ hal::HalResult I2c::unlock_bus(){
     if(locked()){
         I2C_Cmd(SPL_INST(p_inst_), DISABLE);
 
-        scl().outpp();
-        sda().outpp();
+        scl().mode_outpp();
+        sda().mode_outpp();
 
         volatile uint32_t _;
 
@@ -165,8 +165,8 @@ hal::HalResult I2c::unlock_bus(){
             while(_ --);
         }
 
-        scl().afod();
-        sda().afod();
+        scl().mode_afod();
+        sda().mode_afod();
 
         I2C_Cmd(SPL_INST(p_inst_), ENABLE);
         reset();

@@ -3,7 +3,7 @@
 #include "can_layout.hpp"
 
 #include "hal/sysmisc/nvic/nvic.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 
 #include "core/debug/debug.hpp"
 #include "core/utils/scope_guard.hpp"
@@ -269,7 +269,7 @@ static void notify_thisis_bxnotfd(){
 void can_transmit_nott(
     void * p_inst, 
     const hal::CanMailboxIndex mbox_idx, 
-    const hal::ClassicCanFrame & frame
+    const hal::CanClassicFrame & frame
 ){
     if(size_t(mbox_idx) > 2) __builtin_unreachable();
 
@@ -311,7 +311,7 @@ void can_transmit_nott(
 void can_transmit_ttcan(
     void * p_inst, 
     const hal::CanMailboxIndex mbox_idx, 
-    const hal::ClassicCanFrame & frame,
+    const hal::CanClassicFrame & frame,
     uint16_t tick
 ){
     if(size_t(mbox_idx) > 2) __builtin_unreachable();
@@ -355,7 +355,7 @@ void can_transmit_ttcan(
     intrinsics::store_volatile_with_u32(&mailbox.TXMIR, tempmir);
 }
 
-hal::ClassicCanFrame can_receive(void * p_inst, const hal::CanFifoIndex fifo_idx){
+hal::CanClassicFrame can_receive(void * p_inst, const hal::CanFifoIndex fifo_idx){
     auto & mailbox = RAL_INST(p_inst)->sFifoMailBox[std::bit_cast<uint8_t>(fifo_idx)];
     const uint32_t rxmir = intrinsics::load_volatile_to_u32(&mailbox.RXMIR);
     const uint32_t rxmdtr = intrinsics::load_volatile_to_u32(&mailbox.RXMDTR);
@@ -368,7 +368,7 @@ hal::ClassicCanFrame can_receive(void * p_inst, const hal::CanFifoIndex fifo_idx
         static_cast<uint64_t>(static_cast<uint32_t>(mailbox.RXMDLR)) 
         | (static_cast<uint64_t>(static_cast<uint32_t>(mailbox.RXMDHR)) << 32);
 
-    return hal::ClassicCanFrame::from_sxx32_regs(rxmir, payload_u64, dlc_bits);
+    return hal::CanClassicFrame::from_sxx32_regs(rxmir, payload_u64, dlc_bits);
 }
 
 size_t can_to_nth(const uintptr_t p_inst_base){
@@ -412,7 +412,7 @@ Result<void, void> can_initialze(void * p_inst, const void * _CAN_InitStruct)
     };
 
 
-    for(volatile size_t wait_times = 0;; wait_times++){
+    for(size_t wait_times = 0;; wait_times++){
         //进入初始化模式
         if(is_init_mode()) break;
         if(wait_times >= INAK_TIMEOUT) return Err();
@@ -442,11 +442,11 @@ Result<void, void> can_initialze(void * p_inst, const void * _CAN_InitStruct)
 
     CANx->CTLR &= ~(uint32_t)CAN_CTLR_INRQ;
 
-    for(volatile size_t wait_times = 0;; wait_times++){
-        //退出初始化模式
-        if(not is_init_mode()) break;
-        if(wait_times >= INAK_TIMEOUT) return Err();
-    }
+    // for(size_t wait_times = 0;; wait_times++){
+    //     //退出初始化模式
+    //     if(not is_init_mode()) break;
+    //     if(wait_times >= INAK_TIMEOUT) return Err();
+    // }
 
 	return Ok();
 }

@@ -78,7 +78,7 @@ struct [[nodiscard]] Serializer final{
     
     {
         // [RTU] 读保持寄存器 (0x03) - 地址0，读取2个寄存器
-        constexpr uint8_t node_id = 1;
+        constexpr NodeId node_id = {1};
         constexpr auto srz = []{
             auto ret = Serializer{};
             const auto msg = req_msgs::ReadHoldingRegisters{
@@ -102,7 +102,7 @@ struct [[nodiscard]] Serializer final{
 
     {
         // [RTU] 读保持寄存器 (0x03) - 地址100，读取1个寄存器
-        constexpr uint8_t node_id = 1;
+        constexpr NodeId node_id = {1};
         constexpr auto srz = []{
             auto ret = Serializer{};
             const auto msg = req_msgs::ReadHoldingRegisters{
@@ -257,8 +257,8 @@ struct [[nodiscard]] Serializer final{
         constexpr auto srz = []{
             auto ret = Serializer{};
             const auto msg = req_msgs::WriteSingleCoil{
-                .coil_addr = 0x0000,
-                .coil_enabled = EN,  // ON
+                .coil_address = 0x0000,
+                .coil_value = 0xff00
             };
             serialize_tcp_msg(ret, msg, unitid, 0x00C2).unwrap();
             return ret;
@@ -285,8 +285,8 @@ struct [[nodiscard]] Serializer final{
         constexpr auto srz = []{
             auto ret = Serializer{};
             const auto msg = req_msgs::WriteSingleCoil{
-                .coil_addr = 0x0000,
-                .coil_enabled = DISEN,  // OFF
+                .coil_address = 0x0000,
+                .coil_value = 0x0000,
             };
             serialize_tcp_msg(ret, msg, unitid, 0x00C3).unwrap();
             return ret;
@@ -311,7 +311,7 @@ struct [[nodiscard]] Serializer final{
 [[maybe_unused]] static void test_ser0x06(){
     {
         // [RTU] 写单个寄存器 (0x06) - 地址2，写入值255
-        constexpr uint8_t node_id = 1;
+        constexpr NodeId node_id = {1};
         constexpr auto srz = []{
             auto ret = Serializer{};
             const auto msg = req_msgs::WriteSingleHoldingRegister{
@@ -366,7 +366,7 @@ struct [[nodiscard]] Serializer final{
 [[maybe_unused]] static void test_ser0x10(){
     {
         // [RTU] 写多个寄存器 (0x10) - 地址4开始，写入2个寄存器 [0x0001, 0x1234]
-        constexpr uint8_t node_id = 1;
+        constexpr NodeId node_id = {1};
         constexpr auto srz = []{
             auto ret = Serializer{};
             static constexpr uint16_t values[] = {0x0001, 0x1234};
@@ -435,7 +435,7 @@ struct [[nodiscard]] Serializer final{
 [[maybe_unused]] static void test_ser0x11(){
     {
         // [RTU] 报告从机ID - 无数据负载请求
-        constexpr uint8_t node_id = 5;
+        constexpr NodeId node_id = {5};
         constexpr auto srz = []{
             auto ret = Serializer{};
             const auto msg = req_msgs::ReportSlaveId{};
@@ -475,7 +475,7 @@ struct [[nodiscard]] Serializer final{
 [[maybe_unused]] static void test_ser0x16(){
     {
         // [RTU] 掩码写寄存器 - 地址0x0004，AND掩码0xFF00，OR掩码0x00FF
-        constexpr uint8_t node_id = 1;
+        constexpr NodeId node_id = {1};
         constexpr auto srz = []{
             auto ret = Serializer{};
             const auto msg = req_msgs::MaskWriteRegister{
@@ -535,7 +535,7 @@ struct [[nodiscard]] Serializer final{
     {
         // [RTU] 读写多个寄存器 - 读0个寄存器（边界情况）
         // 注意：标准Modbus要求读数量至少为1，此用例测试序列化器行为
-        constexpr uint8_t node_id = 1;
+        constexpr NodeId node_id = {1};
         constexpr auto srz = []{
             auto ret = Serializer{};
             static constexpr uint16_t values[] = {0xAAAA, 0xBBBB};
@@ -555,7 +555,7 @@ struct [[nodiscard]] Serializer final{
 
     {
         // [RTU] 读写多个寄存器 - 写数量为0（仅执行读操作）
-        constexpr uint8_t node_id = 1;
+        constexpr NodeId node_id = {1};
         constexpr auto srz = []{
             auto ret = Serializer{};
             const auto msg = req_msgs::ReadWriteRegisters{
@@ -577,7 +577,7 @@ struct [[nodiscard]] Serializer final{
 [[maybe_unused]] static void test_ser0x29(){
     {
         // [RTU] 重启指定从机
-        constexpr uint8_t node_id = 8;
+        constexpr NodeId node_id = {8};
         constexpr auto srz = []{
             auto ret = Serializer{};
             const auto msg = req_msgs::ResetSlave{};

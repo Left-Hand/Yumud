@@ -1,12 +1,10 @@
 #pragma once
 
+#include "hal/gpio/pin.hpp"
 #include "core/clock/clock.hpp"
 #include <array>
 
-namespace ymd::hal{
-    struct GpioIntf;
-    
-}
+
 namespace ymd::drivers{
 
 struct W8212_BurstPwmSer{
@@ -38,7 +36,7 @@ struct W8212_BurstPwmSer{
 struct WS2812_Transport{
 public:
 
-    hal::GpioIntf & pin;
+    hal::PinErased pin;
 
 
     void send_bit(const bool b);

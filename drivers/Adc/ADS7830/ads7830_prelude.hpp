@@ -20,13 +20,13 @@ struct ADS7830_Prelude{
 
     static constexpr size_t CHANNEL_COUNT = 8;
 
-    enum class Error_Kind:uint8_t{
+    enum class DeviceErrorKind:uint8_t{
         ChipIdMismatch,
         NoChannelCombination
     };
 
-    DEF_FRIEND_DERIVE_DEBUG(Error_Kind)
-    DEF_ERROR_SUMWITH_HALERROR(Error, Error_Kind)
+    DEF_FRIEND_DERIVE_DEBUG(DeviceErrorKind)
+    DEF_ERROR_SUMWITH_HALERROR(Error, DeviceErrorKind)
 
     template<typename T = void>
     using IResult = Result<T, Error>;

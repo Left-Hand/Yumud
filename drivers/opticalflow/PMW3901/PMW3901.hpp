@@ -40,11 +40,11 @@ struct PMW3901_Prelude{
     static_assert(__builtin_offsetof(Packet, Packet::dx) == 2);
     static_assert(__builtin_offsetof(Packet, Packet::dy) == 4);
 
-    enum class Error_Kind:uint8_t{
+    enum class DeviceErrorKind:uint8_t{
         InvalidChipId
     };
 
-    DEF_ERROR_SUMWITH_HALERROR(Error, Error_Kind)
+    DEF_ERROR_SUMWITH_HALERROR(Error, DeviceErrorKind)
 
     template<typename T = void>
     using IResult = Result<T, Error>;

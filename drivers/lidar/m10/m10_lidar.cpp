@@ -4,11 +4,11 @@ using namespace ymd::drivers::m10;
 
 void M10_ParseReceiver::push_byte(const uint8_t byte){
     switch(state_){
-        case FsmState::WaitingHeader1:
+        case FsmState::AwaitingHeader1:
             if(byte != HEADER1_TOKEN){reset(); break;}
-            state_ = FsmState::WaitingHeader2;
+            state_ = FsmState::AwaitingHeader2;
             break;
-        case FsmState::WaitingHeader2:
+        case FsmState::AwaitingHeader2:
             if(byte != HEADER2_TOKEN){reset(); break;}
             state_ = FsmState::Remaining;
             break;

@@ -16,7 +16,7 @@ struct [[nodiscard]] CanFrameFactoryBackend{
     }; 
 
     struct [[nodiscard]] State{
-        const uint8_t node_id;
+        const NodeId node_id;
 
         constexpr ErasedFrame write_0(CanCommand item_id) const {
             return ErasedFrame::from_write_0(node_id, uint16_t(item_id));

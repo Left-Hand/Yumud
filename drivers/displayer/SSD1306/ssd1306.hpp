@@ -11,7 +11,7 @@ public:
 
 
     template<typename Cfg, typename T = std::decay_t<Cfg>>
-    explicit SSD13XX(Phy && phy, Cfg && cfg):
+    explicit SSD13XX(Transport && phy, Cfg && cfg):
         transport_(std::move(phy)),
         frame_(VerticalBinaryImage{cfg.size}){;}
 
@@ -50,7 +50,7 @@ public:
 private:
 
 
-    Phy transport_;
+    Transport transport_;
 
     const math::Vec2<uint16_t> offset_;
     VerticalBinaryImage frame_;

@@ -2,7 +2,7 @@
 
 #include "hal/conn/uart/hw_singleton.hpp"
 #include "hal/conn/i2c/soft/soft_i2c.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 
 #include "src/testbench/tb.h"
 
@@ -100,8 +100,8 @@ void vl6180x_main(){
         .force_sync(EN)
         .finalize();
     // DEBUGGER.no_brackets();
-    auto scl_pin_ = SCL_PIN;
-    auto sda_pin_ = SDA_PIN;
+    auto scl_pin_ = SCL_PIN.into().erase();
+    auto sda_pin_ = SDA_PIN.into().erase();
     hal::SoftI2c i2c{scl_pin_, sda_pin_};
     i2c.init({
         .baudrate = hal::NearestFreq(400_KHz)

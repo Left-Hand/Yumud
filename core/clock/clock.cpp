@@ -1,24 +1,18 @@
-#include <functional>
-#include <atomic>
 
-#include "core/math_defs.hpp"
 #include "core/math/fixed/fixed.hpp"
-#include "core/utils/scope_guard.hpp"
+
 #include "core/clock/clock.hpp"
-#include "core/clock/time.hpp"
+#include "core/attributes.hpp"
 #include "core/sdk.hpp"
 
 using namespace ymd;
 
 
-static constexpr size_t TICKS_PER_MS = (size_t(F_CPU) / 1000);
+static constexpr uint32_t CPU_FREQUENCY = F_CPU;
+static constexpr size_t TICKS_PER_MS = (size_t(CPU_FREQUENCY) / 1000);
 constexpr uint32_t TICKS_PER_US = (TICKS_PER_MS / 1000);
 
-static constexpr size_t MICRO_TRIM = 0;
-static constexpr size_t NANO_TRIM = 300;
-
-
-static SystickCallback SYSTICK_ISR_CALLBACK_ = nullptr;
+static ymd::SystickCallback SYSTICK_ISR_CALLBACK_ = nullptr;
 static void * SYSTICK_ISR_ARGS_ = nullptr;
 
 
@@ -124,8 +118,8 @@ uint32_t _local_ticks_to_micros(const localticks_t ticks){
 }
 
 static_assert(_local_ticks_to_micros(0U) == 0);
-static_assert(_local_ticks_to_micros(144U) == 1);
-static_assert(_local_ticks_to_micros(144000U) == 1000);
+static_assert(_local_ticks_to_micros(CPU_FREQUENCY / 1000000u) == 1);
+static_assert(_local_ticks_to_micros(CPU_FREQUENCY / 1000u) == 1000);
 
 
 static constexpr localticks_diff_t 
@@ -315,7 +309,7 @@ math::fixed<16, uint32_t> seconds(){
 namespace ymd{
 
 
-void systick_set_isr_callback(SystickCallback && cb, void * p_args){
+void systick_set_isr_callback(ymd::SystickCallback && cb, void * p_args){
     SYSTICK_ISR_CALLBACK_ = std::move(cb);
     SYSTICK_ISR_ARGS_ = p_args;
 }
@@ -344,3 +338,4 @@ void SysTick_Handler(void){
     }
 }
 }
+

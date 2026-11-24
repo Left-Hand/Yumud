@@ -4,7 +4,7 @@
 #include "core/constants/enums.hpp"
 
 namespace ymd::hal{
-namespace adc::details{
+namespace adc{
 void install_pin(const AdcChannelSelection sel);
 }
 

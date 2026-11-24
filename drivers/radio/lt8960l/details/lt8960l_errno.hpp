@@ -4,7 +4,7 @@
 #include "core/debug/debug.hpp"
 #include "core/container/ringbuf.hpp"
 
-#include "hal/gpio/gpio.hpp"
+#include "hal/gpio/pin.hpp"
 
 
 #define LT8960L_DEBUG_EN 0

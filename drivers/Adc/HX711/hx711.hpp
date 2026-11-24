@@ -2,7 +2,7 @@
 
 
 #include "core/math/real.hpp"
-#include "hal/gpio/gpio.hpp"
+#include "hal/gpio/pin.hpp"
 
 
 namespace ymd::hal{
@@ -21,8 +21,8 @@ struct HX711_Prelude{
 
 
 struct HX711_Transport{
-    hal::Gpio & sck_pin;
-    hal::Gpio & sdo_pin;
+    hal::PinErased  sck_pin;
+    hal::PinErased  sdo_pin;
 
     uint32_t read_data(const HX711_Prelude::ConvType conv_type);
 };
@@ -34,8 +34,8 @@ class HX711 final:public HX711_Prelude{
 
 public:
     explicit HX711(
-        hal::Gpio & sck_pin, 
-        hal::Gpio & sdo_pin
+        hal::PinErased  sck_pin, 
+        hal::PinErased  sdo_pin
     ):
         transport_(sck_pin, sdo_pin){;}
 

@@ -12,9 +12,9 @@ struct [[nodiscard]] ZdtFrameFactory final{
 
     static constexpr auto DEFAULT_NODE_ID = NodeId::from_u8(0x01);
 
-    const NodeId node_id;
-    const VerifyMethod verify_method;
-    const bool is_multi_axis_sync;
+    NodeId node_id;
+    VerifyMethod verify_method;
+    bool is_multi_axis_sync;
 
     static constexpr Self from_default() {
         return Self{
@@ -24,9 +24,9 @@ struct [[nodiscard]] ZdtFrameFactory final{
         };
     }
 
-    static constexpr Self with_node_id(const uint8_t node_id) {
+    static constexpr Self with_node_id(const NodeId node_id) {
         return Self{
-            .node_id = NodeId::from_u8(node_id),
+            .node_id = node_id,
             .verify_method = VerifyMethod::Default,
             .is_multi_axis_sync = false
         };

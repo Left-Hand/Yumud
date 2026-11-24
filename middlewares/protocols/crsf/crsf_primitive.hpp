@@ -7,7 +7,6 @@
 #include "core/math/float/fp32.hpp"
 #include "core/utils/bits/u11x16.hpp"
 
-#include "core/string/utils/optional_uchar_ptr.hpp"
 #include "core/string/utils/c_style/strnlen.hpp"
 #include "core/string/view/string_view.hpp"
 #include "core/string/view/uchars_view.hpp"

@@ -15,11 +15,11 @@ namespace ymd::drivers{
 
 struct Si24R1_Prelude{
 public:
-    enum class Error_Kind{
+    enum class DeviceErrorKind{
 
     };
 
-    DEF_ERROR_SUMWITH_HALERROR(Error, Error_Kind)
+    DEF_ERROR_SUMWITH_HALERROR(Error, DeviceErrorKind)
 
     template<typename T = void>
     using IResult = Result<T, Error>;
@@ -52,12 +52,12 @@ public:
 
 
 struct [[nodiscard]] NRF24L01_Prelude{
-    enum class Error_Kind{
+    enum class DeviceErrorKind{
 
     };
 
 
-    DEF_ERROR_SUMWITH_HALERROR(Error, Error_Kind)
+    DEF_ERROR_SUMWITH_HALERROR(Error, DeviceErrorKind)
 
     template<typename T = void>
     using IResult = Result<T, Error>;

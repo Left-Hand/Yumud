@@ -13,13 +13,13 @@ namespace ymd::strconv{
 
 struct alignas(4) [[nodiscard]] FstrDump final{
 	//整数部分的数值 eg: "12.34" => 12
-	uint32_t digit_part;
+	uint32_t trunc_part;
 
 	//小数部分的数值 eg: "12.34" => 34
-	uint32_t frac_part;
+	uint32_t fract_part;
 	
 	//小数部分的位数 eg: "12.34" => 2
-	uint8_t num_frac_digits;
+	uint8_t num_fract_digits;
 
 	//是否为负数
 	bool is_negative;
@@ -31,8 +31,8 @@ struct alignas(4) [[nodiscard]] FstrDump final{
 
 		char existing_sign;
 		bool has_dot;
-		bool has_digit_part;
-		bool has_frac_part;
+		bool has_trunc_part;
+		bool has_fract_part;
 
 		static constexpr Self from_default(){
 			return std::bit_cast<Self>(uint32_t(0));
@@ -41,14 +41,14 @@ struct alignas(4) [[nodiscard]] FstrDump final{
 	};
 
 
-	static constexpr DestringResult<FstrDump> parse(const StringView str) {
+	static constexpr ParseNumericResult<FstrDump> parse(const StringView str) {
 		if (str.length() == 0) {	
-			return Err(DeformatError::EmptyString);
+			return Err(ParseNumericError::EmptyString);
 		}
 
-		uint64_t digit_part = 0;
-		uint64_t frac_part = 0;
-		uint8_t num_frac_digits = 0;
+		uint64_t trunc_part = 0;
+		uint64_t fract_part = 0;
+		uint8_t num_fract_digits = 0;
 
 		ParsingStatus status = ParsingStatus::from_default();
 		
@@ -57,7 +57,7 @@ struct alignas(4) [[nodiscard]] FstrDump final{
 			
 			switch (chr) {
 				case '\0':
-					return Err(DeformatError::InvalidNullTerminator);
+					return Err(ParseNumericError::InvalidNullTerminator);
 				case '0' ... '9':{
 
 					const uint8_t digit = chr - '0';
@@ -69,24 +69,24 @@ struct alignas(4) [[nodiscard]] FstrDump final{
 					}
 
 					if (status.has_dot == false) {
-						status.has_digit_part = true;
-						digit_part = digit_part * 10u + digit;
+						status.has_trunc_part = true;
+						trunc_part = trunc_part * 10u + digit;
 						// Check integer part overflow
-						if (digit_part > MAX_INT_NUM) {
-							return Err(DeformatError::DigitOverflow);
+						if (trunc_part > MAX_INT_NUM) {
+							return Err(ParseNumericError::TruncOverflow);
 						}
 					} else {
-						status.has_frac_part = true;
-						frac_part = frac_part * 10u + digit;
+						status.has_fract_part = true;
+						fract_part = fract_part * 10u + digit;
 						// Check fractional part overflow
-						if (frac_part > MAX_INT_NUM) {
-							return Err(DeformatError::FracOverflow);
+						if (fract_part > MAX_INT_NUM) {
+							return Err(ParseNumericError::FractOverflow);
 						}
 
-						if(num_frac_digits < std::size(str::POW10_TABLE)){
-							num_frac_digits++;
+						if(num_fract_digits < std::size(str::POW10_TABLE)){
+							num_fract_digits++;
 						}else{
-							return Err(DeformatError::FracTooLong);
+							return Err(ParseNumericError::FractToolong);
 						}
 					}
 					break;
@@ -95,52 +95,52 @@ struct alignas(4) [[nodiscard]] FstrDump final{
 				case '+':
 				case '-':{
 					if(status.existing_sign != '\0'){
-						if(chr == '-') return Err(DeformatError::MultiplyNegative);
-						else return Err(DeformatError::MultiplyPositive);
+						if(chr == '-') return Err(ParseNumericError::MultiplyNegative);
+						else return Err(ParseNumericError::MultiplyPositive);
 					}
 					status.existing_sign = chr;
 					break;
 				}
 				case '.':  // Handle decimal dot
 					if (status.has_dot) [[unlikely]]
-						return Err(DeformatError::MultipleDot);  // Multiple decimal dots
+						return Err(ParseNumericError::MultipleDot);  // Multiple decimal dots
 					status.has_dot = true;
 					break;
 				case 'a' ... 'z':
-					return Err(DeformatError::UnexpectedAlpha);
+					return Err(ParseNumericError::UnexpectedAlpha);
 				case 'A' ... 'Z':
-					return Err(DeformatError::UnexpectedAlpha);
+					return Err(ParseNumericError::UnexpectedAlpha);
 				case ' ':
-					return Err(DeformatError::UnexpectedSpace);
+					return Err(ParseNumericError::UnexpectedSpace);
 				default:  // Invalid characters
-					return Err(DeformatError::UnexpectedChar);
+					return Err(ParseNumericError::UnexpectedChar);
 			}
 
 		}
 
 		if(status.has_dot){
 			//有小数点的情况不能没有小数部分
-			if((status.has_frac_part == false)) [[unlikely]]
-				return Err(DeformatError::NoFracPart);
+			if((status.has_fract_part == false)) [[unlikely]]
+				return Err(ParseNumericError::NoFracPart);
 		}else{
-			if (status.has_digit_part == false) [[unlikely]]
-				return Err(DeformatError::NoDigitPart);  // 符号位和小数点之间没有有效数字
+			if (status.has_trunc_part == false) [[unlikely]]
+				return Err(ParseNumericError::NoDigitPart);  // 符号位和小数点之间没有有效数字
 		}
 
 
 		return Ok(FstrDump{
-			.digit_part = static_cast<uint32_t>(digit_part),
-			.frac_part = static_cast<uint32_t>(frac_part),
-			.num_frac_digits = num_frac_digits,
+			.trunc_part = static_cast<uint32_t>(trunc_part),
+			.fract_part = static_cast<uint32_t>(fract_part),
+			.num_fract_digits = num_fract_digits,
 			.is_negative = bool(status.existing_sign == '-')
 		});
 	}
 
 	friend OutputStream & operator<<(OutputStream & os, const FstrDump & dump) {
-		return os << dump.digit_part << os.splitter() 
-			<< dump.frac_part << os.splitter() 
+		return os << dump.trunc_part << os.splitter() 
+			<< dump.fract_part << os.splitter() 
 			<< dump.is_negative << os.splitter() 
-			<< dump.num_frac_digits
+			<< dump.num_fract_digits
 		;
 	}
 };

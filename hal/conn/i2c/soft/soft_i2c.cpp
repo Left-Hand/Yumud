@@ -1,7 +1,6 @@
 #include "soft_i2c.hpp"
-#include "core/clock/monotonic_clock.hpp"
 #include "core/debug/debug.hpp"
-#include "hal/gpio/gpio.hpp"
+#include "hal/gpio/pin.hpp"
 
 using namespace ymd;
 using namespace ymd::hal;
@@ -22,7 +21,7 @@ HalResult SoftI2c::wait_ack(){
 
     delay_dur();
     sda_pin().set_high();
-    sda_pin().inpu();
+    sda_pin().mode_inpu();
     delay_dur();
     scl_pin().set_high();
 
@@ -50,7 +49,7 @@ HalResult SoftI2c::wait_ack(){
     delay_dur();
     scl_pin().set_low();
     // delay_dur();
-    sda_pin().outod();
+    sda_pin().mode_outod();
     
     if(ovt and (discard_ack_ == false)){
         return HalResult::WritePayloadAckTimeout;
@@ -76,9 +75,9 @@ HalResult SoftI2c::lead(const I2cSlaveAddrWithRw req){
     #ifdef SOFT_I2C_SCL_USE_PP_THAN_OD
     scl_pin().outpp();
     #else
-    scl_pin().outod();
+    scl_pin().mode_outod();
     #endif
-    sda_pin().outod();
+    sda_pin().mode_outod();
     sda_pin().set_high();
     scl_pin().set_high();
     delay_dur();
@@ -104,7 +103,7 @@ HalResult SoftI2c::lead(const I2cSlaveAddrWithRw req){
 
 void SoftI2c::trail(){
     scl_pin().set_low();
-    sda_pin().outod();
+    sda_pin().mode_outod();
     sda_pin().set_low();
     delay_dur();
     scl_pin().set_high();
@@ -116,7 +115,7 @@ void SoftI2c::trail(){
 
 
 HalResult SoftI2c::write_byte(const uint32_t data){
-    sda_pin().outod();
+    sda_pin().mode_outod();
 
     for(uint8_t mask = 0x80; mask; mask >>= 1){
         sda_pin().write(BoolLevel::from(mask & data));
@@ -133,7 +132,7 @@ HalResult SoftI2c::read_byte(uint8_t & data, const Ack ack){
     uint8_t ret = 0;
 
     sda_pin().set_high();
-    sda_pin().inpu();
+    sda_pin().mode_inpu();
     delay_dur();
 
     for(uint8_t i = 0; i < 8; i++){
@@ -145,12 +144,12 @@ HalResult SoftI2c::read_byte(uint8_t & data, const Ack ack){
     }
 
     sda_pin().write((ack == ACK) ? LOW : HIGH);
-    sda_pin().outod();
+    sda_pin().mode_outod();
     scl_pin().set_high();
     delay_dur();
 
     scl_pin().set_low();
-    sda_pin().inpu();
+    sda_pin().mode_inpu();
 
     data = ret;
     return HalResult::Ok();
@@ -159,13 +158,13 @@ HalResult SoftI2c::read_byte(uint8_t & data, const Ack ack){
 void SoftI2c::init(const Config & cfg){
 
     sda_pin().set_high();
-    sda_pin().outod();
+    sda_pin().mode_outod();
     scl_pin().set_high();
 
     #ifdef SOFT_I2C_SCL_USE_PP_THAN_OD
     scl_pin().outpp();
     #else
-    scl_pin().outod();
+    scl_pin().mode_outod();
     #endif
 
     auto release_bus = [&]{

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../cyphal_crc.hpp"
+#include "../utils/cyphal_crc.hpp"
 #include "../cyphal_primitive.hpp"
 #include <cstdint>
 
@@ -18,9 +18,6 @@
 
 
 namespace ymd::cyphal::transport::serial{
-
-using namespace cyphal::primitive;
-
 
 alignas(4) struct [[nodiscard]] Header final{
     using Self = Header;
@@ -90,7 +87,7 @@ alignas(4) struct [[nodiscard]] Header final{
 
 
     [[nodiscard]] constexpr uint8_t calc_crc() const noexcept {
-        return crc::crc16(as_bytes());
+        return crc::Crc16Builder::from_default().push_bytes(as_bytes()).finalize();
     }
 
     [[nodiscard]] constexpr bool is_crc_valid() const noexcept {

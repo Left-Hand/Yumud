@@ -10,7 +10,7 @@ namespace ymd::drivers{
 
 struct [[nodiscard]] GD30AD3344_Prelude{
 
-    // DEF_ERROR_SUMWITH_HALERROR(Error, Error_Kind)
+    // DEF_ERROR_SUMWITH_HALERROR(Error, DeviceErrorKind)
     using Error = hal::HalError;
 
     template<typename T = void>
@@ -56,12 +56,6 @@ struct [[nodiscard]] GD30AD3344_Prelude{
         _250Hz    = 0b101,  // 250SPS
         _500Hz    = 0b110,  // 500SPS
         _1000Hz   = 0b111,  // 1000SPS
-    };
-
-    // 上拉使能 PULL_UP_EN[3]
-    enum class [[nodiscard]] PullUpEn : uint16_t {
-        Disable    = 0b0,    // 禁用上拉
-        Enable     = 0b1,    // 启用上拉 (默认)
     };
 
     // 无操作控制 NOP[1:0]
@@ -114,6 +108,7 @@ struct [[nodiscard]] GD30AD3344_Prelude{
 
     static_assert(sizeof(ConfCode) == 2);
 
+    static_assert(ConfCode::from_default().to_u16() == 0x058b);
 };
 
 

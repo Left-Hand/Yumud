@@ -12,12 +12,11 @@
 
 #include "hal/timer/hw_singleton.hpp"
 #include "hal/conn/uart/hw_singleton.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 #include "hal/conn/can/hw_singleton.hpp"
 
 #include "robots/vendor/steadywin/can_simple/steadywin_can_simple_msgs.hpp"
 #include "robots/vendor/steadywin/can_simple/steadywin_can_simple_factory.hpp"
-#include "middlewares/reactive/cellprobe.hpp"
 #include "robots/kinematics/differential_drive_kinematics.hpp"
 
 #include "middlewares/repl/repl.hpp"
@@ -128,16 +127,11 @@ void steadywin_main(){
     auto & DBG_UART = hal::usart2;
     hal::usart2.init({
         .remap = hal::USART2_REMAP_PA2_PA3,
-        .baudrate = hal::NearestFreq(576_KHz),
+        // .baudrate = hal::NearestFreq(576_KHz),
+        .baudrate = hal::NearestFreq(1000'000),
         .tx_strategy = CommStrategy::Blocking 
     });
 
-    auto & COMM_UART = hal::uart4;
-    COMM_UART.init({
-        .remap = hal::UART4_REMAP_PB0_PB1,
-        .baudrate = hal::NearestFreq(921600),
-        .tx_strategy = CommStrategy::Blocking 
-    });
 
     DEBUGGER.retarget(&DBG_UART);
     DEBUGGER.build_config()
@@ -189,7 +183,7 @@ void steadywin_main(){
         };
     };
 
-    [[maybe_unused]] auto handle_can_frame = [&](const hal::ClassicCanFrame & frame){
+    [[maybe_unused]] auto handle_can_frame = [&](const hal::CanClassicFrame & frame){
         if(frame.is_extended()) PANIC{"ext can frame received!!"};
         if(frame.length() != 8) PANIC{"can frame length is not 8", frame.length()};
         const auto frame_id = FrameId::from_stdid(frame.identifier().to_stdid());
@@ -306,8 +300,10 @@ void steadywin_main(){
         }
     };
 
-    [[maybe_unused]] auto write_can_frame = [](const hal::ClassicCanFrame & frame, const Milliseconds delay_ms = 0ms){
-        can.try_write(frame).examine();
+    [[maybe_unused]] auto write_can_frame = [](const hal::CanClassicFrame & frame, const Milliseconds delay_ms = 0ms){
+        // can.try_write(frame).examine();
+        const auto res = can.try_write(frame);
+        std::ignore = res;
         if(delay_ms != 0ms) clock::delay(delay_ms);
     };
 
@@ -327,30 +323,34 @@ void steadywin_main(){
     ;
 
 
-    sync::AtomicCell<Angular<iq16>> ramped_body_angular_x2_;
-    sync::AtomicCell<iq16> ramped_body_linear_x2_;
+    struct BodyState{
+        Angular<iq16> ramped_body_angular_x2;
+        iq16 ramped_body_linear_x2;
+    
+        Angular<iq16> constrained_body_angular_x2;
+        iq16 constrained_body_linear_x2;
+    };
 
-    sync::AtomicCell<Angular<iq16>> constrained_body_angular_x2_;
-    sync::AtomicCell<iq16> constrained_body_linear_x2_;
+    BodyState state;
 
     auto on_mc_callback = [&]{
-        ramped_body_linear_x2_.set(step_to_ad(
-            ramped_body_linear_x2_.get(), 
-            constrained_body_linear_x2_.get(), 
+        state.ramped_body_linear_x2 = step_to_ad(
+            state.ramped_body_linear_x2, 
+            state.constrained_body_linear_x2, 
             iq16(BODY_LINEAR_X3_DRIVE_LIMIT * MOTOR_CTRL_DELTA_TIME),
             iq16(BODY_LINEAR_X3_BRAKE_LIMIT * MOTOR_CTRL_DELTA_TIME)
-        ));
+        );
 
-        ramped_body_angular_x2_.set(make_angular_from_turns(step_to_ad(
-            ramped_body_angular_x2_.get().to_turns(),
-            constrained_body_angular_x2_.get().to_turns(), 
+        state.ramped_body_angular_x2 = (make_angular_from_turns(step_to_ad(
+            state.ramped_body_angular_x2.to_turns(),
+            state.constrained_body_angular_x2.to_turns(), 
             (BODY_ANGULAR_X3_DRIVE_LIMIT * MOTOR_CTRL_DELTA_TIME).to_turns(),
             (BODY_ANGULAR_X3_BRAKE_LIMIT * MOTOR_CTRL_DELTA_TIME).to_turns()
         )));
 
         const auto [desired_left_motor_x2, desired_right_motor_x2] = BODY_KINEMATICS.inverse(
-            ramped_body_linear_x2_.get(),
-            ramped_body_angular_x2_.get()
+            state.ramped_body_linear_x2,
+            state.ramped_body_angular_x2
         );
 
 
@@ -438,14 +438,14 @@ void steadywin_main(){
     setup_motors(left_factory);
     setup_motors(right_factory);
 
-    auto led_pin = hal::PC<13>();
-    led_pin.outpp();
+    auto led_pin = hal::PC<13>().into();
+    led_pin.mode_outpp();
 
 
 
 
     [[maybe_unused]] auto poll_repl_activity = [&]{
-        [[maybe_unused]] static repl::ReplServer repl_server{&COMM_UART, &COMM_UART};
+        [[maybe_unused]] static repl::ReplServer repl_server{&DBG_UART, &DBG_UART};
         repl_server.enable_echo(DISEN);
 
         [[maybe_unused]] static const auto list = script::make_list(
@@ -458,8 +458,8 @@ void steadywin_main(){
                 const iq16 ax3
             ){
                 // DEBUG_PRINTLN(lx2);
-                constrained_body_linear_x2_.set(CLAMP2(lx2, 2.0_iq16));
-                constrained_body_angular_x2_.set(Angular<iq16>::from_radians(ax2));
+                state.constrained_body_linear_x2 = (CLAMP2(lx2, 2.0_iq16));
+                state.constrained_body_angular_x2 = (Angular<iq16>::from_radians(ax2));
             })
 
             // script::make_function("w", [&](
@@ -474,10 +474,12 @@ void steadywin_main(){
     };
     
     while(true){
-        led_pin.write(BoolLevel::from((static_cast<uint32_t>(clock::millis().count()) % 200 -100) > 0));
+        const auto millis_u32 = static_cast<uint32_t>(clock::millis().count());
+        led_pin.write(BoolLevel::from((int32_t(millis_u32 % 200) -100) > 0));
         //modify to your own controller
         poll_repl_activity();
         // DEBUG_PRINTLN_IDLE(encoder_feedbacks_[0], encoder_feedbacks_[1]);
+        DEBUG_PRINTLN_IDLE(millis_u32);
 
     }
 }

@@ -5,21 +5,21 @@
 #include "core/utils/errno.hpp"
 
 #include "hal/conn/i2c/soft/soft_i2c.hpp"
-#include "hal/gpio/gpio.hpp"
+#include "hal/gpio/pin.hpp"
 
 
 namespace ymd::drivers{
 
 
 struct CH455_Prelude{
-    enum class Error_Kind:uint8_t{
+    enum class DeviceErrorKind:uint8_t{
         BrightnessGreaterThanMax,
         BrightnessLessThanMin,
         ReadKeyBit2VerifyFailed,
         ReadKeyBit7VerifyFailed,
     };
 
-    DEF_ERROR_SUMWITH_HALERROR(Error, Error_Kind)
+    DEF_ERROR_SUMWITH_HALERROR(Error, DeviceErrorKind)
 
     template<typename T = void>
     using IResult = Result<T, Error>;
@@ -77,8 +77,8 @@ struct CH455_Prelude{
 class CH455_Transport final :public CH455_Prelude{
 public:
     CH455_Transport(
-        const hal::Gpio & scl, 
-        const hal::Gpio & sda
+        hal::PinErased scl, 
+        hal::PinErased sda
     ):
         i2c_(scl, sda){;}
 

@@ -17,15 +17,15 @@ struct VL6180X_Prelude{
     static constexpr auto DEFAULT_I2C_ADDR = hal::I2cSlaveAddr<7>::from_u7(0b0101001);
 
 
-    enum class Error_Kind:uint8_t{
+    enum class DeviceErrorKind:uint8_t{
         InvalidChipId,
         InvalidScaling,
         RangeDataNotReady,
         AmbientDataNotReady
     };
 
-    DEF_ERROR_SUMWITH_HALERROR(Error, Error_Kind)
-    DEF_FRIEND_DERIVE_DEBUG(Error_Kind);
+    DEF_ERROR_SUMWITH_HALERROR(Error, DeviceErrorKind)
+    DEF_FRIEND_DERIVE_DEBUG(DeviceErrorKind);
 
     template<typename T = void>
     using IResult = Result<T, Error>;

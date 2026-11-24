@@ -305,7 +305,7 @@ private:
     hal::TimerOCN & pwm_vn_;
     hal::TimerOCN & pwm_wn_;
 
-    // hal::Gpio & test_gpio = hal::PA<12>();
+    // hal::PinErased  test_gpio = hal::PA<12>();
 
     Option<TrigOccasion> may_trig_occasion_ = None;
     Duty dutycycle_cmd_shadow_ = {0.0_iq16, 0.0_iq16, 0.0_iq16};

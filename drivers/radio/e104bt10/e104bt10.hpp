@@ -10,11 +10,11 @@
 namespace ymd::drivers{
 
 struct E104BT10_Prelude{
-    enum class Error_Kind:uint8_t{
+    enum class DeviceErrorKind:uint8_t{
         PayloadExceed8Bytes
     };
 
-    DEF_ERROR_SUMWITH_HALERROR(Error, Error_Kind)
+    DEF_ERROR_SUMWITH_HALERROR(Error, DeviceErrorKind)
 
     template<typename T = void>
     using IResult = Result<T, Error>;
@@ -79,7 +79,7 @@ class E104BT10 final:public E104BT10_Prelude{
 public:
 
 private:
-    using Phy = E104BT10_Transport;
+    using Transport = E104BT10_Transport;
     Phy transport_;
     
     void refactory(){

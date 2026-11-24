@@ -1,9 +1,10 @@
 #pragma once
 
 #include <cstdint>
-#include <bit>
 #include <compare>
-#include <span>
+#include <bit>
+#include <limits>
+
 
 static_assert(8 == sizeof(double));
 namespace ymd::math{
@@ -11,17 +12,25 @@ namespace ymd::math{
 struct alignas(4) [[nodiscard]] fp64 final{
 	using Self = fp64;
 
-	uint64_t mant:52;
-	uint64_t exp:11;
-	uint64_t sign:1;
+    struct [[nodiscard]] Fields final{
+        uint64_t mant:52;
+        uint64_t exp:11;
+        uint64_t sign:1;
+    };
+
 
     constexpr fp64(double dv){
 		*this = std::bit_cast<fp64>(dv);
 	}
 
-	constexpr fp64 operator -() const noexcept {
-		return Self::from_bits(to_bits() ^ std::numeric_limits<uint64_t>::min());
+	static constexpr fp64 from_fields(const Fields fields) noexcept{
+        return from_bits(std::bit_cast<uint64_t>(fields));
 	}
+
+    constexpr Fields fields() const noexcept {
+        return std::bit_cast<Fields>(*this);
+    }
+
 
 	[[nodiscard]] static constexpr Self from_bits(const uint64_t bits) {
 		return std::bit_cast<Self>(bits);
@@ -39,10 +48,11 @@ struct alignas(4) [[nodiscard]] fp64 final{
         return std::bit_cast<double>(*this);
     }
 
-	[[nodiscard]] constexpr std::partial_ordering operator <=>(const fp64 & other){
+	[[nodiscard]] constexpr std::partial_ordering compare(const fp64 & other){
 		return float(*this) <=> float(other);
 	}
-
+private:
+    uint64_t bits;
 
 };
 

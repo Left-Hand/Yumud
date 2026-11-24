@@ -12,7 +12,7 @@ class HT16K33 final:public HT16K33_Prelude{
 public:
     template<typename Set>
     explicit HT16K33(Set && set, const hal::I2cDrv & i2c_drv):
-        transport_(i2c_drv, None)
+        transport_(i2c_drv)
     {
         resetting(std::forward<Set>(set));
     }
@@ -20,9 +20,9 @@ public:
     template<typename Set>
     explicit HT16K33(Set && set, 
         const hal::I2cDrv & i2c_drv, 
-        const hal::GpioIntf & int_input_gpio)
+        const hal::PinErased int_input_gpio)
     :
-        transport_(i2c_drv, Some(hal::InterruptInput(int_input_gpio)))
+        transport_(i2c_drv)
     {
         resetting(std::forward<Set>(set));
     }
@@ -55,11 +55,11 @@ public:
 
     IResult<KeyData> get_key_data();
 private:
-    using Phy = HT16K33_Transport;
+    using Transport = HT16K33_Transport;
     using Regset = HT16K33_Regset;
 
     Regset regs_;
-    Phy transport_;
+    Transport transport_;
     Package package_;
 
     IResult<> write_command(const Command cmd);

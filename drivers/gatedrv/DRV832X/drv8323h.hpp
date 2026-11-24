@@ -1,47 +1,61 @@
 #pragma once
 
-#include "drv832x_prelude.hpp"
-#include "core/container/closure/heapless_function.hpp"
+#include <cstdint>
 
-namespace ymd::drivers{
+namespace ymd::drivers::drv8323{
 
-class DRV8323H_Vtable final:public DRV832X_Prelude{
-public:
-    // _6x = GND,
-    // _3x = 47K to GND,
-    // _1x = HiZ,
-    // Independent = VDD,
-    static constexpr size_t SBO_SIZE = 8;
 
-    HeaplessFunction<IResult<>(PwmMode), SBO_SIZE> set_pwm_mode;
-    HeaplessFunction<IResult<>(IDriveP), SBO_SIZE> set_drive_hs;
+enum class [[nodiscard]] FourLevel:uint8_t{
+    Gnd,
+    PullDown47k,//47k to gnd
+    HiZ,
+    Vdd
 };
 
-template<typename Backend>
-class DRV8323H final:
-    public DRV832X_Prelude{
-public:
-    using Transport = DRV8323H_Vtable;
-    explicit DRV8323H(Transport & transport):
-        transport_(transport){;}
-
-
-    IResult<> init(const Config & cfg);
-    IResult<> reconf(const Config & cfg);
-
-    IResult<> set_peak_current(const PeakCurrent peak_current);
-    IResult<> set_ocp_mode(const OcpMode ocp_mode);
-    IResult<> set_gain(const Gain gain);
-    IResult<> enable_pwm3(const Enable en);
-
-    IResult<> set_drive_hs(const IDriveP drive_p, const IDriveN drive_n);
-    IResult<> set_drive_ls(const IDriveP drive_p, const IDriveN drive_n);
-    IResult<> set_drive_time(const PeakDriveTime ptime);
-
-private:
-
-    Transport & transport_;
+enum class [[nodiscard]] SevenLevel:uint8_t{
+    Gnd,
+    PullDown18k,
+    PullDown75k,
+    HiZ,
+    PullUp75k,
+    PullUp18k,
+    Vdd
 };
+
+static constexpr auto PWMMODE_6X_LVL = FourLevel::Gnd;
+static constexpr auto PWMMODE_3X_LVL = FourLevel::PullDown47k;
+static constexpr auto PWMMODE_1X_LVL = FourLevel::HiZ;
+static constexpr auto PWMMODE_INDENDENT_LVL = FourLevel::Vdd;
+
+
+
+// Source 10 mA / Sink 20 mA
+static constexpr auto IDRIVE_MINIMAL_LVL =          SevenLevel::Gnd;
+// Source 30 mA / Sink 60 mA
+static constexpr auto IDRIVE_VERYLOW_LVL =          SevenLevel::PullDown18k;
+// Source 60 mA / Sink 120 mA
+static constexpr auto IDRIVE_LOW_LVL =              SevenLevel::PullDown75k;
+// Source 120 mA / Sink 240 mA
+static constexpr auto IDRIVE_MEDIUM_LVL =           SevenLevel::HiZ;
+// Source 260 mA / Sink 520 mA
+static constexpr auto IDRIVE_HIGH_LVL =             SevenLevel::PullUp75k;
+// Source 570 mA / Sink 1140 mA
+static constexpr auto IDRIVE_VERYHIGH_LVL =         SevenLevel::PullUp18k;
+// Source 1000 mA / Sink 2000 mA
+static constexpr auto IDRIVE_MAXIUM_LVL =           SevenLevel::Vdd;
+
+static constexpr auto AMPLIFIER_GAIN_5X_LVL =       FourLevel::Gnd;
+static constexpr auto AMPLIFIER_GAIN_10X_LVL =      FourLevel::PullDown47k;
+static constexpr auto AMPLIFIER_GAIN_20X_LVL =      FourLevel::HiZ;
+static constexpr auto AMPLIFIER_GAIN_40X_LVL =      FourLevel::Vdd;
+
+static constexpr auto VDS_OCP_60mV_LVL =            SevenLevel::Gnd;
+static constexpr auto VDS_OCP_130mV_LVL =           SevenLevel::PullDown18k;
+static constexpr auto VDS_OCP_260mV_LVL =           SevenLevel::PullDown75k;
+static constexpr auto VDS_OCP_600mV_LVL =           SevenLevel::HiZ;
+static constexpr auto VDS_OCP_1130mV_LVL =          SevenLevel::PullUp75k;
+static constexpr auto VDS_OCP_1880mV_LVL =          SevenLevel::PullUp18k;
+static constexpr auto VDS_OCP_DISABLED_LVL =        SevenLevel::Vdd;
 
 
 };

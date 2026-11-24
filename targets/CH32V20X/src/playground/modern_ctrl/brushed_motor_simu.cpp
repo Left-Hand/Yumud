@@ -3,7 +3,7 @@
 
 #include "robots/model/burshed_motor_model.hpp"
 
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 #include "hal/conn/uart/hw_singleton.hpp"
 #include "hal/timer/hw_singleton.hpp"
 
@@ -79,7 +79,7 @@ void test_burshed_motor(){
     static mock::MockBrushedMotor motor{{.fs = ISR_FREQ}};
     // uint32_t exe;
     auto watch_gpio = hal::PC<13>();
-    watch_gpio.outpp();
+    watch_gpio.mode_outpp();
     auto test_leso = [&](const iq16 t){
         // const auto tau = 80.0_r;
 

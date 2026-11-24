@@ -3,7 +3,7 @@
 #include "drivers/radio/CH9141/CH9141.hpp"
 #include "drivers/tof/VL53L0X/vl53l0x.hpp"
 
-#include "hal/gpio/gpio.hpp"
+#include "hal/gpio/pin.hpp"
 #include "hal/conn/uart/hw_singleton.hpp"
 #include "hal/conn/i2c/i2cdrv.hpp"
 #include "hal/conn/i2c/soft/soft_i2c.hpp"
@@ -99,8 +99,8 @@ void mlx90640_main(){
     auto spi_cs = hal::PD<4>();
     const auto spi_rank = spi.allocate_cs_pin(&spi_cs).unwrap();
 
-    hal::Gpio scl_pin_ = SCL_PIN;
-    hal::Gpio sda_pin_ = SDA_PIN;
+    hal::Pin scl_pin_ = SCL_PIN;
+    hal::Pin sda_pin_ = SDA_PIN;
 
     hal::SoftI2c i2c_sw_ = hal::SoftI2c{scl_pin_, sda_pin_};
 

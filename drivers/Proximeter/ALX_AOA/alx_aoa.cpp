@@ -227,13 +227,13 @@ void Self::push_byte(const uint8_t byte){
             break;
         case FsmState::Header3:
             if(byte != 0xff){reset(); return;}
-            set_fsm_state(FsmState::WaitingLen0);
+            set_fsm_state(FsmState::AwaitingLen0);
             break;
-        case FsmState::WaitingLen0: 
+        case FsmState::AwaitingLen0: 
             if(byte != 0x00){reset(); return;}
-            set_fsm_state(FsmState::WaitingLen1);
+            set_fsm_state(FsmState::AwaitingLen1);
             break;
-        case FsmState::WaitingLen1:{
+        case FsmState::AwaitingLen1:{
             const auto len = static_cast<uint8_t>(byte);
             const bool is_valid_len = [&]{
                 switch(len){

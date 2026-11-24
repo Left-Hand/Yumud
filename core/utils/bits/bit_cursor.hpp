@@ -10,14 +10,14 @@ namespace ymd{
 
 
 static constexpr void bit_cursor_store_bits(
-    __restrict__ uint8_t * ptr,
+    uint8_t * __restrict ptr,
     const size_t bit_offset,
-    __restrict__ const uint8_t * data,
+    const uint8_t * __restrict data,
     const size_t data_width
 );
 
 static constexpr void bit_cursor_store_bit(
-    __restrict__ uint8_t * ptr,
+    uint8_t * __restrict ptr,
     const size_t bit_offset,
     const bool bit
 ){
@@ -30,14 +30,14 @@ static constexpr void bit_cursor_store_bit(
 }
 
 static constexpr void bit_cursor_load_bits(
-    __restrict__ const uint8_t * ptr,
+    const uint8_t * __restrict ptr,
     const size_t bit_offset,
-    __restrict__ uint8_t * data,
+    uint8_t * __restrict data,
     const size_t data_width
 );
 
 static constexpr bool bit_cursor_load_bit(
-    __restrict__ const uint8_t * ptr,
+    const uint8_t * __restrict ptr,
     const size_t bit_offset
 ){
     return ptr[bit_offset >> 3] & (1u << (bit_offset & 0b111));
@@ -237,9 +237,9 @@ static constexpr auto generate_masks = []() {
 
 
 static constexpr void bit_cursor_store_bits(
-	__restrict__ uint8_t * buffer,
+	uint8_t * __restrict buffer,
 	const size_t bit_offset,
-	__restrict__ const uint8_t * data,
+	const uint8_t * __restrict data,
 	const size_t data_width
 ) {
     if (data_width == 0) return;
@@ -298,9 +298,9 @@ static constexpr void bit_cursor_store_bits(
 
 
 static constexpr void bit_cursor_load_bits(
-    __restrict__ const uint8_t * buffer,
+    const uint8_t * __restrict buffer,
     const size_t bit_offset,
-    __restrict__ uint8_t * data,
+    uint8_t * __restrict data,
     const size_t data_width
 ) {
     if (data_width == 0) return;

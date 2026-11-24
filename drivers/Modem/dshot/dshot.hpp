@@ -110,29 +110,34 @@ private:
 
 struct DShotChannel{
 public:
-    explicit DShotChannel(hal::TimerOC & oc);
     explicit DShotChannel(const DShotChannel & other) = delete;
     explicit DShotChannel(DShotChannel && other) = delete;
 
-    void init();
 
-    void set_content(const uint16_t content_bits);
+    void invoke(){
+        burst_dma_pwm_.invoke();
+    }
 
-// private:
+    void init(){
+        burst_dma_pwm_.set_buf(std::span(buffer));
+        burst_dma_pwm_.install();
+    }
 public:
 
 
 
-    std::array<uint16_t, DSHOT_LEN> buf_ = {0};
+    std::array<uint16_t, DSHOT_LEN> buffer = {0};
     BurstDmaPwm burst_dma_pwm_;
 
-    // static uint16_t calculate_crc(uint16_t data_in);
+    DShotChannel(hal::TimerOC & oc):
+        burst_dma_pwm_(oc){;}
 
-    // static void update(std::span<uint16_t, DSHOT_LEN> buf, uint16_t data);
+    void set_content(const uint16_t content_bits){
+        DshotContentBuilder::from_default().exact_to(std::span(buffer), content_bits);
 
-    // static void clear(std::span<uint16_t, DSHOT_LEN> buf);
+        invoke();
+    }
 
-    void invoke();
 };
 
 }

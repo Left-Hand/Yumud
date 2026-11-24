@@ -39,306 +39,314 @@ __inline void TIM_ASSERT(bool x){
 #define SPL_INST(x) (reinterpret_cast<COPY_CONST(x, TIM_TypeDef)>(x))
 // #define RAL_INST(x) (reinterpret_cast<COPY_CONST(x, ral::)>(x))
 
-
+template<typename T>
+static NullablePinErased into_erased_pin(){
+    if constexpr(std::is_same_v<std::decay_t<T>, void>){
+        return NullablePinErased::from_null();
+    }else{
+        const auto tag = T();
+        return NullablePinErased::from(tag.into().erase());
+    }
+}
 
 template<TimerRemap REMAP>
-[[maybe_unused]] static Gpio _timer_to_ch1_pin(const Nth nth){
+[[maybe_unused]] static NullablePinErased _timer_to_ch1_pin(const Nth nth){
     switch(nth.count()){
         #ifdef TIM1_PRESENT
         case 1:
-            return pintag_to_pin<timer::ch1_pin_t<1, REMAP>>();
+            return into_erased_pin<timer::ch1_pin_t<1, REMAP>>();
         #endif
         #ifdef TIM2_PRESENT
         case 2:
-            return pintag_to_pin<timer::ch1_pin_t<2, REMAP>>();
+            return into_erased_pin<timer::ch1_pin_t<2, REMAP>>();
         #endif
         #ifdef TIM3_PRESENT
         case 3:
-            return pintag_to_pin<timer::ch1_pin_t<3, REMAP>>();
+            return into_erased_pin<timer::ch1_pin_t<3, REMAP>>();
         #endif
         #ifdef TIM4_PRESENT
         case 4:
-            return pintag_to_pin<timer::ch1_pin_t<4, REMAP>>();
+            return into_erased_pin<timer::ch1_pin_t<4, REMAP>>();
         #endif
         #ifdef TIM5_PRESENT
         case 5:
-            return pintag_to_pin<timer::ch1_pin_t<5, REMAP>>();
+            return into_erased_pin<timer::ch1_pin_t<5, REMAP>>();
         #endif
         #ifdef TIM8_PRESENT
         case 8:
-            return pintag_to_pin<timer::ch1_pin_t<8, REMAP>>();
+            return into_erased_pin<timer::ch1_pin_t<8, REMAP>>();
         #endif
         #ifdef TIM9_PRESENT
         case 9:
-            return pintag_to_pin<timer::ch1_pin_t<9, REMAP>>();
+            return into_erased_pin<timer::ch1_pin_t<9, REMAP>>();
         #endif
         #ifdef TIM10_PRESENT
         case 10:
-            return pintag_to_pin<timer::ch1_pin_t<10, REMAP>>();
+            return into_erased_pin<timer::ch1_pin_t<10, REMAP>>();
         #endif
     }
     __builtin_trap();
 }
 
 template<TimerRemap REMAP>
-[[maybe_unused]] static Gpio _timer_to_ch2_pin(const Nth nth){
+[[maybe_unused]] static NullablePinErased _timer_to_ch2_pin(const Nth nth){
     switch(nth.count()){
         #ifdef TIM1_PRESENT
         case 1:
-            return pintag_to_pin<timer::ch2_pin_t<1, REMAP>>();
+            return into_erased_pin<timer::ch2_pin_t<1, REMAP>>();
         #endif
         #ifdef TIM2_PRESENT
         case 2:
-            return pintag_to_pin<timer::ch2_pin_t<2, REMAP>>();
+            return into_erased_pin<timer::ch2_pin_t<2, REMAP>>();
         #endif
         #ifdef TIM3_PRESENT
         case 3:
-            return pintag_to_pin<timer::ch2_pin_t<3, REMAP>>();
+            return into_erased_pin<timer::ch2_pin_t<3, REMAP>>();
         #endif
         #ifdef TIM4_PRESENT
         case 4:
-            return pintag_to_pin<timer::ch2_pin_t<4, REMAP>>();
+            return into_erased_pin<timer::ch2_pin_t<4, REMAP>>();
         #endif
         #ifdef TIM5_PRESENT
         case 5:
-            return pintag_to_pin<timer::ch2_pin_t<5, REMAP>>();
+            return into_erased_pin<timer::ch2_pin_t<5, REMAP>>();
         #endif
         #ifdef TIM8_PRESENT
         case 8:
-            return pintag_to_pin<timer::ch2_pin_t<8, REMAP>>();
+            return into_erased_pin<timer::ch2_pin_t<8, REMAP>>();
         #endif
         #ifdef TIM9_PRESENT
         case 9:
-            return pintag_to_pin<timer::ch2_pin_t<9, REMAP>>();
+            return into_erased_pin<timer::ch2_pin_t<9, REMAP>>();
         #endif
         #ifdef TIM10_PRESENT
         case 10:
-            return pintag_to_pin<timer::ch2_pin_t<10, REMAP>>();
+            return into_erased_pin<timer::ch2_pin_t<10, REMAP>>();
         #endif
     }
     __builtin_trap();
 }
 
 template<TimerRemap REMAP>
-[[maybe_unused]] static Gpio _timer_to_ch3_pin(const Nth nth){
+[[maybe_unused]] static NullablePinErased _timer_to_ch3_pin(const Nth nth){
     switch(nth.count()){
         #ifdef TIM1_PRESENT
         case 1:
-            return pintag_to_pin<timer::ch3_pin_t<1, REMAP>>();
+            return into_erased_pin<timer::ch3_pin_t<1, REMAP>>();
         #endif
         #ifdef TIM2_PRESENT
         case 2:
-            return pintag_to_pin<timer::ch3_pin_t<2, REMAP>>();
+            return into_erased_pin<timer::ch3_pin_t<2, REMAP>>();
         #endif
         #ifdef TIM3_PRESENT
         case 3:
-            return pintag_to_pin<timer::ch3_pin_t<3, REMAP>>();
+            return into_erased_pin<timer::ch3_pin_t<3, REMAP>>();
         #endif
         #ifdef TIM4_PRESENT
         case 4:
-            return pintag_to_pin<timer::ch3_pin_t<4, REMAP>>();
+            return into_erased_pin<timer::ch3_pin_t<4, REMAP>>();
         #endif
         #ifdef TIM5_PRESENT
         case 5:
-            return pintag_to_pin<timer::ch3_pin_t<5, REMAP>>();
+            return into_erased_pin<timer::ch3_pin_t<5, REMAP>>();
         #endif
         #ifdef TIM8_PRESENT
         case 8:
-            return pintag_to_pin<timer::ch3_pin_t<8, REMAP>>();
+            return into_erased_pin<timer::ch3_pin_t<8, REMAP>>();
         #endif
         #ifdef TIM9_PRESENT
         case 9:
-            return pintag_to_pin<timer::ch3_pin_t<9, REMAP>>();
+            return into_erased_pin<timer::ch3_pin_t<9, REMAP>>();
         #endif
         #ifdef TIM10_PRESENT
         case 10:
-            return pintag_to_pin<timer::ch3_pin_t<10, REMAP>>();
+            return into_erased_pin<timer::ch3_pin_t<10, REMAP>>();
         #endif
     }
     __builtin_trap();
 }
 
 template<TimerRemap REMAP>
-[[maybe_unused]] static Gpio _timer_to_ch4_pin(const Nth nth){
+[[maybe_unused]] static NullablePinErased _timer_to_ch4_pin(const Nth nth){
     switch(nth.count()){
         #ifdef TIM1_PRESENT
         case 1:
-            return pintag_to_pin<timer::ch4_pin_t<1, REMAP>>();
+            return into_erased_pin<timer::ch4_pin_t<1, REMAP>>();
         #endif
         #ifdef TIM2_PRESENT
         case 2:
-            return pintag_to_pin<timer::ch4_pin_t<2, REMAP>>();
+            return into_erased_pin<timer::ch4_pin_t<2, REMAP>>();
         #endif
         #ifdef TIM3_PRESENT
         case 3:
-            return pintag_to_pin<timer::ch4_pin_t<3, REMAP>>();
+            return into_erased_pin<timer::ch4_pin_t<3, REMAP>>();
         #endif
         #ifdef TIM4_PRESENT
         case 4:
-            return pintag_to_pin<timer::ch4_pin_t<4, REMAP>>();
+            return into_erased_pin<timer::ch4_pin_t<4, REMAP>>();
         #endif
         #ifdef TIM5_PRESENT
         case 5:
-            return pintag_to_pin<timer::ch4_pin_t<5, REMAP>>();
+            return into_erased_pin<timer::ch4_pin_t<5, REMAP>>();
         #endif
         #ifdef TIM8_PRESENT
         case 8:
-            return pintag_to_pin<timer::ch4_pin_t<8, REMAP>>();
+            return into_erased_pin<timer::ch4_pin_t<8, REMAP>>();
         #endif
         #ifdef TIM9_PRESENT
         case 9:
-            return pintag_to_pin<timer::ch4_pin_t<9, REMAP>>();
+            return into_erased_pin<timer::ch4_pin_t<9, REMAP>>();
         #endif
         #ifdef TIM10_PRESENT
         case 10:
-            return pintag_to_pin<timer::ch4_pin_t<10, REMAP>>();
+            return into_erased_pin<timer::ch4_pin_t<10, REMAP>>();
         #endif
     }
     __builtin_trap();
 }
 
 template<TimerRemap REMAP>
-[[maybe_unused]] static Gpio _timer_to_ch1n_pin(const Nth nth){
+[[maybe_unused]] static NullablePinErased _timer_to_ch1n_pin(const Nth nth){
     switch(nth.count()){
         #ifdef TIM1_PRESENT
         case 1:
-            return pintag_to_pin<timer::ch1n_pin_t<1, REMAP>>();
+            return into_erased_pin<timer::ch1n_pin_t<1, REMAP>>();
         #endif
         #ifdef TIM2_PRESENT
         case 2:
-            return pintag_to_pin<timer::ch1n_pin_t<2, REMAP>>();
+            return into_erased_pin<timer::ch1n_pin_t<2, REMAP>>();
         #endif
         #ifdef TIM3_PRESENT
         case 3:
-            return pintag_to_pin<timer::ch1n_pin_t<3, REMAP>>();
+            return into_erased_pin<timer::ch1n_pin_t<3, REMAP>>();
         #endif
         #ifdef TIM4_PRESENT
         case 4:
-            return pintag_to_pin<timer::ch1n_pin_t<4, REMAP>>();
+            return into_erased_pin<timer::ch1n_pin_t<4, REMAP>>();
         #endif
         #ifdef TIM5_PRESENT
         case 5:
-            return pintag_to_pin<timer::ch1n_pin_t<5, REMAP>>();
+            return into_erased_pin<timer::ch1n_pin_t<5, REMAP>>();
         #endif
         #ifdef TIM8_PRESENT
         case 8:
-            return pintag_to_pin<timer::ch1n_pin_t<8, REMAP>>();
+            return into_erased_pin<timer::ch1n_pin_t<8, REMAP>>();
         #endif
         #ifdef TIM9_PRESENT
         case 9:
-            return pintag_to_pin<timer::ch1n_pin_t<9, REMAP>>();
+            return into_erased_pin<timer::ch1n_pin_t<9, REMAP>>();
         #endif
         #ifdef TIM10_PRESENT
         case 10:
-            return pintag_to_pin<timer::ch1n_pin_t<10, REMAP>>();
+            return into_erased_pin<timer::ch1n_pin_t<10, REMAP>>();
         #endif
     }
     __builtin_trap();
 }
 
 template<TimerRemap REMAP>
-[[maybe_unused]] static Gpio _timer_to_ch2n_pin(const Nth nth){
+[[maybe_unused]] static NullablePinErased _timer_to_ch2n_pin(const Nth nth){
     switch(nth.count()){
         #ifdef TIM1_PRESENT
         case 1:
-            return pintag_to_pin<timer::ch2n_pin_t<1, REMAP>>();
+            return into_erased_pin<timer::ch2n_pin_t<1, REMAP>>();
         #endif
         #ifdef TIM2_PRESENT
         case 2:
-            return pintag_to_pin<timer::ch2n_pin_t<2, REMAP>>();
+            return into_erased_pin<timer::ch2n_pin_t<2, REMAP>>();
         #endif
         #ifdef TIM3_PRESENT
         case 3:
-            return pintag_to_pin<timer::ch2n_pin_t<3, REMAP>>();
+            return into_erased_pin<timer::ch2n_pin_t<3, REMAP>>();
         #endif
         #ifdef TIM4_PRESENT
         case 4:
-            return pintag_to_pin<timer::ch2n_pin_t<4, REMAP>>();
+            return into_erased_pin<timer::ch2n_pin_t<4, REMAP>>();
         #endif
         #ifdef TIM5_PRESENT
         case 5:
-            return pintag_to_pin<timer::ch2n_pin_t<5, REMAP>>();
+            return into_erased_pin<timer::ch2n_pin_t<5, REMAP>>();
         #endif
         #ifdef TIM8_PRESENT
         case 8:
-            return pintag_to_pin<timer::ch2n_pin_t<8, REMAP>>();
+            return into_erased_pin<timer::ch2n_pin_t<8, REMAP>>();
         #endif
         #ifdef TIM9_PRESENT
         case 9:
-            return pintag_to_pin<timer::ch2n_pin_t<9, REMAP>>();
+            return into_erased_pin<timer::ch2n_pin_t<9, REMAP>>();
         #endif
         #ifdef TIM10_PRESENT
         case 10:
-            return pintag_to_pin<timer::ch2n_pin_t<10, REMAP>>();
+            return into_erased_pin<timer::ch2n_pin_t<10, REMAP>>();
         #endif
     }
     __builtin_trap();
 }
 
 template<TimerRemap REMAP>
-[[maybe_unused]] static Gpio _timer_to_ch3n_pin(const Nth nth){
+[[maybe_unused]] static NullablePinErased _timer_to_ch3n_pin(const Nth nth){
     switch(nth.count()){
         #ifdef TIM1_PRESENT
         case 1:
-            return pintag_to_pin<timer::ch3n_pin_t<1, REMAP>>();
+            return into_erased_pin<timer::ch3n_pin_t<1, REMAP>>();
         #endif
         #ifdef TIM2_PRESENT
         case 2:
-            return pintag_to_pin<timer::ch3n_pin_t<2, REMAP>>();
+            return into_erased_pin<timer::ch3n_pin_t<2, REMAP>>();
         #endif
         #ifdef TIM3_PRESENT
         case 3:
-            return pintag_to_pin<timer::ch3n_pin_t<3, REMAP>>();
+            return into_erased_pin<timer::ch3n_pin_t<3, REMAP>>();
         #endif
         #ifdef TIM4_PRESENT
         case 4:
-            return pintag_to_pin<timer::ch3n_pin_t<4, REMAP>>();
+            return into_erased_pin<timer::ch3n_pin_t<4, REMAP>>();
         #endif
         #ifdef TIM5_PRESENT
         case 5:
-            return pintag_to_pin<timer::ch3n_pin_t<5, REMAP>>();
+            return into_erased_pin<timer::ch3n_pin_t<5, REMAP>>();
         #endif
         #ifdef TIM8_PRESENT
         case 8:
-            return pintag_to_pin<timer::ch3n_pin_t<8, REMAP>>();
+            return into_erased_pin<timer::ch3n_pin_t<8, REMAP>>();
         #endif
         #ifdef TIM9_PRESENT
         case 9:
-            return pintag_to_pin<timer::ch3n_pin_t<9, REMAP>>();
+            return into_erased_pin<timer::ch3n_pin_t<9, REMAP>>();
         #endif
         #ifdef TIM10_PRESENT
         case 10:
-            return pintag_to_pin<timer::ch3n_pin_t<10, REMAP>>();
+            return into_erased_pin<timer::ch3n_pin_t<10, REMAP>>();
         #endif
     }
     __builtin_trap();
 }
 
 template<TimerRemap REMAP>
-[[maybe_unused]] static Gpio _timer_to_bkin_pin(const Nth nth){
+[[maybe_unused]] static NullablePinErased _timer_to_bkin_pin(const Nth nth){
     switch(nth.count()){
         #ifdef TIM1_PRESENT
         case 1:
-            return pintag_to_pin<timer::bkin_pin_t<1, REMAP>>();
+            return into_erased_pin<timer::bkin_pin_t<1, REMAP>>();
         #endif
         #ifdef TIM8_PRESENT
         case 8:
-            return pintag_to_pin<timer::bkin_pin_t<8, REMAP>>();
+            return into_erased_pin<timer::bkin_pin_t<8, REMAP>>();
         #endif
         #ifdef TIM9_PRESENT
         case 9:
-            return pintag_to_pin<timer::bkin_pin_t<9, REMAP>>();
+            return into_erased_pin<timer::bkin_pin_t<9, REMAP>>();
         #endif
         #ifdef TIM10_PRESENT
         case 10:
-            return pintag_to_pin<timer::bkin_pin_t<10, REMAP>>();
+            return into_erased_pin<timer::bkin_pin_t<10, REMAP>>();
         #endif
     }
     __builtin_trap();
 }
 
 #define DEF_TIM_BIND_PIN_LAYOUTER(name)\
-[[maybe_unused]] static Gpio tim_to_##name##_pin(const Nth nth, const TimerRemap remap){\
+[[maybe_unused]] static NullablePinErased tim_to_##name##_pin(const Nth nth, const TimerRemap remap){\
     switch(remap){\
         case TimerRemap::_0: return _timer_to_##name##_pin<TimerRemap::_0>(nth);\
         case TimerRemap::_1: return _timer_to_##name##_pin<TimerRemap::_1>(nth);\
@@ -363,34 +371,38 @@ volatile uint16_t & BasicTimer::cnt(){return SPL_INST(p_inst_)->CNT;}
 volatile uint16_t & BasicTimer::arr(){return SPL_INST(p_inst_)->ATRLR;}
 
 
-void timer_alter_to_pin(
+static NullablePinErased timer_get_channel_pin(
     const Nth tim_nth,
     const TimerChannelSelection sel,
     const TimerRemap remap
 ){
     switch(sel.kind()){
         case ChannelSelection::CH1:
-            tim_to_ch1_pin(tim_nth, remap).afpp();
-            break;
+            return tim_to_ch1_pin(tim_nth, remap);
         case ChannelSelection::CH2:
-            tim_to_ch2_pin(tim_nth, remap).afpp();
-            break;
+            return tim_to_ch2_pin(tim_nth, remap);
         case ChannelSelection::CH3:
-            tim_to_ch3_pin(tim_nth, remap).afpp();
-            break;
+            return tim_to_ch3_pin(tim_nth, remap);
         case ChannelSelection::CH4:
-            tim_to_ch4_pin(tim_nth, remap).afpp();
-            break;
+            return tim_to_ch4_pin(tim_nth, remap);
         case ChannelSelection::CH1N:
-            tim_to_ch1n_pin(tim_nth, remap).afpp();
-            break;
+            return tim_to_ch1n_pin(tim_nth, remap);
         case ChannelSelection::CH2N:
-            tim_to_ch2n_pin(tim_nth, remap).afpp();
-            break;
+            return tim_to_ch2n_pin(tim_nth, remap);
         case ChannelSelection::CH3N:
-            tim_to_ch3n_pin(tim_nth, remap).afpp();
-            break;
+            return tim_to_ch3n_pin(tim_nth, remap);
     }
+    __builtin_unreachable();
+}
+void timer_alter_to_pin(
+    const Nth tim_nth,
+    const TimerChannelSelection sel,
+    const TimerRemap remap
+){
+    const auto may_pin = timer_get_channel_pin(tim_nth, sel, remap);
+    if(may_pin.is_null()) return;
+    auto pin = may_pin.unwrap_unchecked();
+    pin.mode_afpp();
 }
 
 

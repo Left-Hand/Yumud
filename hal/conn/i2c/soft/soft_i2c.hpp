@@ -2,23 +2,23 @@
 
 #include "../i2c_base.hpp"
 #include "core/clock/clock.hpp"
-#include "hal/gpio/gpio.hpp"
+#include "hal/gpio/pin.hpp"
 
 namespace ymd::hal{
 class SoftI2c final: public I2cBase{
 public:
 
     explicit SoftI2c(
-        const Gpio & scl_pin,
-        const Gpio & sda_pin
+        PinErased scl_pin,
+        PinErased sda_pin
     ):
         scl_pin_(scl_pin),
         sda_pin_(sda_pin){;}
 
     SoftI2c(SoftI2c && other) = default;
     void init(const Config & cfg);
-    Gpio & scl_pin() {return scl_pin_;}
-    Gpio & sda_pin() {return sda_pin_;}
+    PinErased & scl_pin() {return scl_pin_;}
+    PinErased & sda_pin() {return sda_pin_;}
 
 
     HalResult borrow(const I2cSlaveAddrWithRw req);
@@ -35,8 +35,8 @@ public:
     }
 
 private:
-    Gpio scl_pin_;
-    Gpio sda_pin_;
+    PinErased scl_pin_;
+    PinErased sda_pin_;
 
     Timeout timeout_ = Timeout(10);
     uint16_t delays_ = 10;

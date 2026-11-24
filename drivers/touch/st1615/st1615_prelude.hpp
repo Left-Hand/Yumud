@@ -33,14 +33,14 @@ struct ST1615_Prelude{
     static constexpr RegAddr ADVANCED_TOUCH_INFO = 0x10;
 
 
-    enum class Error_Kind:uint8_t{
+    enum class DeviceErrorKind:uint8_t{
         PointNthOutOfRange,
         InvalidGestureId,
         RetryTimeout
     };
 
-    DEF_FRIEND_DERIVE_DEBUG(Error_Kind)
-    DEF_ERROR_SUMWITH_HALERROR(Error, Error_Kind)
+    DEF_FRIEND_DERIVE_DEBUG(DeviceErrorKind)
+    DEF_ERROR_SUMWITH_HALERROR(Error, DeviceErrorKind)
 
     template<typename T = void>
     using IResult = Result<T, Error>;

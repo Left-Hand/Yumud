@@ -47,15 +47,15 @@ struct [[nodiscard]] Fraction final{
         return num == other.num && den == other.den;
     }
 
-    template<typename U>
-    [[nodiscard]] constexpr U to_floating() const noexcept {
-        static_assert(std::is_arithmetic_v<U>);
-        static_assert(std::is_integral_v<U> == false);
+    // template<typename U>
+    // [[nodiscard]] constexpr U to_floating() const noexcept {
+    //     static_assert(std::is_arithmetic_v<U>);
+    //     static_assert(std::is_integral_v<U> == false);
 
-        return static_cast<U>(num) / den;
-    }
+    //     return static_cast<U>(num) / den;
+    // }
 
-    [[nodiscard]] constexpr explicit operator float() const noexcept {return to_floating<float>();} 
+    // [[nodiscard]] constexpr explicit operator float() const noexcept {return to_floating<float>();} 
 
     friend OutputStream & operator << (OutputStream & os, const Self & self) noexcept {
         return os << os.brackets<'{'>() << self.num << '/' << self.den << os.brackets<'}'>();

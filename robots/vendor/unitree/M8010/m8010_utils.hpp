@@ -1,7 +1,7 @@
 #pragma once
 
 
-#include "core/utils/bytes/buffer_cursor.hpp"
+#include <cstdint>
 
 namespace ymd::robots::unitree::m8010{
 

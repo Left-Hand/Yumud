@@ -180,12 +180,12 @@ private:
 };
 
 
-enum class [[nodiscard]] Error_Kind{
+enum class [[nodiscard]] DeviceErrorKind{
     ChipIdMismatch,
     NoPressure
 };
 
-DEF_ERROR_SUMWITH_HALERROR(Error, Error_Kind)
+DEF_ERROR_SUMWITH_HALERROR(Error, DeviceErrorKind)
 
 template<typename T = void>
 using IResult = Result<T, Error>;

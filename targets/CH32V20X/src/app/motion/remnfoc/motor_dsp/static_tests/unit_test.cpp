@@ -224,8 +224,8 @@ static_assert(abs_err_percentages(1.0f, 1.01f) < 1.1f);
         static constexpr auto CURRENT_REGULATOR_CFG = LrSeriesCurrentRegulatorConfig{\
             .fs = fs,\
             .fc = fc,\
-            .phase_inductance_mh = iq20(_ind_mh),\
-            .phase_resistance_ohm = iq20(_res_ohm),\
+            .phase_inductor_mh = iq20(_ind_mh),\
+            .phase_resistor_ohm = iq20(_res_ohm),\
         };\
         static constexpr auto coeffs = CURRENT_REGULATOR_CFG.try_into_precomputed().unwrap();\
         static constexpr auto kp_err = abs_err_percentages((float)coeffs.kp, float(2 * M_PI * fc * _ind_mh * 0.001));\

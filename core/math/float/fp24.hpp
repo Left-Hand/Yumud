@@ -4,10 +4,8 @@
 #include "fp64.hpp"
 #include "core/math/real.hpp"
 
-#include <cstdint>
-#include <bit>
-#include <array>
-#include <span>
+#include <compare>
+#include <limits>
 
 namespace ymd{
 class OutputStream;
@@ -17,12 +15,43 @@ namespace math {
 struct alignas(4) [[nodiscard]] fp24 final {
     // 内存布局：1位符号 + 8位指数 + 15位尾数
     // 24位存储在32位中，低8位未使用（便于对齐）
-private:
-    uint32_t padding   : 8;
-public:
-    uint32_t mantissa : 15;
-    uint32_t exp      : 8;
-    uint32_t sign     : 1;
+    struct [[nodiscard]] Fields final{
+        uint32_t padding_zero   : 8;
+        uint32_t mantissa : 15;
+        uint32_t exp      : 8;
+        uint32_t sign     : 1;
+
+        constexpr float to_f32() const noexcept {
+            // 处理特殊情况
+            if (exp == EXP_MAX) {  // 无穷大或NaN
+                uint32_t f32_bits = (sign << 31) | (0xFF << 23);
+                if (mantissa != 0) {  // NaN
+                    f32_bits |= 0x00400000;  // quiet NaN
+                }
+                return std::bit_cast<float>(f32_bits);
+            }
+            
+            if (exp == EXP_MIN && mantissa == 0) {  // 零
+                uint32_t f32_bits = (sign << 31);
+                return std::bit_cast<float>(f32_bits);
+            }
+            
+            // 正常或次正规数转换
+            uint32_t f32_exp = exp;
+            uint32_t f32_mantissa = static_cast<uint32_t>(mantissa) << 8;  // 15位→23位
+            
+            // 如果exp=0且mantissa≠0，是次正规数
+            if (exp == EXP_MIN && mantissa != 0) {
+                // 次正规数处理
+                int32_t shift = __builtin_clz(mantissa) - 17;  // 15位数的前导零
+                f32_exp = shift + 1;  // 调整指数
+                f32_mantissa = (mantissa << (shift + 8)) & 0x7FFFFF;
+            }
+            
+            uint32_t f32_bits = (sign << 31) | (f32_exp << 23) | f32_mantissa;
+            return std::bit_cast<float>(f32_bits);
+        }
+    };
 
     // 常量定义
     static constexpr uint32_t EXP_BIAS = 127;      // 与FP32相同的指数偏置
@@ -32,7 +61,6 @@ public:
     static constexpr uint32_t TOTAL_BITS = 24;
     static constexpr uint32_t STORAGE_BITS = 32;   // 实际存储大小
 
-    constexpr fp24() : mantissa(0), exp(0), sign(0){}
     constexpr fp24(const fp24& other) = default;
     constexpr fp24(fp24&& other) = default;
     constexpr fp24& operator=(const fp24&) = default;
@@ -44,10 +72,6 @@ public:
     constexpr fp24(T f_val) {
         *this = from_float(static_cast<float>(f_val));
     }
-
-    // 从定点数构造
-    template<size_t Q>
-    constexpr fp24(fixed<Q, int32_t> qv) : fp24(float(qv)) {}
 
     // 从整数构造
     constexpr fp24(int int_val) : fp24(float(int_val)) {}
@@ -74,36 +98,18 @@ public:
     [[nodiscard]] constexpr uint32_t to_bits() const noexcept {
         return std::bit_cast<uint32_t>(*this) >> 8;
     }
+
+	static constexpr fp24 from_fields(const Fields fields) noexcept{
+        return from_bits(std::bit_cast<uint32_t>(fields));
+	}
+
+    constexpr Fields fields() const noexcept {
+        return std::bit_cast<Fields>(*this);
+    }
+
     // fp24 -> float
     [[nodiscard]] explicit constexpr operator float() const noexcept {
-        // 处理特殊情况
-        if (exp == EXP_MAX) {  // 无穷大或NaN
-            uint32_t f32_bits = (sign << 31) | (0xFF << 23);
-            if (mantissa != 0) {  // NaN
-                f32_bits |= 0x00400000;  // quiet NaN
-            }
-            return std::bit_cast<float>(f32_bits);
-        }
-        
-        if (exp == EXP_MIN && mantissa == 0) {  // 零
-            uint32_t f32_bits = (sign << 31);
-            return std::bit_cast<float>(f32_bits);
-        }
-        
-        // 正常或次正规数转换
-        uint32_t f32_exp = exp;
-        uint32_t f32_mantissa = static_cast<uint32_t>(mantissa) << 8;  // 15位→23位
-        
-        // 如果exp=0且mantissa≠0，是次正规数
-        if (exp == EXP_MIN && mantissa != 0) {
-            // 次正规数处理
-            int32_t shift = __builtin_clz(mantissa) - 17;  // 15位数的前导零
-            f32_exp = shift + 1;  // 调整指数
-            f32_mantissa = (mantissa << (shift + 8)) & 0x7FFFFF;
-        }
-        
-        uint32_t f32_bits = (sign << 31) | (f32_exp << 23) | f32_mantissa;
-        return std::bit_cast<float>(f32_bits);
+        return std::bit_cast<Fields>(bits).to_f32();
     }
 
     // fp24 -> int（截断）
@@ -112,12 +118,8 @@ public:
         return static_cast<int>(f);
     }
 
-    // fp24 -> 定点数
-    template <size_t Q>
-    [[nodiscard]] explicit constexpr operator fixed<Q, int32_t>() const noexcept {
-        return fixed<Q, int32_t>::from(static_cast<float>(*this));
-    }
 private:
+    uint32_t bits;
 };
 
 static_assert(sizeof(fp24) == 4);

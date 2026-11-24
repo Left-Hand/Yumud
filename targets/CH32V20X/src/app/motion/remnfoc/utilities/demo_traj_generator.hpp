@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../motor_prelude.hpp"
+#include "../mc_prelude.hpp"
 #include "mc_math.hpp"
 
 namespace ymd::remnfoc{
@@ -39,7 +39,7 @@ calc_demo_traj(const uq16 t, const DemoTrajPattern demo_pattern){
             constexpr auto speed = 0.03_iq16;
 
             return {
-                make_iiq32(speed * t),
+                mc_math::make_iiq32(speed * t),
                 iq20(speed),
                 0
             };
@@ -74,7 +74,7 @@ calc_demo_traj(const uq16 t, const DemoTrajPattern demo_pattern){
 
             const auto [s,c] = math::sincos(speed * t);
             return {
-                make_iiq32(side_amplitude * iq16(s)),
+                mc_math::make_iiq32(side_amplitude * iq16(s)),
                 side_amplitude * speed * iq16(c),
                 0
             };
@@ -87,19 +87,19 @@ calc_demo_traj(const uq16 t, const DemoTrajPattern demo_pattern){
 
             const auto [s,c] = math::sincos(speed * t);
             return {
-                make_iiq32(side_amplitude * iq16(s)),
+                mc_math::make_iiq32(side_amplitude * iq16(s)),
                 side_amplitude * speed * iq16(c),
                 0
             };
         }
 
         case DemoTrajPattern::LargeSine:{
-            constexpr auto speed = 1_iq16;
-            constexpr auto side_amplitude = 4.00016_iq16;
+            constexpr auto speed = 9_iq16;
+            constexpr auto side_amplitude = 0.60016_iq16;
 
             const auto [s,c] = math::sincos(speed * t);
             return {
-                make_iiq32(side_amplitude * iq16(s)),
+                mc_math::make_iiq32(side_amplitude * iq16(s)),
                 side_amplitude * speed * iq16(c),
                 0
             };
@@ -109,15 +109,16 @@ calc_demo_traj(const uq16 t, const DemoTrajPattern demo_pattern){
             // constexpr auto speed = 4_iq16;
             // constexpr auto side_amplitude = 0.0016_iq16;
 
-            constexpr auto freq = 10;
-            // constexpr auto freq = 16;
+            // constexpr auto freq = 10;
+            constexpr auto freq = 5;
             // constexpr auto side_amplitude = 0.016_iq16;
-            constexpr auto side_amplitude = 0.032_iq16;
+            // constexpr auto side_amplitude = 0.062_iq16;
+            constexpr auto side_amplitude = 0.162_iq16;
 
             const auto p = bool(squpu(freq * t)) * side_amplitude;
 
             return {
-                make_iiq32(p),
+                mc_math::make_iiq32(p),
                 0,
                 0
             };
@@ -134,7 +135,7 @@ calc_demo_traj(const uq16 t, const DemoTrajPattern demo_pattern){
 
             const auto [s,c] = math::sincos(speed * t);
             return {
-                make_iiq32(side_amplitude * iq16(s)),
+                mc_math::make_iiq32(side_amplitude * iq16(s)),
                 side_amplitude * speed * iq16(c),
                 0
             };
@@ -145,18 +146,21 @@ calc_demo_traj(const uq16 t, const DemoTrajPattern demo_pattern){
             constexpr auto freq = 0.2_iq16;
             constexpr auto amplitude = 5.0_iq16;
             constexpr auto slew_rate = amplitude * freq;
-            return {make_iiq32(-iq16(math::frac(t * freq)) * amplitude), -slew_rate, 0};
+            return {mc_math::make_iiq32(-iq16(math::frac(t * freq)) * amplitude), -slew_rate, 0};
         }
         case DemoTrajPattern::Stairs:{
+            // constexpr auto freq = 1.3_iq16;
             constexpr auto freq = 0.3_iq16;
             constexpr size_t num_steps = 6;
             // constexpr auto half_amplitude = 0.4_iq16;
             // constexpr auto half_amplitude = 0.04_iq16;
-            constexpr auto half_amplitude = 0.004_iq16;
+            // constexpr auto half_amplitude = 0.04_iq16;
+            // constexpr auto half_amplitude = 0.44_iq16;
+            constexpr auto half_amplitude = 1.44_iq16;
             constexpr auto step = half_amplitude * 2/ num_steps;
             const auto s = iq16(math::sinpu(t * freq));
             return {
-                make_iiq32((math::floor(s * (num_steps / 2)) * step)), 
+                mc_math::make_iiq32((math::floor(s * (num_steps / 2)) * step)), 
                 0,
                 0
             };

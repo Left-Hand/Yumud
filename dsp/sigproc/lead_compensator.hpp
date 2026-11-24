@@ -19,15 +19,15 @@ public:
         beta_ = cfg.beta;
         
         // 分离整数和分数部分
-        T int_part = std::floor(lead_time_);
-        T frac_part = lead_time_ - int_part;
+        T trunc_part = std::floor(lead_time_);
+        T fract_part = lead_time_ - trunc_part;
         
         // 整数超前通过预测实现
-        prediction_steps_ = static_cast<int>(int_part);
+        prediction_steps_ = static_cast<int>(trunc_part);
         
         // 分数部分使用全通补偿
-        if (frac_part > T(0.001)) {
-            alpha_ = (T(1) - frac_part) / (T(1) + frac_part);
+        if (fract_part > T(0.001)) {
+            alpha_ = (T(1) - fract_part) / (T(1) + fract_part);
         } else {
             alpha_ = T(0);
         }

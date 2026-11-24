@@ -14,7 +14,7 @@ static constexpr hal::CanStdId GM6020_CURRENT_CTL_HIGHQUAD_CANID = hal::CanStdId
 
 
 
-struct [[nodiscard]] GM6020CurrentCodeInterpreter final{
+struct [[nodiscard]] GM6020CurrentCodeConverter final{
     template<typename T>
     static constexpr CurrentCode from_amps_bounded(const T amps){
         const auto bits = gm6020::utils::scale_16384_by_3(amps);

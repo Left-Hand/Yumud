@@ -4,7 +4,7 @@
 #include "core/string/view/string_view.hpp"
 
 namespace ymd::str{
-namespace detail {
+namespace hamming_utils {
     // 辅助函数：计算汉明距离
     static constexpr uint32_t hamming_distance(uint32_t a, uint32_t b) noexcept {
         return __builtin_popcount(a ^ b);
@@ -27,7 +27,7 @@ static constexpr uint32_t simhash_fingerprint(StringView str) noexcept {
     // 为每个字符更新向量
     for (char c : str) {
         // 为每个字符生成一个32位的伪随机位模式
-        uint32_t hash = detail::hamming_char_hash(c);
+        uint32_t hash = hamming_utils::hamming_char_hash(c);
         
         // 更新向量：位为1则加1，位为0则减1
         for (size_t i = 0; i < 32; ++i) {
@@ -55,7 +55,7 @@ static constexpr float simhash_similarity(StringView str1, StringView str2) noex
     const uint32_t fp2 = simhash_fingerprint(str2);
     
     // 计算汉明距离
-    const uint32_t distance = detail::hamming_distance(fp1, fp2);
+    const uint32_t distance = hamming_utils::hamming_distance(fp1, fp2);
     
     // 归一化到 [0, 1]，0表示完全不同，1表示完全相同
     return 1.0f - (static_cast<float>(distance) / 32.0f);
@@ -63,7 +63,7 @@ static constexpr float simhash_similarity(StringView str1, StringView str2) noex
 
 // 重载版本：直接返回汉明距离
 static constexpr int simhash_distance(StringView str1, StringView str2) noexcept {
-    return detail::hamming_distance(simhash_fingerprint(str1), simhash_fingerprint(str2));
+    return hamming_utils::hamming_distance(simhash_fingerprint(str1), simhash_fingerprint(str2));
 }
 
 }

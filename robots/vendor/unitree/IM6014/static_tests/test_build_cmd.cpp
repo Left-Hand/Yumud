@@ -1,4 +1,3 @@
-#include "../im6014_prelude.hpp"
 #include "../im6014_msgs.hpp"
 
 
@@ -12,15 +11,15 @@ namespace{
         static constexpr auto buffer = []{
             alignas(4) std::array<uint8_t, 20> temp_buffer;
             build_cmd_packet(temp_buffer)
-                .push_header()
-                .push_status(StatusCode{
+                .add_header()
+                .add_identifier(Identifier{
                     .id = 0xe, .status = 2, .timeout = 1
                 })
-                .push_tau_code(CodeFactory::make_tau_code_from_nm(1.0f))
-                .push_x2_code(CodeFactory::make_x2code_from_speed(Angular<float>::from_radians(1)))
-                .push_x1_code(CodeFactory::make_x1code_from_turns(5.0))
-                .push_kp_code(CodeFactory::make_kpcode(3.0f))
-                .push_kd_code(CodeFactory::make_kdcode(2.0f))
+                .add_tau_code(CodeFactory::make_tau_code_from_nm(1.0f))
+                .add_x2_code(CodeFactory::make_x2code_from_speed(Angular<float>::from_radians(1)))
+                .add_x1_code(CodeFactory::make_x1code_from_turns(5.0))
+                .add_kp_code(CodeFactory::make_kpcode(3.0f))
+                .add_kd_code(CodeFactory::make_kdcode(2.0f))
                 .finalize();
             ;
 

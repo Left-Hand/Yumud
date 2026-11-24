@@ -12,7 +12,7 @@ struct [[nodiscard]] ModbusFrameFactoryBackend{
     using ItemId = ModbusRegAddr;
 
     struct [[nodiscard]] State{
-        const uint8_t node_id;
+        const NodeId node_id;
 
         constexpr ErasedFrame write_16(ItemId reg_addr, const uint16_t reg_val) const {
             return ErasedFrame::from_write_16(node_id, uint16_t(reg_addr), reg_val);

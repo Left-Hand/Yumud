@@ -15,7 +15,7 @@ template<typename T>
 static constexpr T GRAVITY_ACC = T(9.80665);
 
 namespace details{
-enum class [[nodiscard]] ImuError_Kind:uint8_t{
+enum class [[nodiscard]] ImuDeviceErrorKind:uint8_t{
     PackageNotMatch,
     UnknownDevice,
     InvalidChipId,
@@ -45,10 +45,10 @@ enum class [[nodiscard]] ImuError_Kind:uint8_t{
     InvalidTemperature
 };
 }
-DEF_ERROR_SUMWITH_HALERROR(ImuError, details::ImuError_Kind)
+DEF_ERROR_SUMWITH_HALERROR(ImuError, details::ImuDeviceErrorKind)
 }
 
 namespace ymd{
-OutputStream& operator << (OutputStream& os, const drivers::details::ImuError_Kind value);
+OutputStream& operator << (OutputStream& os, const drivers::details::ImuDeviceErrorKind value);
 }
 

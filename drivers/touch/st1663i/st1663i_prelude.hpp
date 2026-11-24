@@ -61,13 +61,6 @@ struct alignas(4) [[nodiscard]] PackedPoint final{
         return u8_xy0_h.is_valid;
     }
 
-    std::span<const uint8_t, 4> as_bytes() const noexcept {
-        return std::span<const uint8_t, 4>(reinterpret_cast<const uint8_t*>(std::assume_aligned<4>(this)), 4);
-    }
-
-    std::span<uint8_t, 4> as_bytes_mut() {
-        return std::span<uint8_t, 4>(reinterpret_cast<uint8_t*>(std::assume_aligned<4>(this)), 4);
-    }
 };
 
 static_assert(sizeof(PackedPoint) == 4);

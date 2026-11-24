@@ -12,7 +12,6 @@ namespace ymd::hal{
     class Can;
     class Uart;
     class SpiBase;
-    class GpioIntf;
     class I2cBase;
     class Uart;
     class DmaChannel;
@@ -32,7 +31,6 @@ void filter_tb(ymd::OutputStream & logger);
 
 void pmdc_tb();
 
-void gpio_tb(ymd::hal::GpioIntf & gpio);
 void pca_main();
 void st77xx_tb(ymd::hal::SpiBase & spi);
 

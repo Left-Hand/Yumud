@@ -20,89 +20,90 @@ namespace{
 
 using math::fp32;
 
-MAVLINK_CODEGEN_DEFMSG(
-    Heartbeat, 0,
-    MAVLINK_CODEGEN_PROXY(type,              MavType),
-    MAVLINK_CODEGEN_PROXY(autopilot,         MavAutopilot),
-    MAVLINK_CODEGEN_PROXY(base_mode,         MavModeFlag),
-    MAVLINK_CODEGEN_PROXY(custom_mode,       uint32_t),
-    MAVLINK_CODEGEN_PROXY(system_status,     MavState )
+DEF_MAVLINK_MSG_PROXY(
+    HeartbeatMsgProxy, 0,
+    DEF_MAVLINK_MSG_MEMBER_PROXY(type,              MavType),
+    DEF_MAVLINK_MSG_MEMBER_PROXY(autopilot,         MavAutopilot),
+    DEF_MAVLINK_MSG_MEMBER_PROXY(base_mode,         MavModeFlag),
+    DEF_MAVLINK_MSG_MEMBER_PROXY(custom_mode,       uint32_t),
+    DEF_MAVLINK_MSG_MEMBER_PROXY(system_status,     MavState )
 )
 
 
 // SYS_STATUS (1)
 // 系统核心状态（传感器、电池、负载、通信）。
-MAVLINK_CODEGEN_DEFMSG(
-    SysStatus, 1,
+DEF_MAVLINK_MSG_PROXY(
+    SysStatusMsgProxy, 1,
 
     // 传感器在位掩码（0=不存在，1=存在）
-    MAVLINK_CODEGEN_PROXY(onboard_control_sensors_present, MavSysStatusSensor),
+    DEF_MAVLINK_MSG_MEMBER_PROXY(onboard_control_sensors_present, MavSysStatusSensor),
     
     // 传感器使能掩码（0=关闭，1=开启）
-    MAVLINK_CODEGEN_PROXY(onboard_control_sensors_enabled, MavSysStatusSensor),
+    DEF_MAVLINK_MSG_MEMBER_PROXY(onboard_control_sensors_enabled, MavSysStatusSensor),
 
     // 传感器健康掩码（0=故障，1=正常）
-    MAVLINK_CODEGEN_PROXY(onboard_control_sensors_health, MavSysStatusSensor),
+    DEF_MAVLINK_MSG_MEMBER_PROXY(onboard_control_sensors_health, MavSysStatusSensor),
 
     // 主循环最大占用率（0–1000，建议<1000）
-    MAVLINK_CODEGEN_PROXY(load, LoadPercents),
+    DEF_MAVLINK_MSG_MEMBER_PROXY(load, LoadPercents),
 
     // 电池电压
-    MAVLINK_CODEGEN_PROXY(voltage_battery, VoltageCode),
+    DEF_MAVLINK_MSG_MEMBER_PROXY(voltage_battery, VoltageCode),
 
     // 电池电流
-    MAVLINK_CODEGEN_PROXY(current_battery, CurrentCode),
+    DEF_MAVLINK_MSG_MEMBER_PROXY(current_battery, CurrentCode),
 
     // 剩余电量百分比
-    MAVLINK_CODEGEN_PROXY(battery_remaining, int8_t),
+    DEF_MAVLINK_MSG_MEMBER_PROXY(battery_remaining, int8_t),
 
     // 通信丢包率（UART/I2C/SPI/CAN）
-    MAVLINK_CODEGEN_PROXY(drop_rate_comm, uint16_t),
+    DEF_MAVLINK_MSG_MEMBER_PROXY(drop_rate_comm, uint16_t),
 
     // 通信错误数
-    MAVLINK_CODEGEN_PROXY(errors_comm, uint16_t),
+    DEF_MAVLINK_MSG_MEMBER_PROXY(errors_comm, uint16_t),
 
     // 飞控自定义错误码
-    MAVLINK_CODEGEN_PROXY(errors_count, uint16_t[4]),
+    DEF_MAVLINK_MSG_MEMBER_PROXY(errors_count, uint16_t[4]),
 
     // 扩展传感器在位掩码
-    MAVLINK_CODEGEN_PROXY(onboard_control_sensors_present_extended, uint32_t),
+    DEF_MAVLINK_MSG_MEMBER_PROXY(onboard_control_sensors_present_extended, uint32_t),
 
     // 扩展传感器使能掩码
-    MAVLINK_CODEGEN_PROXY(onboard_control_sensors_enabled_extended, uint32_t),
+    DEF_MAVLINK_MSG_MEMBER_PROXY(onboard_control_sensors_enabled_extended, uint32_t),
 
     // 扩展传感器健康掩码
-    MAVLINK_CODEGEN_PROXY(onboard_control_sensors_health_extended, uint32_t)
+    DEF_MAVLINK_MSG_MEMBER_PROXY(onboard_control_sensors_health_extended, uint32_t)
 
 )
 
 
-MAVLINK_CODEGEN_DEFMSG(
-    ParamSet, 23,
-    MAVLINK_CODEGEN_PROXY(target_system,         uint8_t),
-    MAVLINK_CODEGEN_PROXY(target_component,      uint8_t),
-    MAVLINK_CODEGEN_PROXY(param_id,              char[16]),
-    MAVLINK_CODEGEN_PROXY(param_value,           fp32),
-    MAVLINK_CODEGEN_PROXY(param_type,            MavParamType)
+
+DEF_MAVLINK_MSG_PROXY(
+    ParamSetMsgProxy, 23,
+    DEF_MAVLINK_MSG_MEMBER_PROXY(target_system,         uint8_t),
+    DEF_MAVLINK_MSG_MEMBER_PROXY(target_component,      uint8_t),
+    DEF_MAVLINK_MSG_MEMBER_PROXY(param_id,              char[16]),
+    DEF_MAVLINK_MSG_MEMBER_PROXY(param_value,           fp32),
+    DEF_MAVLINK_MSG_MEMBER_PROXY(param_type,            MavParamType)
 )
 
 
 struct [[nodiscard]] Serializer final{
     using Error = Infallible;
 
-    std::array<uint8_t, 32> bytes;
+    std::array<uint8_t, 32> buffer;
     size_t ind = 0;
 
-    constexpr Result<void, Error> push_bytes(std::span<const uint8_t> input_bytes){
-        for(size_t i = 0; i < input_bytes.size(); i++){
-            bytes[ind + i] = input_bytes[i];
+    constexpr Result<void, Error> push_bytes(std::span<const uint8_t> bytes){
+        for(size_t i = 0; i < bytes.size(); i++){
+            buffer[ind + i] = bytes[i];
         }
-        ind += input_bytes.size();
+        ind += bytes.size();
         return Ok();
     }
 
     constexpr std::span<const uint8_t> collected_bytes() const {
-        return std::span(bytes.data(), ind);
+        return std::span(buffer.data(), ind);
     }
 
     constexpr size_t length() const {return ind;}
@@ -114,9 +115,9 @@ struct [[nodiscard]] Serializer final{
 
     {
         static_assert(std::tuple_size_v<std::array<uint8_t, 39>> == 39);
-        static_assert(SysStatus_Facade<std::array<uint8_t, 39>>::BYTES_SIZE == 39);
+        static_assert(SysStatusMsgProxy<std::array<uint8_t, 39>>::BYTES_SIZE == 39);
         static constexpr auto msg = []{
-            SysStatus_Facade<std::array<uint8_t, 39>> temp{};
+            SysStatusMsgProxy<std::array<uint8_t, 39>> temp{};
             temp.onboard_control_sensors_present().set([]{
                 auto s = MavSysStatusSensor{0};
                 s.sensor_3d_gyro().set(1);
@@ -162,7 +163,7 @@ struct [[nodiscard]] Serializer final{
         };
 
 
-        static constexpr auto msg = Heartbeat_Facade<std::span<const uint8_t, 8>>
+        static constexpr auto msg = HeartbeatMsgProxy<std::span<const uint8_t, 8>>
             {std::span<const uint8_t, 8>(buf)};
 
         static_assert(msg.type().get() == MavType::Adsb);
@@ -175,7 +176,7 @@ struct [[nodiscard]] Serializer final{
 
     {
         static constexpr auto msg = []{
-            Heartbeat_Facade<std::array<uint8_t, 8>> temp{};
+            HeartbeatMsgProxy<std::array<uint8_t, 8>> temp{};
             temp.type().set(MavType::Adsb);
             temp.base_mode().set(MavModeFlag{0x19});
             temp.autopilot().set(MavAutopilot::Argentum);
@@ -202,32 +203,32 @@ struct [[nodiscard]] Serializer final{
 
             static_assert(srz.length() == 16);
 
-            static_assert(srz.bytes[0] == 0xfe);
-            static_assert(srz.bytes[1] == 0x08);
-            static_assert(srz.bytes[2] == 0x19);
-            static_assert(srz.bytes[3] == 0x07);
-            static_assert(srz.bytes[4] == 0x21);
-            static_assert(srz.bytes[5] == 0);
+            static_assert(srz.buffer[0] == 0xfe);
+            static_assert(srz.buffer[1] == 0x08);
+            static_assert(srz.buffer[2] == 0x19);
+            static_assert(srz.buffer[3] == 0x07);
+            static_assert(srz.buffer[4] == 0x21);
+            static_assert(srz.buffer[5] == 0);
 
-            static_assert(srz.bytes[6] == static_cast<uint8_t>(MavType::Adsb));
-            static_assert(srz.bytes[7] == static_cast<uint8_t>(MavAutopilot::Argentum));
-            static_assert(srz.bytes[8] == 0x19);
-            static_assert(srz.bytes[9] == 0x12);
-            static_assert(srz.bytes[10] == 0x34);
-            static_assert(srz.bytes[11] == 0x56);
-            static_assert(srz.bytes[12] == 0x78);
-            static_assert(srz.bytes[13] == static_cast<uint8_t>(MavState::Active));
-            static_assert(srz.bytes[14] == 54);
-            static_assert(srz.bytes[15] == 40);
+            static_assert(srz.buffer[6] == static_cast<uint8_t>(MavType::Adsb));
+            static_assert(srz.buffer[7] == static_cast<uint8_t>(MavAutopilot::Argentum));
+            static_assert(srz.buffer[8] == 0x19);
+            static_assert(srz.buffer[9] == 0x12);
+            static_assert(srz.buffer[10] == 0x34);
+            static_assert(srz.buffer[11] == 0x56);
+            static_assert(srz.buffer[12] == 0x78);
+            static_assert(srz.buffer[13] == static_cast<uint8_t>(MavState::Active));
+            static_assert(srz.buffer[14] == 54);
+            static_assert(srz.buffer[15] == 40);
 
         }
     }
 
 
     {
-        static_assert(ParamSet_Facade<std::array<uint8_t, 23>>::BYTES_SIZE == 23);
+        static_assert(ParamSetMsgProxy<std::array<uint8_t, 23>>::BYTES_SIZE == 23);
         static constexpr auto msg = []{
-            ParamSet_Facade<std::array<uint8_t, 23>> temp{};
+            ParamSetMsgProxy<std::array<uint8_t, 23>> temp{};
             temp.target_system().set(0x14);
             temp.target_component().set(0x51);
             temp.param_value().set(1.73782444e+34f);

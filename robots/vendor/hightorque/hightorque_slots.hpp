@@ -17,7 +17,7 @@ struct [[nodiscard]] SetMode final{
 
     constexpr void fill_bytes(std::span<uint8_t, NUM_BYTES> bytes) const noexcept {
         constexpr auto filler = SlotFiller::from_write(REG_ADDR);
-        filler.fill_bytes_from_elements(bytes, mode);
+        filler.fill_bytes_with_elements(bytes, mode);
     }
 };
 
@@ -30,7 +30,7 @@ struct [[nodiscard]] ControlQCurrent final{
 
     constexpr void fill_bytes(std::span<uint8_t, NUM_BYTES> bytes) const noexcept {
         constexpr auto filler = SlotFiller::from_write(REG_ADDR);
-        filler.fill_bytes_from_elements(bytes, q_current_code);
+        filler.fill_bytes_with_elements(bytes, q_current_code);
     }
 };
 
@@ -44,7 +44,7 @@ struct [[nodiscard]] ControlPosition final{
 
     constexpr void fill_bytes(std::span<uint8_t, NUM_BYTES> bytes) const noexcept {
         constexpr auto filler = SlotFiller::from_write(REG_ADDR);
-        filler.fill_bytes_from_elements(bytes, position_code, NIL_U16, torque_code);
+        filler.fill_bytes_with_elements(bytes, position_code, NIL_U16, torque_code);
     }
 };
 
@@ -58,7 +58,7 @@ struct [[nodiscard]] ControlTorque final{
 
     constexpr void fill_bytes(std::span<uint8_t, NUM_BYTES> bytes) const noexcept {
         constexpr auto filler = SlotFiller::from_write(REG_ADDR);
-        filler.fill_bytes_from_elements(bytes, torque_code);
+        filler.fill_bytes_with_elements(bytes, torque_code);
     }
 };
 
@@ -76,7 +76,7 @@ struct [[nodiscard]] ControlPvt final{
 
     constexpr void fill_bytes(std::span<uint8_t, NUM_BYTES> bytes) const noexcept {
         constexpr auto filler = SlotFiller::from_write(REG_ADDR);
-        filler.fill_bytes_from_elements(bytes, position_code, speed_code, torque_code);
+        filler.fill_bytes_with_elements(bytes, position_code, speed_code, torque_code);
     }
 };
 
@@ -92,7 +92,7 @@ struct [[nodiscard]] ControlTrapezoidal final{
     AccelerationCode accel_code;
     constexpr void fill_bytes(std::span<uint8_t, NUM_BYTES> bytes) const noexcept {
         constexpr auto filler = SlotFiller::from_write(REG_ADDR);
-        filler.fill_bytes_from_elements(bytes, position_code, speed_code, accel_code);
+        filler.fill_bytes_with_elements(bytes, position_code, speed_code, accel_code);
     }
 };
 

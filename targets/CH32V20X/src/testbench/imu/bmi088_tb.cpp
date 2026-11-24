@@ -10,7 +10,7 @@
 
 #include "robots/gesture/mahony.hpp"
 #include "hal/conn/uart/hw_singleton.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 
 using namespace ymd;
 
@@ -28,15 +28,15 @@ static constexpr size_t CALC_FREQ_HZ = 200;
 
 
 static void bmi088_tb(hal::Spi & spi){
-    auto acc_cs_pin_ = ACC_CS_PIN;
-    auto gyr_cs_pin_ = GYR_CS_PIN;
+    auto acc_cs_pin_ = ACC_CS_PIN.into().erase();
+    auto gyr_cs_pin_ = GYR_CS_PIN.into().erase();
 
-    const auto acc_cs_rank = spi.allocate_cs_pin(&acc_cs_pin_).unwrap();
-    const auto gyr_cs_rank = spi.allocate_cs_pin(&gyr_cs_pin_).unwrap();
+    spi.bind_cs_pin(0_nth, acc_cs_pin_);
+    spi.bind_cs_pin(1_nth, gyr_cs_pin_);
     
 
-    auto acc_sensor = BMI088_Acc{&spi, acc_cs_rank};
-    auto gyr_sensor = BMI088_Gyr{&spi, gyr_cs_rank};
+    auto acc_sensor = BMI088_Acc{&spi, hal::SpiSlaveRank{0}};
+    auto gyr_sensor = BMI088_Gyr{&spi, hal::SpiSlaveRank{1}};
 
     acc_sensor.init().examine();
     gyr_sensor.init().examine();

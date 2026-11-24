@@ -3,7 +3,7 @@
 
 #include "core/debug/debug.hpp"
 #include "core/clock/time.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 
 #include "primitive/can/can_frame.hpp" 
 #include "hal/conn/uart/hw_singleton.hpp" 
@@ -567,12 +567,12 @@ void lazy_main() {
         .finalize();
 
     // auto & led = hal::PD<0>();
-    auto led = hal::PB<8>();
-    led.outpp();
+    auto led = hal::PB<8>().into();
+    led.mode_outpp();
     while(true){
-        led = HIGH;
+        led.set_high();
         clock::delay(2ms);
-        led = LOW;
+        led.set_low();
         clock::delay(1ms);
         // DEBUG_PRINTLN(clock::millis().count(), UART.available());
         DEBUG_PRINTLN(UART.available());
@@ -584,8 +584,9 @@ void lazy_main() {
     }
 
 
-    hal::PC<13>().outpp();
-    hal::PC<13>().write(HIGH);  
+    auto led_pin_ = hal::PC<13>().into();
+    led_pin_.mode_outpp();
+    led_pin_.set_high();  
 
     // while(true){
     //     DEBUG_PRINTS(clock::millis());
@@ -600,15 +601,15 @@ void lazy_main() {
     // test_pipeline();
     // while(true);
 
-    auto blink = [] -> Deferred<int> {
+    auto blink = [&] -> Deferred<int> {
         // auto sleep_task = sleep(200);
         while(true){
-            hal::PC<13>().write(HIGH);
+            led_pin_.set_high();
             co_await (sleep(200));
             // co_await sleep_task;
             // sleep_task.reset();
             // clock::delay(200ms);
-            hal::PC<13>().write(LOW);
+            led_pin_.set_low();
             // co_await sleep_task;
             // sleep_task.reset();
             co_await (sleep(200));

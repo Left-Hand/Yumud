@@ -2,6 +2,7 @@
 
 using namespace ymd;
 using namespace ymd::remnfoc;
+using namespace mc_math;
 
 namespace{
 
@@ -12,5 +13,7 @@ namespace{
 
 }
 
+
+static_assert(sub_clamp2_downcast_iq20_roundlsb(iiq32(0), iiq32(200), (100)).to_bits() == iq20(-100).to_bits());
 
 }

@@ -10,12 +10,12 @@ public:
     explicit LT8920(LT8920_TransportIntf & transport) : 
         transport_(transport) {;}
 
-    IResult<> bind_nrst_gpio(hal::GpioIntf & gpio){
-        nrst_gpio = &gpio;
+    IResult<> bind_nrst_pin(hal::PinErased pin){
+        nrst_pin = Some(pin);
         return Ok();
     }
-    IResult<> bind_pkt_gpio(hal::GpioIntf & gpio){
-        pkt_status_gpio = &gpio;
+    IResult<> bind_pkt_pin(hal::PinErased pin){
+        pkt_status_pin = Some(pin);
         return Ok();
     }
 
@@ -68,9 +68,9 @@ private:
     LT8920_TransportIntf & transport_;
     LT8920_Regset regs_ = {};
 
-    Option<hal::GpioIntf &> pkt_status_gpio = None;
-    Option<hal::GpioIntf &> fifo_status_gpio = None;
-    Option<hal::GpioIntf &> nrst_gpio = None;
+    Option<hal::PinErased>  pkt_status_pin = None;
+    Option<hal::PinErased>  fifo_status_pin = None;
+    Option<hal::PinErased>  nrst_pin = None;
 
     State state_ = State::OFF;
     Role role_ = Role::IDLE;

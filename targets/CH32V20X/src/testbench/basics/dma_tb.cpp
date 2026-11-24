@@ -53,7 +53,7 @@ void dma_tb(OutputStream & logger, hal::DmaChannel & dma_channel){
     dma_channel.enable_interrupt<hal::DmaIT::Half>(EN);
     dma_channel.register_nvic(hal::NvicPriorityCode::highest(),  EN);
     logger.println("DMA begin");
-    dma_channel.start_transfer_mem2mem<hal::DmaWordSize::OneByte, hal::DmaWordSize::OneByte>(dst, src, sizeof(src));
+    dma_channel.launch_transfer_mem2mem<hal::DmaWordSize::OneByte, hal::DmaWordSize::OneByte>(dst, src, sizeof(src));
     while(dma_channel.pending_count()){
         logger.println(dma_channel.pending_count());
         clock::delay(200ms);

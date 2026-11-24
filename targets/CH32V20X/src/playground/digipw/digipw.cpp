@@ -6,13 +6,10 @@
 #include "core/utils/default.hpp"
 #include "core/math/realmath.hpp"
 
-#include "hal/gpio/vport.hpp"
 #include "hal/conn/uart/hw_singleton.hpp"
-#include "hal/exti/exti.hpp"
 #include "hal/timer/timer.hpp"
 #include "hal/timer/hw_singleton.hpp"
 #include "primitive/pwm_channel.hpp"
-#include "hal/timer/capture/capture_channel.hpp"
 #include "hal/timer/timer_oc.hpp"
 
 #include "hal/analog/adc/hw_singleton.hpp"
@@ -139,8 +136,8 @@ void digipw_main(){
     /*-----------------------*/
 
     // test_sogi();
-    auto scl_pin = hal::PB<15>();
-    auto sda_pin = hal::PB<14>();
+    auto scl_pin = hal::PB<15>().into().erase();
+    auto sda_pin = hal::PB<14>().into().erase();
     
     hal::SoftI2c i2c{scl_pin, sda_pin};
     // SoftI2c.init({1000000});
@@ -172,14 +169,14 @@ void digipw_main(){
     pwmn.init(Default);
 
     pwm.enable_cvr_sync(EN);
-    auto en_gpio = hal::PB<0>();
-    auto led = hal::PA<7>();
+    auto en_pin = hal::PB<0>().into();
+    auto led = hal::PA<7>().into();
 
-    en_gpio.outpp();
-    led.outpp();
+    en_pin.mode_outpp();
+    led.mode_outpp();
 
     // mp1907.enable();
-    en_gpio.set_low();
+    en_pin.set_low();
 
     /*-----------------------*/
 

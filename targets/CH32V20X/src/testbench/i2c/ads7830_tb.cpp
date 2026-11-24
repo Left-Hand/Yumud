@@ -2,7 +2,7 @@
 
 #include "hal/conn/uart/hw_singleton.hpp"
 #include "hal/conn/i2c/soft/soft_i2c.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 
 #include "src/testbench/tb.h"
 #include "middlewares/algebra/vectors/vectorx.hpp"
@@ -33,8 +33,8 @@ void ads7830_main(){
         .no_fieldname(EN)
         .force_sync(EN)
         .finalize();
-    auto scl_pin = SCL_PIN;
-    auto sda_pin = SDA_PIN;
+    auto scl_pin = SCL_PIN.into().erase();
+    auto sda_pin = SDA_PIN.into().erase();
     hal::SoftI2c i2c = hal::SoftI2c{scl_pin, sda_pin};
 
     i2c.init({

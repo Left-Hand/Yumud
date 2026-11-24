@@ -6,7 +6,7 @@
 #include "hal/conn/spi/hw_singleton.hpp"
 
 #include "drivers/encoder/magnetic/VCE2755/vce2755.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 
 using namespace ymd;
 using namespace ymd::drivers;
@@ -35,9 +35,10 @@ void vce2755_main(){
         .baudrate = hal::NearestFreq(18_MHz)
     });
 
-    auto spi_cs_pin_ = hal::PB<12>();
-    spi_cs_pin_.outpp();
-    VCE2755 vce2755{&spi, spi.allocate_cs_pin(&spi_cs_pin_).examine()};
+    auto spi_cs_pin_ = hal::PB<12>().into().erase();
+    spi_cs_pin_.mode_outpp();
+    spi.bind_cs_pin(0_nth, spi_cs_pin_);
+    VCE2755 vce2755{&spi, hal::SpiSlaveRank(0)};
     vce2755.init({
         .direction = CW
     }).examine();

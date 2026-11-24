@@ -6,7 +6,7 @@
 #include "core/utils/default.hpp"
 
 #include "hal/conn/uart/hw_singleton.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 #include "hal/timer/hw_singleton.hpp"
 
 #include "core/sdk.hpp"
@@ -132,8 +132,8 @@ void pwm_dma_tx_main(){
     ch2.init();
 
 
-    auto watch_pin_ = hal::PA<4>();
-    watch_pin_.outpp();
+    auto watch_pin_ = hal::PA<4>().into();
+    watch_pin_.mode_outpp();
 
     volatile uint32_t high_val = 0;
     volatile uint32_t low_val = 0;

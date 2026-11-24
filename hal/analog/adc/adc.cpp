@@ -2,6 +2,8 @@
 #include "adc_lld.hpp"
 
 #include "core/sdk.hpp"
+#include "hal/sysmisc/rcc/rcc_lld.hpp"
+#include "adc_utils.hpp"
 
 using namespace ymd;
 using namespace ymd::hal;
@@ -29,6 +31,7 @@ template<typename T>
 
 }
 
+#if 0
 void AdcPrimary::set_regular_channels(
     const std::initializer_list<AdcChannelConfig> & regular_list
 ){ 
@@ -72,7 +75,8 @@ void AdcPrimary::init(
     
     ADC_DeInit(SPL_INST(p_inst_));
 
-    lld::adc_enable_rcc(1_nth, EN);
+    lld::rcc_enable_periph(lld::RCC_PERIPH_ADC1);
+
     RCC_ADCCLKConfig(RCC_PCLK2_Div8);	
 
     const ADC_InitTypeDef ADC_InitStructure = {
@@ -234,3 +238,5 @@ void AdcPrimary::enable_temp_vref(const Enable en){
 void AdcPrimary::enable_interrupt(const AdcIT I, const Enable en){
     ADC_ITConfig(SPL_INST(p_inst_), std::bit_cast<uint16_t>(I), (en == EN));
 }
+
+#endif

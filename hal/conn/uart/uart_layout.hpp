@@ -1,6 +1,6 @@
 #pragma once
 
-#include "primitive/gpio/pin_source.hpp"
+#include "hal/gpio/pin.hpp"
 #include "hal/dma/hw_singleton.hpp"
 
 
@@ -55,71 +55,71 @@ struct Layout{
 // UART1 Remap 0
 template<>
 struct Layout<1, Remap::_0> {
-    using tx_pin_type = PinTag<PortSource::PA, PinSource::_9>;
-    using rx_pin_type = PinTag<PortSource::PA, PinSource::_10>;
+    using tx_pin_type = PinTag<PortSource('A'), 9>;
+    using rx_pin_type = PinTag<PortSource('A'), 10>;
 };
 
 // UART1 Remap 1
 template<>
 struct Layout<1, Remap::_1> {
-    using tx_pin_type = PinTag<PortSource::PB, PinSource::_6>;
-    using rx_pin_type = PinTag<PortSource::PB, PinSource::_7>;
+    using tx_pin_type = PinTag<PortSource('B'), 6>;
+    using rx_pin_type = PinTag<PortSource('B'), 7>;
 };
 
 // UART2 Remap 0
 template<>
 struct Layout<2, Remap::_0> {
-    using tx_pin_type = PinTag<PortSource::PA, PinSource::_2>;
-    using rx_pin_type = PinTag<PortSource::PA, PinSource::_3>;
+    using tx_pin_type = PinTag<PortSource('A'), 2>;
+    using rx_pin_type = PinTag<PortSource('A'), 3>;
 };
 
 // UART2 Remap 1
 template<>
 struct Layout<2, Remap::_1> {
-    using tx_pin_type = PinTag<PortSource::PD, PinSource::_5>;
-    using rx_pin_type = PinTag<PortSource::PD, PinSource::_6>;
+    using tx_pin_type = PinTag<PortSource('D'), 5>;
+    using rx_pin_type = PinTag<PortSource('D'), 6>;
 };
 
 // UART3 Remap 0
 template<>
 struct Layout<3, Remap::_0> {
-    using tx_pin_type = PinTag<PortSource::PB, PinSource::_10>;
-    using rx_pin_type = PinTag<PortSource::PB, PinSource::_11>;
+    using tx_pin_type = PinTag<PortSource('B'), 10>;
+    using rx_pin_type = PinTag<PortSource('B'), 11>;
 };
 
 // UART3 Remap 1
 template<>
 struct Layout<3, Remap::_1> {
-    using tx_pin_type = PinTag<PortSource::PC, PinSource::_10>;
-    using rx_pin_type = PinTag<PortSource::PC, PinSource::_11>;
+    using tx_pin_type = PinTag<PortSource('C'), 10>;
+    using rx_pin_type = PinTag<PortSource('C'), 11>;
 };
 
 // UART3 Remap 2
 template<>
 struct Layout<3, Remap::_2> {
-    using tx_pin_type = PinTag<PortSource::PA, PinSource::_13>;
-    using rx_pin_type = PinTag<PortSource::PA, PinSource::_14>;
+    using tx_pin_type = PinTag<PortSource('A'), 13>;
+    using rx_pin_type = PinTag<PortSource('A'), 14>;
 };
 
 // UART3 Remap 3
 template<>
 struct Layout<3, Remap::_3> {
-    using tx_pin_type = PinTag<PortSource::PD, PinSource::_8>;
-    using rx_pin_type = PinTag<PortSource::PD, PinSource::_9>;
+    using tx_pin_type = PinTag<PortSource('D'), 8>;
+    using rx_pin_type = PinTag<PortSource('D'), 9>;
 };
 
 // UART4 Remap 0
 #if defined(CH32V30X)
 template<>
 struct Layout<4, Remap::_0> {
-    using tx_pin_type = PinTag<PortSource::PC, PinSource::_10>;
-    using rx_pin_type = PinTag<PortSource::PC, PinSource::_11>;
+    using tx_pin_type = PinTag<PortSource('C'), 10>;
+    using rx_pin_type = PinTag<PortSource('C'), 11>;
 };
 #elif defined(CH32V20X)
 template<>
 struct Layout<4, Remap::_0> {
-    using tx_pin_type = PinTag<PortSource::PB, PinSource::_0>;
-    using rx_pin_type = PinTag<PortSource::PB, PinSource::_1>;
+    using tx_pin_type = PinTag<PortSource('B'), 0>;
+    using rx_pin_type = PinTag<PortSource('B'), 1>;
 };
 #else
 #error "Unsupported MCU"
@@ -143,120 +143,120 @@ struct Layout<4, Remap::_0> {
 
 template<>
 struct Layout<4, Remap::_1> {
-    using tx_pin_type = PinTag<PortSource::PB, PinSource::_0>;
-    using rx_pin_type = PinTag<PortSource::PB, PinSource::_1>;
+    using tx_pin_type = PinTag<PortSource('B'), 0>;
+    using rx_pin_type = PinTag<PortSource('B'), 1>;
 };
 
 // UART4 Remap 2
 template<>
 struct Layout<4, Remap::_2> {
-    using tx_pin_type = PinTag<PortSource::PE, PinSource::_0>;
-    using rx_pin_type = PinTag<PortSource::PE, PinSource::_1>;
+    using tx_pin_type = PinTag<PortSource('E'), 0>;
+    using rx_pin_type = PinTag<PortSource('E'), 1>;
 };
 
 // UART4 Remap 3
 template<>
 struct Layout<4, Remap::_3> {
-    using tx_pin_type = PinTag<PortSource::PE, PinSource::_0>;
-    using rx_pin_type = PinTag<PortSource::PE, PinSource::_1>;
+    using tx_pin_type = PinTag<PortSource('E'), 0>;
+    using rx_pin_type = PinTag<PortSource('E'), 1>;
 };
 
 // UART5 Remap 0
 template<>
 struct Layout<5, Remap::_0> {
-    using tx_pin_type = PinTag<PortSource::PC, PinSource::_12>;
-    using rx_pin_type = PinTag<PortSource::PD, PinSource::_2>;
+    using tx_pin_type = PinTag<PortSource('C'), 12>;
+    using rx_pin_type = PinTag<PortSource('D'), 2>;
 };
 
 // UART5 Remap 1
 template<>
 struct Layout<5, Remap::_1> {
-    using tx_pin_type = PinTag<PortSource::PB, PinSource::_4>;
-    using rx_pin_type = PinTag<PortSource::PB, PinSource::_5>;
+    using tx_pin_type = PinTag<PortSource('B'), 4>;
+    using rx_pin_type = PinTag<PortSource('B'), 5>;
 };
 
 // UART6 Remap 0
 template<>
 struct Layout<6, Remap::_0> {
-    using tx_pin_type = PinTag<PortSource::PC, PinSource::_0>;
-    using rx_pin_type = PinTag<PortSource::PC, PinSource::_1>;
+    using tx_pin_type = PinTag<PortSource('C'), 0>;
+    using rx_pin_type = PinTag<PortSource('C'), 1>;
 };
 
 // UART6 Remap 1
 template<>
 struct Layout<6, Remap::_1> {
-    using tx_pin_type = PinTag<PortSource::PB, PinSource::_8>;
-    using rx_pin_type = PinTag<PortSource::PB, PinSource::_9>;
+    using tx_pin_type = PinTag<PortSource('B'), 8>;
+    using rx_pin_type = PinTag<PortSource('B'), 9>;
 };
 
 // UART6 Remap 2
 template<>
 struct Layout<6, Remap::_2> {
-    using tx_pin_type = PinTag<PortSource::PE, PinSource::_10>;
-    using rx_pin_type = PinTag<PortSource::PE, PinSource::_11>;
+    using tx_pin_type = PinTag<PortSource('E'), 10>;
+    using rx_pin_type = PinTag<PortSource('E'), 11>;
 };
 
 // UART6 Remap 3
 template<>
 struct Layout<6, Remap::_3> {
-    using tx_pin_type = PinTag<PortSource::PE, PinSource::_10>;
-    using rx_pin_type = PinTag<PortSource::PE, PinSource::_11>;
+    using tx_pin_type = PinTag<PortSource('E'), 10>;
+    using rx_pin_type = PinTag<PortSource('E'), 11>;
 };
 
 // UART7 Remap 0
 template<>
 struct Layout<7, Remap::_0> {
-    using tx_pin_type = PinTag<PortSource::PC, PinSource::_2>;
-    using rx_pin_type = PinTag<PortSource::PC, PinSource::_3>;
+    using tx_pin_type = PinTag<PortSource('C'), 2>;
+    using rx_pin_type = PinTag<PortSource('C'), 3>;
 };
 
 // UART7 Remap 1
 template<>
 struct Layout<7, Remap::_1> {
-    using tx_pin_type = PinTag<PortSource::PA, PinSource::_6>;
-    using rx_pin_type = PinTag<PortSource::PA, PinSource::_7>;
+    using tx_pin_type = PinTag<PortSource('A'), 6>;
+    using rx_pin_type = PinTag<PortSource('A'), 7>;
 };
 
 // UART7 Remap 2
 template<>
 struct Layout<7, Remap::_2> {
-    using tx_pin_type = PinTag<PortSource::PE, PinSource::_12>;
-    using rx_pin_type = PinTag<PortSource::PE, PinSource::_13>;
+    using tx_pin_type = PinTag<PortSource('E'), 12>;
+    using rx_pin_type = PinTag<PortSource('E'), 13>;
 };
 
 // UART7 Remap 3
 template<>
 struct Layout<7, Remap::_3> {
-    using tx_pin_type = PinTag<PortSource::PE, PinSource::_12>;
-    using rx_pin_type = PinTag<PortSource::PE, PinSource::_13>;
+    using tx_pin_type = PinTag<PortSource('E'), 12>;
+    using rx_pin_type = PinTag<PortSource('E'), 13>;
 };
 
 // UART8 Remap 0
 template<>
 struct Layout<8, Remap::_0> {
-    using tx_pin_type = PinTag<PortSource::PC, PinSource::_4>;
-    using rx_pin_type = PinTag<PortSource::PC, PinSource::_5>;
+    using tx_pin_type = PinTag<PortSource('C'), 4>;
+    using rx_pin_type = PinTag<PortSource('C'), 5>;
 };
 
 // UART8 Remap 1
 template<>
 struct Layout<8, Remap::_1> {
-    using tx_pin_type = PinTag<PortSource::PA, PinSource::_14>;
-    using rx_pin_type = PinTag<PortSource::PA, PinSource::_15>;
+    using tx_pin_type = PinTag<PortSource('A'), 14>;
+    using rx_pin_type = PinTag<PortSource('A'), 15>;
 };
 
 // UART8 Remap 2
 template<>
 struct Layout<8, Remap::_2> {
-    using tx_pin_type = PinTag<PortSource::PE, PinSource::_14>;
-    using rx_pin_type = PinTag<PortSource::PE, PinSource::_15>;
+    using tx_pin_type = PinTag<PortSource('E'), 14>;
+    using rx_pin_type = PinTag<PortSource('E'), 15>;
 };
 
 // UART8 Remap 3
 template<>
 struct Layout<8, Remap::_3> {
-    using tx_pin_type = PinTag<PortSource::PE, PinSource::_14>;
-    using rx_pin_type = PinTag<PortSource::PE, PinSource::_15>;
+    using tx_pin_type = PinTag<PortSource('E'), 14>;
+    using rx_pin_type = PinTag<PortSource('E'), 15>;
 };
 
 template<size_t NUM_UART_NTH, Remap REMAP>

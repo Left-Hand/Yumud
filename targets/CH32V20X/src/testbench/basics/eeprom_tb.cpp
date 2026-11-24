@@ -14,7 +14,7 @@
 
 #include "core/math/real.hpp"
 #include "hal/conn/uart/hw_singleton.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 
 using namespace ymd;
 
@@ -320,8 +320,8 @@ void eeprom_main(){
         .force_sync(EN)
         .finalize();
 
-    auto scl_pin = hal::PB<13>();
-    auto sda_pin = hal::PB<12>();
+    auto scl_pin = hal::PB<13>().into().erase();
+    auto sda_pin = hal::PB<12>().into().erase();
 
     hal::SoftI2c SoftI2c = hal::SoftI2c{scl_pin, sda_pin};
     SoftI2c.init({
@@ -373,7 +373,7 @@ void eeprom_main(){
 //     DEBUGGER.retarget(&DEBUGGER_INST);
 
 //     // auto & led = hal::PA<8>();
-//     // led.outpp();
+//     // led.mode_outpp();
 //     // while(true){
 //     //     DEBUG_PRINTLN(millis());
 //     //     clock::delay(100ms);

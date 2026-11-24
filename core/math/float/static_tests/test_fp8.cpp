@@ -8,10 +8,7 @@ using namespace math;
 namespace {
 
 
-[[maybe_unused]] static void test_fp8() {
-    // ===== FP8-E4M3 基础测试 =====
-    // 对应形式化验证：core/math/float/formal_verification/verify_fp8_e4m3.py
-
+[[maybe_unused]] static void test_fp8_e4m3() {
     // 零值测试
     constexpr auto zero_e4m3 = fp8_e4m3(0);
     static_assert(zero_e4m3.to_bits() == 0x00);
@@ -71,6 +68,10 @@ namespace {
 
     constexpr auto forward_backward_half = static_cast<float>(fp8_e4m3(0.5f));
     static_assert(forward_backward_half == 0.5f);
+}
+
+
+[[maybe_unused]] static void test_fp8_e5m2(){
 
     // ===== FP8-E5M2 基础测试 =====
     constexpr auto zero_e5m2 = fp8_e5m2(0);

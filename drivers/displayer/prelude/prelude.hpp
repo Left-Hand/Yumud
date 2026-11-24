@@ -9,20 +9,20 @@
 #include "core/utils/Errno.hpp"
 #include "hal/conn/i2c/i2cdrv.hpp"
 #include "hal/conn/spi/spidrv.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 
 #include "primitive/colors/rgb/rgb.hpp"
 
 
 namespace ymd::drivers{
 namespace details{
-enum class DisplayerError_Kind:uint8_t{
+enum class DisplayerDeviceErrorKind:uint8_t{
     CantSetup,
     NoAvailablePhy
 };
-DEF_DERIVE_DEBUG(DisplayerError_Kind)
+DEF_DERIVE_DEBUG(DisplayerDeviceErrorKind)
 }
-DEF_ERROR_SUMWITH_HALERROR(DisplayerError, details::DisplayerError_Kind)
+DEF_ERROR_SUMWITH_HALERROR(DisplayerError, details::DisplayerDeviceErrorKind)
 
 template<typename T>
 struct DrawTarget;

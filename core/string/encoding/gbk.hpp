@@ -1,78 +1,69 @@
 #pragma once
 
 #include "core/string/view/string_view.hpp"
+#include "core/intrinsics/ctzclz.hpp"
 
 namespace ymd{
 
+namespace gbk{
+
 struct alignas(4) [[nodiscard]] GbkChar final{
 
-    wchar_t bits;
-
-    constexpr explicit GbkChar(std::span<const uint8_t, 3> _bytes):
-        bits{static_cast<wchar_t>(_bytes[0] << 8 | _bytes[1])}{;}
-
-    constexpr explicit GbkChar(const wchar_t ch):
-        bits{ch}{;}
+    uint16_t value;
 
     static constexpr GbkChar zero(){
         return GbkChar{0};
     }
 
-    constexpr wchar_t count() const noexcept {
-        return bits;
-    }
-
-    constexpr bool operator ==(const GbkChar & rhs) const noexcept {
-        return bits == rhs.bits;
-    }
 };
 
-class [[nodiscard]] GbkIterator final {
+struct [[nodiscard]] GbkIterator final {
 public:
-    constexpr explicit GbkIterator(const StringView str) : 
-        str_(str), 
-        idx_(0) {}
+    constexpr GbkIterator(const std::string_view str) noexcept:
+        begin(str.data()),
+        cursor(str.data()),
+        end(str.end())
+        {;}
+
     
     [[nodiscard]] constexpr bool has_next() const noexcept {
-        return idx_ < str_.size() && str_[idx_] != '\0';
+        return cursor < end;
     }
     
-    [[nodiscard]] constexpr GbkChar next() {
+    [[nodiscard]] constexpr GbkChar next() noexcept {
         if (!has_next()) {
             return GbkChar::zero();
         }
         
-        unsigned char first_byte = static_cast<unsigned char>(str_[idx_]);
-        unsigned int gbk_value = 0;
+        uint8_t first_byte = static_cast<uint8_t>(cursor[0]);
+        uint32_t gbk_value = 0;
         
         if (first_byte < 0x80) { // ASCII字符
             gbk_value = first_byte;
-            ++idx_;
-        } 
-        else { // GBK双字节字符
-            if (idx_ + 1 >= str_.size()) {
+            cursor += 1;
+        } else { // GBK双字节字符
+            if (cursor + 1 >= end) {
                 // 处理不完整的GBK字符
                 gbk_value = first_byte;
-                ++idx_;
+                cursor += 1;
             } else {
-                unsigned char second_byte = static_cast<unsigned char>(str_[idx_ + 1]);
+                uint8_t second_byte = static_cast<uint8_t>(cursor[1]);
                 
                 // 组合成GBK编码值
-                gbk_value = (static_cast<unsigned int>(first_byte) << 8) | second_byte;
-                idx_ += 2;
+                gbk_value = (static_cast<uint32_t>(first_byte) << 8) | second_byte;
+                cursor += 2;
             }
         }
         
         return GbkChar(gbk_value);
     }
-    
-    constexpr size_t current_index() const noexcept {
-        return idx_;
-    }
 
-private:
-    StringView str_;
-    size_t idx_;
+    const char * begin;
+    const char * cursor;
+    const char * end;
 };
+
+}
+
 
 }

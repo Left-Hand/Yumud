@@ -1,26 +1,35 @@
 #pragma once
 
 #include "core/platform.hpp"
-#include <initializer_list>
-
+#include "crc_lld.hpp"
+#include <span>
 
 namespace ymd::hal{
-class Crc{
-protected:
-    Crc(){;}
-public:
-    static Crc & getInstance(){
-        static auto crc_instance = Crc();
-        return crc_instance;
+struct [[nodiscard]] CrcBuilder final{
+
+    static CrcBuilder from(){
+        lld::crc_reset();
+        return {};
     }
-    void init();
 
-    void clear();
+    static CrcBuilder push_u32(uint32_t x){
+        lld::crc_push_u32(x);
+        return {};
+    }
 
-    uint32_t update(const uint32_t * begin, const uint32_t * end);
-    uint32_t update(const std::initializer_list<uint32_t> & list){return update(list.begin(), list.end());}
+    static CrcBuilder push_u32slice(std::span<const uint32_t> slice){
+        const size_t len = slice.size();
+
+        for(size_t index = 0; index < len; index++){
+            lld::crc_push_u32(slice[index]);
+        }
+
+        return {};
+    }
+
+    [[nodiscard]] static uint32_t finish() {
+        return lld::crc_get_result();
+    }
 };
-
-extern Crc & crc;
 
 }

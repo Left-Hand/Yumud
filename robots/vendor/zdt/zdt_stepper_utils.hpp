@@ -82,15 +82,16 @@ private:
 
 
 template<VerifyMethod METHOD>
-
 struct [[nodiscard]] ChecksumBuilder;
 
 template<>
 struct [[nodiscard]] ChecksumBuilder<VerifyMethod::XOR> final{
-    uint8_t checksum;
+
 
     static constexpr ChecksumBuilder from_default(){
-        return ChecksumBuilder{.checksum = 0};
+        ChecksumBuilder self;
+        self.checksum = 0;
+        return self;
     }
 
 
@@ -103,15 +104,21 @@ struct [[nodiscard]] ChecksumBuilder<VerifyMethod::XOR> final{
     [[nodiscard]] uint8_t finalize() const noexcept {
         return checksum;
     }
+
+private:
+    uint8_t checksum;
 };
 
 template<>
 struct [[nodiscard]] ChecksumBuilder<VerifyMethod::CRC8> final{
-    uint16_t checksum;
+
 
     static constexpr ChecksumBuilder from_default(){
-        return ChecksumBuilder{.checksum = 0};
+        ChecksumBuilder self;
+        self.checksum = 0;
+        return self;
     }
+
 
 
     constexpr ChecksumBuilder push_byte(const uint8_t byte) const noexcept {
@@ -130,6 +137,9 @@ struct [[nodiscard]] ChecksumBuilder<VerifyMethod::CRC8> final{
     [[nodiscard]] uint8_t finalize() const noexcept {
         return static_cast<uint8_t>(checksum >> 8);
     }
+
+private:
+    uint16_t checksum;
 };
 
 
@@ -176,7 +186,7 @@ private:
 
 struct [[nodiscard]] CanFrame2BytesDumper{
     static constexpr Result<FlatPacket, Error> dump(
-        std::span<const hal::ClassicCanFrame> frames
+        std::span<const hal::CanClassicFrame> frames
     ) {
         if(frames.size() == 0)
             return Err(Error::RxNoMsgToDump);
@@ -230,13 +240,13 @@ struct [[nodiscard]] CanFrame2BytesDumper{
     }
 
     static inline constexpr uint8_t frame_to_node_id(
-        const hal::ClassicCanFrame & frame
+        const hal::CanClassicFrame & frame
     ){
         return static_cast<uint8_t>(frame.identifier().to_extid().to_u29() >> 8);
     }
 
     static inline constexpr uint8_t frame_to_piececnt(
-        const hal::ClassicCanFrame & frame
+        const hal::CanClassicFrame & frame
     ){
         return static_cast<uint8_t>(frame.identifier().to_extid().to_u29() & 0xff);
     }

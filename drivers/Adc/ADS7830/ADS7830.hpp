@@ -10,7 +10,7 @@ namespace ymd::drivers{
 struct ADS7830 final:
     public ADS7830_Prelude{
 public:
-    using Phy = ADS7830_Transport;
+    using Transport = ADS7830_Transport;
 
     explicit ADS7830(
         Some<hal::I2cBase *> i2c, 
@@ -29,7 +29,7 @@ public:
         pwdn_sel_ = sel;
     }
 private:
-    Phy transport_;
+    Transport transport_;
     PowerDownSel pwdn_sel_ = PowerDownSel::RefOn_AdcOn;
 };
 

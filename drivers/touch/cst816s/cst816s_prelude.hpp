@@ -54,7 +54,8 @@ public:
         using enum Kind;
 
         constexpr GestureId(Kind kind):kind_(std::bit_cast<uint8_t>(kind)) {;}
-        constexpr GestureId(_None_t):kind_(0) {;}
+        constexpr GestureId(_None_t):kind_(NONE_KIND) {;}
+        constexpr GestureId():kind_(NONE_KIND) {;}
 
         static constexpr Option<GestureId> from_u8(const uint8_t b){
             switch(b){
@@ -71,8 +72,8 @@ public:
             return None;
         }
 
-        constexpr bool is_some() const noexcept { return kind_ != k_None; }
-        constexpr bool is_none() const noexcept { return kind_ == k_None; }
+        constexpr bool is_some() const noexcept { return kind_ != NONE_KIND; }
+        constexpr bool is_none() const noexcept { return kind_ == NONE_KIND; }
 
         constexpr Kind unwrap() const noexcept { 
             if(is_none()) __builtin_trap();
@@ -87,7 +88,7 @@ public:
             }
         }
     private:
-        static constexpr uint8_t k_None = 0x00;
+        static constexpr uint8_t NONE_KIND = 0x00;
         uint8_t kind_;
     };
 
@@ -95,7 +96,7 @@ public:
 protected:
 
 
-    struct [[nodiscard]] TouchEvent{
+    struct [[nodiscard]] TouchEvent final{
 
         uint16_t x;
         uint16_t y;
@@ -108,24 +109,31 @@ protected:
 
 
         static constexpr Option<TouchEvent> try_from_bytes(std::span<const uint8_t, RAW_TOUCH_EVENT_LEN> bytes) {
+            TouchEvent te;
+            if(te.initialize_with_bytes(bytes).is_err()) return None;
+            return Some(te);
+        }
+
+        constexpr Result<void, void> initialize_with_bytes(std::span<const uint8_t, RAW_TOUCH_EVENT_LEN> bytes){
             const uint8_t touch_x_h_and_action = bytes[TOUCH_X_H_AND_ACTION_OFF];
             const uint8_t touch_y_h_and_finger = bytes[TOUCH_Y_H_AND_FINGER_OFF];
 
-            const uint32_t x = static_cast<uint32_t>(bytes[TOUCH_X_L_OFF]) |
-                (static_cast<uint32_t>(touch_x_h_and_action & 0x0F) << 8);
+            const uint16_t px = static_cast<uint16_t>(bytes[TOUCH_X_L_OFF]) |
+                (static_cast<uint16_t>(touch_x_h_and_action & 0x0F) << 8);
 
-            const uint32_t y = static_cast<uint32_t>(bytes[TOUCH_Y_L_OFF]) |
+            const uint16_t py = static_cast<uint16_t>(bytes[TOUCH_Y_L_OFF]) |
                 (static_cast<uint32_t>(touch_y_h_and_finger & 0x0F) << 8);
-            const auto touch = TouchEvent{
-                .x = static_cast<uint16_t>(x),
-                .y = static_cast<uint16_t>(y),
-                .gesture = GestureId(None), // Default to None
-                .action = static_cast<uint8_t>(touch_x_h_and_action >> 6),
-                .finger_id = static_cast<uint8_t>(touch_y_h_and_finger >> 4),
-                .pressure = bytes[TOUCH_PRESURE_OFF],
-                .area = static_cast<uint8_t>(bytes[TOUCH_AREA_OFF] >> 4)
-            };
-            return Some(touch);
+
+            auto & self = *this;
+            self.x = (px);
+            self.y = (py);
+            self.gesture = GestureId(None); // Default to None
+            self.action = static_cast<uint8_t>(touch_x_h_and_action >> 6);
+            self.finger_id = static_cast<uint8_t>(touch_y_h_and_finger >> 4);
+            self.pressure = bytes[TOUCH_PRESURE_OFF];
+            self.area = static_cast<uint8_t>(bytes[TOUCH_AREA_OFF] >> 4);
+
+            return Ok();
         }
     };
 

@@ -31,13 +31,13 @@ namespace ymd::drivers{
 
 struct INA3221_Prelude{
 public:
-    enum class Error_Kind:uint8_t{
+    enum class DeviceErrorKind:uint8_t{
         ChipIdMismatch,
         ManuIdMisMatch,
     };
 
-    DEF_ERROR_SUMWITH_HALERROR(Error, Error_Kind)
-    DEF_FRIEND_DERIVE_DEBUG(Error_Kind)
+    DEF_ERROR_SUMWITH_HALERROR(Error, DeviceErrorKind)
+    DEF_FRIEND_DERIVE_DEBUG(DeviceErrorKind)
 
     template<typename T = void>
     using IResult = Result<T, Error>;
@@ -88,7 +88,7 @@ public:
         constexpr AverageTimes(Kind kind):kind_(kind){;}
 
         static constexpr AverageTimes from_times(uint8_t times){
-            uint8_t temp = CTZ(times);
+            uint8_t temp = __builtin_ctz(times);
             uint8_t temp2;
         
             if(times <= 64){

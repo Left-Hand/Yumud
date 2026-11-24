@@ -159,11 +159,11 @@ static constexpr std::pair<uint32_t, uint32_t> u64_div_u32(const uint64_t a, con
     };
 }
 
-// 将正值浮点数拆分为(u32, u32)对，digit_part为整数部分，frac_part为小数部分
+// 将正值浮点数拆分为(u32, u32)对，trunc_part为整数部分，fract_part为小数部分
 // 此代码不使用任何浮点运算，nan/inf值安全由调用者保障
 // 例：在给定precision为4时114.514返回(114,5140)
-// static_assert(depart_abs_f32(114.5140, 4).digit_part == 114);
-// static_assert(depart_abs_f32(114.5140, 4).frac_part == 5140);
+// static_assert(depart_abs_f32(114.5140, 4).trunc_part == 114);
+// static_assert(depart_abs_f32(114.5140, 4).fract_part == 5140);
 [[maybe_unused]] static constexpr DigitFracPair32 depart_abs_f32(
     float fval, 
     uint8_t precision
@@ -174,17 +174,17 @@ static constexpr std::pair<uint32_t, uint32_t> u64_div_u32(const uint64_t a, con
     // 计算精度缩放因子
     const uint32_t scale = POW10_TABLE[precision];
 
-    uint32_t digit_part = floor_abs_f32(fval);
-    uint32_t frac_part = frac_abs_f32(fval, scale);
+    uint32_t trunc_part = floor_abs_f32(fval);
+    uint32_t fract_part = frac_abs_f32(fval, scale);
 
-    if(frac_part >= scale){
-        digit_part += 1;
-        frac_part -= scale;
+    if(fract_part >= scale){
+        trunc_part += 1;
+        fract_part -= scale;
     }
 
     return {
-        .digit_part = digit_part,
-        .frac_part = frac_part
+        .trunc_part = trunc_part,
+        .fract_part = fract_part
     };
 
 }
@@ -223,12 +223,12 @@ static constexpr std::pair<uint32_t, uint32_t> u64_div_u32(const uint64_t a, con
     const int32_t exponent = ((unsigned_bits >> 23) & 0xFF) - 127;
     const uint32_t mantissa = unsigned_bits & 0x7FFFFF;
     
-    const auto parts = [&] -> DigitFracPair32{
+    const auto parts = [&]() -> DigitFracPair32{
         // 处理零
         if (exponent == -127 && mantissa == 0) [[unlikely]] {
             return {
-                .digit_part = 0,
-                .frac_part = 0
+                .trunc_part = 0,
+                .fract_part = 0
             };
         }else{
             return depart_abs_f32(std::bit_cast<float>(unsigned_bits), precision);

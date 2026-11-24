@@ -48,8 +48,8 @@ public:
     IResult<> enable_direct_mode(const Enable en);
 private:
 
-    using Phy = InvensenseImu_Transport;
-    Phy transport_;
+    using Transport = InvensenseImu_Transport;
+    Transport transport_;
     MPU6050_Regset regs_ = {};
     iq16 acc_scaler_ = 0;
     iq16 gyr_scaler_ = 0;

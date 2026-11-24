@@ -12,7 +12,7 @@
 #include "hal/timer/bipolarity_abstract.hpp"
 #include "hal/conn/i2c/soft/soft_i2c.hpp"
 #include "hal/conn/uart/hw_singleton.hpp"
-#include "hal/gpio/gpio.hpp"
+#include "hal/gpio/pin.hpp"
 
 #include "middlewares/algebra/regions/range2.hpp"
 #include "middlewares/algebra/vectors/vec2.hpp"

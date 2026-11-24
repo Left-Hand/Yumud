@@ -76,8 +76,7 @@ IResult<> Self::init(const Config & cfg){
         res.is_err()) return res;
 
     for(size_t i = 0; i < MAX_CHANNELS; i++){
-        const auto res = set_led_current_dutycycle(std::bit_cast<hal::PinSource>(
-            hal::PinMask::from_nth(Nth(i)).to_u16()), 0);
+        const auto res = set_led_current_dutycycle(~hal::PinMask::zero(), 0);
 
         if(res.is_err()) [[unlikely]]
             return Err(res.unwrap_err());

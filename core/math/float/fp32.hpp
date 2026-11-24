@@ -1,9 +1,11 @@
 #pragma once
 
 #include <cstdint>
-#include <bit>
 #include <compare>
-#include <span>
+#include <limits>
+#include <bit>
+
+
 
 static_assert(sizeof(float) == 4);
 namespace ymd{
@@ -11,28 +13,29 @@ class OutputStream;
 
 namespace math{
 struct alignas(4) [[nodiscard]] fp32 final{
-	using Self = fp32;
 
-	uint32_t mant:23;
-	uint32_t exp:8;
-	uint32_t sign:1;
+    static constexpr uint32_t NONSIGN_MASK = 0x7fffffff;
+    static constexpr uint32_t NAN_BITS = 0x7fc00000;
+    static constexpr uint32_t INFINITY_BITS = 0x7F800000;
+
+    struct [[nodiscard]] Fields final{
+        uint32_t mant:23;
+        uint32_t exp:8;
+        uint32_t sign:1;
+    };
 
     constexpr fp32() = default;
     constexpr fp32(float fv){
 		*this = std::bit_cast<fp32>(fv);
 	}
 
-	static constexpr fp32 from_parts(const uint32_t mant, const uint32_t exp, const uint32_t sign){
-		Self self;
-		self.mant = mant;
-		self.exp = exp;
-		self.sign = sign;
-		return self;
+	static constexpr fp32 from_fields(const Fields fields) noexcept{
+        return from_bits(std::bit_cast<uint32_t>(fields));
 	}
 
-	constexpr fp32 operator -() const noexcept {
-		return Self::from_bits(this->to_bits() ^ 0x80000000);
-	}
+    constexpr Fields fields() const noexcept {
+        return std::bit_cast<Fields>(*this);
+    }
 
 	static constexpr fp32 from_bits(const uint32_t bits){
 		return fp32(std::bit_cast<float>(bits));
@@ -42,22 +45,55 @@ struct alignas(4) [[nodiscard]] fp32 final{
 		return std::bit_cast<uint32_t>(*this);
 	}
 
-	[[nodiscard]] constexpr std::partial_ordering operator <=>(const fp32 & other){
-		return float(*this) <=> float(other);
+    [[nodiscard]] constexpr fp32 zero() const noexcept {
+        return std::bit_cast<fp32>(uint32_t(0));
+    }
+
+    
+	[[nodiscard]] constexpr std::partial_ordering operator <=> (const fp32 other) const noexcept {
+        return float(*this) <=> float(other);
 	}
+
+	[[nodiscard]] constexpr bool operator == (const fp32 & other) const noexcept = default;
+
+    [[nodiscard]] constexpr std::partial_ordering compare(const fp32 other) const noexcept {
+        return *this <=> other;
+    }
+
+
+	[[nodiscard]] static consteval fp32 from_nan(){
+		return fp32::from_bits(NAN_BITS);
+	}
+
+	[[nodiscard]] static consteval fp32 from_infinity(){
+		return fp32::from_bits(INFINITY_BITS);
+	}
+
 
 	[[nodiscard]] constexpr bool is_nan() const noexcept {
-		return std::bit_cast<uint32_t>(*this) == 0x7fc00000;
+		return (std::bit_cast<uint32_t>(*this) & NONSIGN_MASK) == NAN_BITS;
 	}
 
-	[[nodiscard]] static consteval Self from_nan(){
-		return Self::from_bits(0x7fc00000);
+	[[nodiscard]] constexpr fp32 flip_sign() const noexcept {
+		return fp32::from_bits(std::bit_cast<uint32_t>(*this) ^ 0x80000000);
 	}
+
+
+	[[nodiscard]] constexpr bool is_infinity() const noexcept {
+		return (std::bit_cast<uint32_t>(*this) & NONSIGN_MASK) == INFINITY_BITS;
+	}
+
+    [[nodiscard]] constexpr bool is_special() const noexcept {
+        //keep arithmetic 'or' for branchless
+        return is_nan() | is_infinity();
+    }
 
     [[nodiscard]] explicit constexpr operator float() const noexcept {
         return std::bit_cast<float>(*this);
     }
+private:
 
+    uint32_t bits;
 };
 
 }

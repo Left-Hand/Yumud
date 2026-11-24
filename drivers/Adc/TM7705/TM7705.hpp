@@ -5,16 +5,16 @@
 #include "core/utils/Errno.hpp"
 
 #include "hal/conn/spi/spidrv.hpp"
-#include "hal/gpio/gpio.hpp"
+#include "hal/gpio/pin.hpp"
 
 namespace ymd::drivers{
 
 struct TM7705_Prelude{
-    enum class Error_Kind{
+    enum class DeviceErrorKind{
 
     };
 
-    DEF_ERROR_SUMWITH_HALERROR(Error, Error_Kind)
+    DEF_ERROR_SUMWITH_HALERROR(Error, DeviceErrorKind)
 
     using RegAddr = uint8_t;
 
@@ -69,28 +69,11 @@ struct TM7705_Regset:public TM7705_Prelude{
 };
 
 class TM7705_Transport final: public TM7705_Prelude{
-public:
-    struct Config{
-        Some<hal::Gpio *> sclk_pin;
-        Some<hal::Gpio *> dout_pin;
-        Some<hal::Gpio *> din_pin;
-        Some<hal::Gpio *> cs_pin;
-        Some<hal::Gpio *> drdy_pin;
-    };
-
-    TM7705_Transport(const Config & cfg) :
-        sclk_pin_{cfg.sclk_pin.deref()},
-        dout_pin_{cfg.dout_pin.deref()},
-        din_pin_{cfg.din_pin.deref()},
-        cs_pin_{cfg.cs_pin.deref()},
-        drdy_pin_{cfg.drdy_pin.deref()}
-        {;}
-private:
-    hal::Gpio & sclk_pin_;
-    hal::Gpio & dout_pin_;
-    hal::Gpio & din_pin_;
-    hal::Gpio & cs_pin_;
-    hal::Gpio & drdy_pin_;
+    hal::PinErased  sclk_pin_;
+    hal::PinErased  dout_pin_;
+    hal::PinErased  din_pin_;
+    hal::PinErased  cs_pin_;
+    hal::PinErased  drdy_pin_;
 
     IResult<> write_byte(uint8_t dat1);
     IResult<> read_byte(uint8_t & ret);

@@ -7,7 +7,7 @@
 
 #include "hal/analog/adc/hw_singleton.hpp"
 #include "hal/conn/uart/hw_singleton.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 #include "hal/timer/hw_singleton.hpp"
 
 #include "digipw/pwmgen/interleaved_pwmgen3.hpp"

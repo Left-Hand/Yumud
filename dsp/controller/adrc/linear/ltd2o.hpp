@@ -1,7 +1,7 @@
 #pragma once
 
 #include "dsp/controller/adrc/prelude.hpp"
-#include "core/math/mul.hpp"
+// #include "core/math/mul.hpp"
 #include "core/math/fixed/fixed.hpp"
 #include "core/math/fixed/fxmath.hpp"
 
@@ -94,36 +94,36 @@ public:
         });
     }
 
-    using State = SecondOrderState<iq16>;
-    constexpr void iterate(
-        State & state, 
-        const std::array<iq16, 2> ref
-    ) const noexcept {
+    // using State = SecondOrderState<iq16>;
+    // constexpr void iterate(
+    //     State & state, 
+    //     const std::array<iq16, 2> ref
+    // ) const noexcept {
 
-        auto & x1_now = state.x1;
-        auto & x2_now = state.x2;
+    //     auto & x1_now = state.x1;
+    //     auto & x2_now = state.x2;
 
-        // 临界二阶阻尼系统
+    //     // 临界二阶阻尼系统
         
-        // G(s) = 1 / (s ^ 2 + 2 * r * s + r ^ 2)
-        // const auto x1_now_q16 = math::fixed_downcast<16>(x1_now);
-        const auto x1_now_q16 = math::roundlsb_downcast<16>(x1_now);
+    //     // G(s) = 1 / (s ^ 2 + 2 * r * s + r ^ 2)
+    //     // const auto x1_now_q16 = math::fixed_downcast<16>(x1_now);
+    //     const auto x1_now_q16 = math::roundlsb_downcast<16>(x1_now);
 
-        [[maybe_unused]] const iq16 e1 = ref[0] - x1_now_q16;
-        [[maybe_unused]] const iq16 e2 = ref[1] - x2_now;
+    //     [[maybe_unused]] const iq16 e1 = ref[0] - x1_now_q16;
+    //     [[maybe_unused]] const iq16 e2 = ref[1] - x2_now;
 
-        x1_now = x1_now + static_cast<iiq32>(extended_mul(x2_now, dt));
-        x2_now = x2_now + math::roundlsb_downcast<16>(
-            extended_mul(iq16(2 * e2), r_dt) 
-            + extended_mul(iq16(e1), r2_dt));
-    }
+    //     x1_now = x1_now + static_cast<iiq32>(extended_mul(x2_now, dt));
+    //     x2_now = x2_now + math::roundlsb_downcast<16>(
+    //         extended_mul(iq16(2 * e2), r_dt) 
+    //         + extended_mul(iq16(e1), r2_dt));
+    // }
 
-    friend OutputStream & operator<<(OutputStream & os, const Self & self){
-        return os << os.field("dt")(self.dt) << os.splitter() 
-            << os.field("two_inv_r")(self.two_inv_r) << os.splitter()
-            << os.field("r_dt")(self.r_dt) << os.splitter()
-            << os.field("r2_dt")(self.r2_dt);
-    }
+    // friend OutputStream & operator<<(OutputStream & os, const Self & self){
+    //     return os << os.field("dt")(self.dt) << os.splitter() 
+    //         << os.field("two_inv_r")(self.two_inv_r) << os.splitter()
+    //         << os.field("r_dt")(self.r_dt) << os.splitter()
+    //         << os.field("r2_dt")(self.r2_dt);
+    // }
 
 };
 

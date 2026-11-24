@@ -1,7 +1,6 @@
 #pragma once
 
 #include "core/math/fixed/fixed.hpp"
-#include "core/math/rotate.hpp"
 
 namespace ymd::dsp{
 

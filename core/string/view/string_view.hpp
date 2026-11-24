@@ -2,8 +2,8 @@
 
 #include "core/utils/hash_func.hpp"
 #include "core/utils/option.hpp"
-#include <cstring>
 #include "core/string/utils/c_style/strnlen.hpp"
+#include "core/string/utils/compare.hpp"
 
 namespace ymd{
 
@@ -21,7 +21,7 @@ public:
 
     //从不原始c字符串构造考虑到不带尾0的攻击 只能在编译期使用 运行期使用from_cstr
     consteval StringView(const char * p_chars) noexcept: 
-        p_str_(p_chars), length_((p_chars != nullptr) ? strlen(p_chars) : 0) {}
+        p_str_(p_chars), length_((p_chars != nullptr) ? str::strnlen_from_left(p_chars, SIZE_MAX) : 0) {}
 
     constexpr StringView(const char * p_chars, size_t size) noexcept: 
         p_str_(p_chars), length_(size) {}
@@ -40,13 +40,13 @@ public:
         const char * p_chars, 
         size_t max_size = std::dynamic_extent
     ) noexcept{
-        const size_t size = (p_chars != nullptr) ? str::strnlen_from_left(p_chars, max_size) : 0;
+        const size_t size = str::strnlen_from_left(p_chars, max_size);
         return StringView(p_chars, size);
     }
 
     template<size_t N>
     constexpr StringView(const char (&str)[N]) noexcept:
-        p_str_(str), length_(strnlen(str, N)){}
+        p_str_(str), length_(str::strnlen_from_left(str, N)){}
 
     constexpr StringView(const StringView & other) noexcept: 
         p_str_(other.p_str_), length_(other.length_){;}
@@ -70,12 +70,7 @@ public:
 
         if(length_ != other.length_) return false;
 
-        #pragma GCC unroll 4
-        for(size_t i = 0; i < length_; i++){
-            if(p_str_[i] != other.p_str_[i]) return false;
-        }
-
-        return true;
+        return str::is_equal(data(), other.data(), length_);
     }
 
     [[nodiscard]] constexpr bool equals(const StringView other) const noexcept{ 
@@ -183,9 +178,7 @@ public:
         return trim_withfn(is_ascii_whitespace);
     }
 
-    [[nodiscard]] constexpr explicit operator std::string_view() const noexcept{
-        return std::string_view(p_str_, length_);
-    }
+
 
     [[nodiscard]] std::span<const uint8_t> as_bytes() const noexcept{
         return std::span<const uint8_t>(reinterpret_cast<const uint8_t *>(p_str_), length_);
@@ -194,15 +187,21 @@ public:
     [[nodiscard]] std::span<const unsigned char> as_uchars() const noexcept{
         return std::span<const unsigned char>(reinterpret_cast<const unsigned char *>(p_str_), length_);
     }
-
+    
     [[nodiscard]] constexpr std::span<const char> chars() const noexcept{
         return std::span<const char>(p_str_, length_);
     }
-private:
-    const char * p_str_;
-    size_t length_;
 
-    static constexpr bool is_ascii_whitespace(char ch) noexcept{ 
+    [[nodiscard]] constexpr explicit operator std::string_view() const noexcept{
+        return std::string_view(p_str_, length_);
+    }
+
+    [[nodiscard]] constexpr std::string_view to_std() const noexcept{
+        return std::string_view(p_str_, length_);
+    }
+
+    __attribute__((__always_inline__))
+    static inline constexpr bool is_ascii_whitespace(char ch) noexcept{ 
         // https://doc.rust-lang.org/std/primitive.u8.html#method.is_ascii_whitespace
 
         // Checks if the value is an ASCII whitespace character: U+0020 SPACE, 
@@ -219,6 +218,11 @@ private:
                 return false;
         }
     }
+private:
+    const char * p_str_;
+    size_t length_;
+
+
 
 };
 

@@ -11,8 +11,8 @@ public:
         Header1,
         Header2,
         Header3,
-        WaitingLen0,
-        WaitingLen1,
+        AwaitingLen0,
+        AwaitingLen1,
         Remaining
     };
 

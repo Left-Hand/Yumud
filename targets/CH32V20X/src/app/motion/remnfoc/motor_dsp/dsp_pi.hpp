@@ -24,8 +24,8 @@ struct [[nodiscard]] PiCofficients {
 struct LrSeriesCurrentRegulatorConfig{
     uint32_t fs;                 // 采样频率 (Hz)
     uint32_t fc;                 // 截止频率/带宽 (Hz)
-    iq20 phase_inductance_mh;        // 相电感 (mH)
-    iq20 phase_resistance_ohm;        // 相电阻 (Ω)
+    iq20 phase_inductor_mh;        // 相电感 (mH)
+    iq20 phase_resistor_ohm;        // 相电阻 (Ω)
 
     [[nodiscard]] constexpr Result<PiCofficients, StringView> 
     try_into_precomputed() const noexcept {
@@ -50,8 +50,8 @@ struct LrSeriesCurrentRegulatorConfig{
         const auto norm_omega = uq32::from_bits(TAU_SCALE_NUM * fc) 
             / uq32::from_bits(TAU_SCALE_DEN * self.fs);
 
-        coeffs.kp = self.phase_inductance_mh * factor;
-        coeffs.ki_discrete = self.phase_resistance_ohm * norm_omega;                                    
+        coeffs.kp = self.phase_inductor_mh * factor;
+        coeffs.ki_discrete = self.phase_resistor_ohm * norm_omega;                                    
         return Ok(coeffs);
     }
 };

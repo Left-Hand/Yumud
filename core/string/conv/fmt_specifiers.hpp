@@ -2,10 +2,11 @@
 
 #include <cstdint>
 #include <cstddef>
+#include <string_view>
 
 #include "core/utils/Option.hpp"
 
-namespace ymd::fmt_specifiers{
+namespace ymd::fmt::specifiers{
 
 // Format specifiers matching std::println/std::format syntax
 // Grammar: [[fill]align][sign][#][0][width][,][.precision][type]
@@ -17,17 +18,46 @@ namespace ymd::fmt_specifiers{
 // - '#': alternate form (0x/0o/0b prefix, trailing decimal point)
 // - '0': zero padding (numeric types only)
 // - width: minimum field width
-// - ',': thousands separator (integers only)
 // - precision: decimal places (floats) or max length (strings)
-// - type: 'b'/'o'/'d'/'x'/'X' (int), 'f'/'e'/'g'/'a' (float), 's' (string), 'c' (char), 'p' (pointer)
+// - type: 'b'/'o'/'d'/'x'/'X' (int), 'f'/'e'/'g'/'a' (float)
+
+// - **填充字符与对齐方式（[fill][align]）**  
+// 若字符串至少包含两个字符，则检查第二个字符是否为有效的对齐符号（`<`、`>`、`^` 或 `=`）。  
+// 如果是，则将第一个字符视为填充字符（fill），第二个字符决定对齐方式，并消耗这两个字符。  
+
+// - **单独的对齐符号（align）**  
+// 若尚未设置对齐方式（即仍为默认值），且当前仍有剩余字符，则尝试将当前字符作为对齐符号解析。  
+// 若成功，则设置对齐方式，并消耗该字符。
+
+// - **符号显示策略（sign）**  
+// 若当前位置存在字符且为 `+`、`-` 或空格 `' '`，则将其解释为符号显示规则：  
+// - `+` 表示总是显示正负号，  
+// - `-` 表示仅负数显示符号，  
+// - 空格表示正数前加空格、负数显示负号。  
+// 解析后消耗该字符。
+
+// - **替代形式标志（#）**  
+// 若当前字符是 `#`，则启用“替代形式”：例如整数输出时添加 `0x`、`0o`、`0b` 前缀，浮点数保留小数点等。  
+// 解析后消耗该字符。
+
+// - **零填充标志（0）**  
+// 若当前字符是 `0`，且尚未显式指定对齐方式（即对齐仍为默认），则启用零填充（zero padding）。  
+// 注意：一旦用户已写出对齐符号（如 `<`），则 `0` 不再表示零填充，而会被后续当作宽度的一部分处理。  
+// 若条件满足，则消耗该字符。
+
+// - **最小字段宽度（width）**  
+// 从当前位置开始，连续读取十进制数字字符，将其组合成一个整数，作为最小输出宽度。  
+// 每读取一个数字字符，游标前移一位，直到遇到非数字字符或字符串结束。
+
 
 struct [[nodiscard]] Alignment final{
     enum class [[nodiscard]] Kind:uint8_t{
-        Default = 0,
+        NotSet,
         Left,
         Right,
         Center,
-        SignAware,
+        Default = NotSet,
+        Scattered = NotSet
     };
 
     using enum Kind;
@@ -47,21 +77,40 @@ struct [[nodiscard]] Alignment final{
             case '^':
                 kind = Kind::Center;
                 break;
-            case '=':
-                kind = Kind::SignAware;
-                break;
         }
 
         return Some(Alignment{kind});
     }
+
+    [[nodiscard]] static constexpr char conv_char(Kind k) noexcept {
+        switch(k){
+            case Kind::Left:   return '<';
+            case Kind::Right:  return '>';
+            case Kind::Center: return '^';
+            case Kind::NotSet:
+            default:
+                return '\0'; // 调用方应先检查 NotSet，不应把此值写入缓冲区
+        }
+    }
+
+    [[nodiscard]] constexpr char to_char() const noexcept {
+        return conv_char(kind);
+    }
+
+    [[nodiscard]] constexpr bool is_set() const noexcept {
+        return kind != Kind::NotSet;
+    }
 };
+
+static_assert(Alignment::try_from_char('<').unwrap().kind == Alignment::Kind::Left);
+static_assert(Alignment::try_from_char('>').unwrap().kind == Alignment::Kind::Right);
 
 struct [[nodiscard]] Signment final{
     enum class [[nodiscard]] Kind:uint8_t{
-        Default = 0,
-        Always,       // '+'
         NegativeOnly, // '-'
+        PositiveExplicit,       // '+'
         Space,        // ' '
+        Default = NegativeOnly,
     };
 
     using enum Kind;
@@ -73,7 +122,7 @@ struct [[nodiscard]] Signment final{
         switch(c){
             default: return None;
             case '+':
-                kind = Kind::Always;
+                kind = Kind::PositiveExplicit;
                 break;
             case '-':
                 kind = Kind::NegativeOnly;
@@ -85,87 +134,90 @@ struct [[nodiscard]] Signment final{
 
         return Some(Signment{kind});
     }
-};
 
-struct [[nodiscard]] IntRadix final{
-    enum class [[nodiscard]] Kind:uint8_t{
-        Default = 0, // decimal
-        Binary,      // 'b'
-        Octal,       // 'o'
-        Decimal,     // 'd'
-        HexLower,    // 'x'
-        HexUpper,    // 'X'
-        Char,        // 'c'
-    };
-
-    using enum Kind;
-
-    Kind kind;
-
-    static constexpr Option<IntRadix> try_from_char(const char c){
-        Kind kind;
-        switch(c){
-            default: return None;
-            case 'b':
-                kind = Kind::Binary;
-                break;
-            case 'o':
-                kind = Kind::Octal;
-                break;
-            case 'd':
-                kind = Kind::Decimal;
-                break;
-            case 'x':
-                kind = Kind::HexLower;
-                break;
-            case 'X':
-                kind = Kind::HexUpper;
-                break;
-            case 'c':
-                kind = Kind::Char;
-                break;
+    // 新增：枚举 -> 字符
+    [[nodiscard]] static constexpr char conv_char(Kind k) noexcept {
+        switch(k){
+            case Kind::NegativeOnly:     return '\0';
+            case Kind::PositiveExplicit: return '+';
+            case Kind::Space:            return ' ';
         }
-
-        return Some(IntRadix{kind});
+        __builtin_unreachable();
     }
 };
 
-struct [[nodiscard]] FloatingType final{
+
+struct [[nodiscard]] FloatingOwnSpecifier final{
     enum class [[nodiscard]] Kind:uint8_t{
-        Default = 0, // fixed
-        Fixed,       // 'f'
         Scientific,  // 'e'
-        Adaptive,    // 'g'
-        Hexadecimal, // 'a'
+        ScientificUpper,  // 'E'
+        fittest,    // 'g'
+        fittestUpper,
+        Fixed,       // 'f'
+
+        Default = Fixed, // fixed
     };
 
     using enum Kind;
 
     Kind kind;
 
-    static constexpr Option<FloatingType> try_from_char(const char c){
-        Kind kind;
+    static constexpr Option<FloatingOwnSpecifier> try_from_char(const char c){
         switch(c){
-            default: return None;
-            case 'f':
-                kind = Kind::Fixed;
-                break;
             case 'e':
-                kind = Kind::Scientific;
+                return Some(FloatingOwnSpecifier{Kind::Scientific});
+                break;
+            case 'E':
+                return Some(FloatingOwnSpecifier{Kind::ScientificUpper});
                 break;
             case 'g':
-                kind = Kind::Adaptive;
+                return Some(FloatingOwnSpecifier{Kind::fittest});
                 break;
-            case 'a':
-                kind = Kind::Hexadecimal;
+            case 'G':
+                return Some(FloatingOwnSpecifier{Kind::fittestUpper});
+                break;
+            case 'f':
+                return Some(FloatingOwnSpecifier{Kind::Fixed});
                 break;
         }
 
-        return Some(FloatingType{kind});
+        return None;
+    }
+    [[nodiscard]] constexpr char to_char() const noexcept{
+        switch(kind){
+
+            case Kind::Scientific: 
+                return 'e';
+            case Kind::ScientificUpper: 
+                return 'E';
+            case Kind::fittest: 
+                return 'g';
+            case Kind::fittestUpper: 
+                return 'G';
+            case Kind::Fixed: 
+                return 'f';
+        }
+        return '\0';
+    }
+
+    [[nodiscard]] constexpr bool is_upper() const noexcept{
+        switch(kind){
+            case Kind::Fixed: 
+                return false;
+            case Kind::Scientific: 
+                return false;
+            case Kind::ScientificUpper: 
+                return true;
+            case Kind::fittest: 
+                return false;
+            case Kind::fittestUpper: 
+                return true;
+        }
+        return false;
     }
 };
 
-struct [[nodiscard]] BoolType final{
+struct [[nodiscard]] BoolOwnSpecifier final{
     enum class [[nodiscard]] Kind:uint8_t{
         Numeric = 0, // '0'/'1'
         Text,        // 's' -> "true"/"false"
@@ -175,98 +227,123 @@ struct [[nodiscard]] BoolType final{
 
     Kind kind;
 
-    static constexpr Option<BoolType> try_from_char(const char c){
-        if(c == 's') return Some(BoolType{Kind::Text});
+    static constexpr Option<BoolOwnSpecifier> try_from_char(const char c){
+        if(c == 's') return Some(BoolOwnSpecifier{Kind::Text});
         return None;
     }
 };
 
 
-struct [[nodiscard]] alignas(4) CommonSpecifier final {
+struct [[nodiscard]] CommonSpecifier final {
+    using Self = CommonSpecifier;
 
-    Alignment::Kind align_kind:3;
 
-    Signment::Kind sign_kind:2;
 
-    // '0' flag: zero padding (only valid with numeric types)
-    uint8_t zero_padding_flag:1;
+    using Bits = uint32_t;
 
-    // ',' flag: thousands separator for integers
-    uint8_t has_thousands_separator:1;
+    struct [[nodiscard]] alignas(4) Fields final{
 
-    // '#' flag: alternate form (0x/0o/0b prefix for ints, trailing decimal point for floats)
-    uint8_t explicit_alternate:1;
 
+        Signment::Kind sign_kind:2;
+
+        Alignment::Kind align_kind:2;
+
+
+        // '0' flag: zero padding (only valid with numeric types)
+        uint8_t zero_padding_flag:1;
+
+
+        // '#' flag: alternate form (0x/0o/0b prefix for ints, trailing decimal point for floats)
+        uint8_t alternate:1;
+
+        uint8_t upper : 1;
+
+        
+        // minimum field width, 0 = no padding
+        uint8_t width ;
+
+        uint8_t pad_char;
+
+        uint8_t precision;
+
+        static constexpr Fields from_default() {
+            return std::bit_cast<Fields>(Bits(0));
+        }
+    };
     
-    uint8_t fill;
+    Fields fields_;
+    __attribute__((always_inline))
+    constexpr Fields fields() const noexcept {
+        return fields_;
+    }
     
-    // minimum field width, 0 = no padding
-    uint16_t width;
-
-
-    static constexpr CommonSpecifier from_default() {
-        CommonSpecifier self;
-        self.align_kind = Alignment::Kind::Default;
-        self.sign_kind = Signment::Kind::Default;
-
-        self.zero_padding_flag = false;
-        self.has_thousands_separator = false;
-        self.explicit_alternate = false;
-        self.fill = ' ';
-        self.width = 0;
-        return self;
+    __attribute__((always_inline))
+    [[nodiscard]] constexpr uint8_t width() const noexcept{
+        return fields().width;
+    }
+    
+    __attribute__((always_inline))
+    [[nodiscard]] constexpr auto alternate() const noexcept{
+        return fields().alternate;
     }
 
-    [[nodiscard]] constexpr const char* parse_own_specified(std::string_view str) {
-        // - **填充字符与对齐方式（[fill][align]）**  
-        // 若字符串至少包含两个字符，则检查第二个字符是否为有效的对齐符号（`<`、`>`、`^` 或 `=`）。  
-        // 如果是，则将第一个字符视为填充字符（fill），第二个字符决定对齐方式，并消耗这两个字符。  
+    __attribute__((always_inline))
+    [[nodiscard]] constexpr auto precision() const noexcept{
+        return fields().precision;
+    }
+    
+    __attribute__((always_inline))
+    [[nodiscard]] constexpr auto zero_padding_flag() const noexcept{
+        return fields().zero_padding_flag;
+    }
 
-        // - **单独的对齐符号（align）**  
-        // 若尚未设置对齐方式（即仍为默认值），且当前仍有剩余字符，则尝试将当前字符作为对齐符号解析。  
-        // 若成功，则设置对齐方式，并消耗该字符。
+    __attribute__((always_inline))
+    [[nodiscard]] constexpr auto pad_char() const noexcept{
+        return fields().pad_char;
+    }
+    
+    __attribute__((always_inline))
+    [[nodiscard]] constexpr auto upper() const noexcept{
+        return fields().upper;
+    }
+    
+    __attribute__((always_inline))
+    [[nodiscard]] constexpr auto sign_kind() const noexcept{
+        return fields().sign_kind;
+    }
+    
+    __attribute__((always_inline))
+    [[nodiscard]] constexpr auto align_kind() const noexcept{
+        return fields().align_kind;
+    }
 
-        // - **符号显示策略（sign）**  
-        // 若当前位置存在字符且为 `+`、`-` 或空格 `' '`，则将其解释为符号显示规则：  
-        // - `+` 表示总是显示正负号，  
-        // - `-` 表示仅负数显示符号，  
-        // - 空格表示正数前加空格、负数显示负号。  
-        // 解析后消耗该字符。
+    __attribute__((always_inline))
+    static constexpr Self from_default() noexcept {
+        return std::bit_cast<Self>(Bits(0));
+    }
 
-        // - **替代形式标志（#）**  
-        // 若当前字符是 `#`，则启用“替代形式”：例如整数输出时添加 `0x`、`0o`、`0b` 前缀，浮点数保留小数点等。  
-        // 解析后消耗该字符。
-
-        // - **零填充标志（0）**  
-        // 若当前字符是 `0`，且尚未显式指定对齐方式（即对齐仍为默认），则启用零填充（zero padding）。  
-        // 注意：一旦用户已写出对齐符号（如 `<`），则 `0` 不再表示零填充，而会被后续当作宽度的一部分处理。  
-        // 若条件满足，则消耗该字符。
-
-        // - **最小字段宽度（width）**  
-        // 从当前位置开始，连续读取十进制数字字符，将其组合成一个整数，作为最小输出宽度。  
-        // 每读取一个数字字符，游标前移一位，直到遇到非数字字符或字符串结束。
-
-        // - **千位分隔符标志（,）**  
-        // 若当前字符是 `,`，则启用千位分隔符（仅适用于整数类型）。  
-        // 解析后消耗该字符。
-
-        auto& self = *this;
-        const char* cursor = str.data();
-        const char* end = str.end();
+    [[nodiscard]] constexpr const char* parse_own_specified(
+        this Self & self, 
+        const char * __restrict begin, 
+        const size_t length
+    ) noexcept {
+        const auto end = begin + length;
+        const char* __restrict cursor = begin;
+        Fields fields = Fields::from_default();
 
         // Step 1: Parse [[fill]align]
         if (cursor + 1 < end) {
             Alignment::try_from_char(*(cursor + 1)).inspect([&](auto align) {
-                self.fill = *cursor;
-                self.align_kind = align.kind;
+                fields.pad_char = *cursor;
+                fields.align_kind = align.kind;
                 cursor += 2;
             });
         }
 
         // If no fill+align found, check for align-only
-        if (self.align_kind == Alignment::Kind::Default and cursor < end) {
+        if (fields.align_kind == Alignment::Kind::NotSet and cursor < end) {
             Alignment::try_from_char(*cursor).inspect([&](auto align) {
-                self.align_kind = align.kind;
+                fields.align_kind = align.kind;
                 cursor += 1;
             });
         }
@@ -274,285 +351,142 @@ struct [[nodiscard]] alignas(4) CommonSpecifier final {
         // Step 2: Parse [sign]
         if (cursor < end) {
             Signment::try_from_char(*cursor).inspect([&](auto slgn) {
-                self.sign_kind = slgn.kind;
+                fields.sign_kind = slgn.kind;
                 cursor += 1;
             });
         }
 
         // Step 3: Parse [#] flag
         if (cursor < end and *cursor == '#') {
-            self.explicit_alternate = true;
+            fields.alternate = true;
             cursor += 1;
         }
 
-        // Step 4: Parse [0] flag (only valid without explicit align)
-        if (cursor < end and *cursor == '0' and self.align_kind == Alignment::Kind::Default) {
-            self.zero_padding_flag = true;
+        // Step 4: Parse [0] flag
+        if (cursor < end and *cursor == '0') {
+            fields.zero_padding_flag = true;
             cursor += 1;
         }
 
         // Step 5: Parse [width]
-        while (cursor < end and *cursor >= '0' and *cursor <= '9') {
-            self.width = self.width * 10 + (*cursor - '0');
+        while (cursor < end) {
+            const char chr = *cursor;
+            if(chr < '0' || chr > '9') break;
+            fields.width = fields.width * 10 + (chr - '0');
             cursor += 1;
         }
 
-        // Step 6: Parse [,] flag
-        if (cursor < end and *cursor == ',') {
-            self.has_thousands_separator = true;
-            cursor += 1;
+        if(cursor < end and *cursor == '.'){
+            cursor++;
+            uint8_t prec = 0;
+            while(cursor < end and *cursor >= '0' and *cursor <= '9'){
+                prec = prec * 10 + (*cursor - '0');
+                cursor++;
+            }
+            fields.precision = prec;
+        }
+
+        self.fields_ = fields;
+
+        return cursor;
+    }
+
+
+    //返回编码后的游标位置，可用空间不足返回nullptr
+    constexpr char * serialize_minimize_str(
+        this const Self & self, 
+        char * __restrict begin, 
+        const size_t capacity
+    ) noexcept {
+        char * __restrict cursor = begin;
+        const char * __restrict const end = begin + capacity;
+
+        // 小工具：写入一个字符，失败返回 false
+        auto put = [&](char c) -> bool {
+            if (cursor >= end) return false;
+            *cursor++ = c;
+            return true;
+        };
+
+        // 小工具：写入一个非负整数（十进制），失败返回 false
+        auto put_uint = [&](size_t value) -> bool {
+            char buf[20];
+            size_t n = 0;
+            if (value == 0) {
+                buf[n++] = '0';
+            } else {
+                while (value > 0) {
+                    buf[n++] = static_cast<char>('0' + (value % 10));
+                    value /= 10;
+                }
+            }
+            // 逆序写出
+            while (n > 0) {
+                if (!put(buf[--n])) return false;
+            }
+            return true;
+        };
+
+        const auto & f = self.fields_;
+
+        // Step 1: [fill]align
+        // 只有当 align 被设置时才需要输出；fill 只有在非默认（空格）时才需要输出
+        if (f.align_kind != Alignment::Kind::NotSet) {
+            // 若填充字符不是默认空格，则必须先写填充字符
+            if (f.pad_char != ' ') {
+                if (!put(f.pad_char)) return nullptr;
+            }
+            if (!put(Alignment::conv_char(f.align_kind))) return nullptr;
+        }
+
+        // Step 2: [sign]
+        if (f.sign_kind != Signment::Kind::NegativeOnly) {
+            if (!put(Signment::conv_char(f.sign_kind))) return nullptr;
+        }
+
+        // Step 3: [#]
+        if (f.alternate) {
+            if (!put('#')) return nullptr;
+        }
+
+        // Step 4: [0]
+        if (f.zero_padding_flag) {
+            if (!put('0')) return nullptr;
+        }
+
+        // Step 5: [width]
+        if (f.width > 0) {
+            if (!put_uint(static_cast<size_t>(f.width))) return nullptr;
+        }
+
+        // Step 6: [.precision]
+        if (f.precision != 0) {
+            if (!put('.')) return nullptr;
+            if (!put_uint(static_cast<size_t>(f.precision))) return nullptr;
         }
 
         return cursor;
     }
 
-    static constexpr CommonSpecifier from_str(std::string_view str){
+    static constexpr Self from_str(std::string_view str){
         auto self = from_default();
-        [[maybe_unused]] auto end = self.parse_own_specified(str);
+        (void)self.parse_own_specified(str.begin(), str.size());
         return self;
+    }
+
+    static constexpr std::pair<Self, char> from_typed_str(std::string_view str){
+        auto self = from_default();
+        char type = '\0';
+        const auto end = str.end();
+        auto cursor = str.begin();
+        cursor = self.parse_own_specified(cursor, str.size());
+        if(cursor != end) type = *cursor;
+        return {self, type};
     }
 };
 
-static_assert(sizeof(CommonSpecifier) == 4);
-static_assert(CommonSpecifier::from_str("<").align_kind == Alignment::Kind::Left);
-static_assert(CommonSpecifier::from_str(">").align_kind == Alignment::Kind::Right);
-
-struct [[nodiscard]] IntSpecifier final {
-    CommonSpecifier super;
-
-    IntRadix::Kind radix_kind;
-
-    static constexpr IntSpecifier from_default() {
-        return {
-            .super = CommonSpecifier::from_default(),
-            .radix_kind = IntRadix::Kind::Default
-        };
-    }
-
-    [[nodiscard]] constexpr const char * parse_own_specified(std::string_view str){
-        auto & self = *this;
-        auto begin = str.data();
-        auto end = str.data() + str.size();
-
-        // Parse [radix_kind]
-        if(begin < end){
-            IntRadix::try_from_char(*begin).inspect([&](auto int_radix){
-                self.radix_kind = int_radix.kind;
-                begin++;
-            });
-        }
-
-        return begin;
-    }
-
-    static constexpr IntSpecifier from_str(std::string_view str){
-        auto self = from_default();
-        auto begin = str.data();
-        auto end = str.data() + str.size();
-
-        begin = self.super.parse_own_specified({begin, end});
-        begin = self.parse_own_specified({begin, end});
-
-        return self;
-    }
-};
-
-struct [[nodiscard]] FloatingSpecifier final {
-    CommonSpecifier super;
-
-    FloatingType::Kind type;
-
-    // decimal places (f/e) or significant digits (g)
-    // 255 = default (6)
-    uint8_t precision;
-
-    static constexpr FloatingSpecifier from_default() {
-        return {
-            .super = CommonSpecifier::from_default(),
-            .type = FloatingType::Kind::Default,
-            .precision = 255
-        };
-    }
-
-    [[nodiscard]] constexpr const char * parse_own_specified(std::string_view str){
-        auto & self = *this;
-        auto begin = str.data();
-        auto end = str.data() + str.size();
-
-        // Parse [.precision]
-        if(begin < end and *begin == '.'){
-            begin++;
-            uint8_t prec = 0;
-            while(begin < end and *begin >= '0' and *begin <= '9'){
-                prec = prec * 10 + (*begin - '0');
-                begin++;
-            }
-            self.precision = prec;
-        }
-
-        // Parse [type]
-        if(begin < end){
-            FloatingType::try_from_char(*begin).inspect([&](auto float_type){
-                self.type = float_type.kind;
-                begin++;
-            });
-        }
-
-        return begin;
-    }
-
-    static constexpr FloatingSpecifier from_str(std::string_view str){
-        auto self = from_default();
-        auto begin = str.data();
-        auto end = str.data() + str.size();
-
-        begin = self.super.parse_own_specified({begin, end});
-        begin = self.parse_own_specified({begin, end});
-
-        return self;
-    }
-};
-
-struct [[nodiscard]] StringSpecifier final {
-    CommonSpecifier super;
-
-    // maximum length for string output
-    // 255 = no limit
-    uint8_t precision;
-
-    static constexpr StringSpecifier from_default() {
-        return {
-            .super = CommonSpecifier::from_default(),
-            .precision = 255
-        };
-    }
-
-    [[nodiscard]] constexpr const char * parse_own_specified(std::string_view str){
-        auto & self = *this;
-        auto begin = str.data();
-        auto end = str.data() + str.size();
-
-        // Parse [.precision]
-        if(begin < end and *begin == '.'){
-            begin++;
-            uint8_t prec = 0;
-            while(begin < end and *begin >= '0' and *begin <= '9'){
-                prec = prec * 10 + (*begin - '0');
-                begin++;
-            }
-            self.precision = prec;
-        }
-
-        return begin;
-    }
-
-    static constexpr StringSpecifier from_str(std::string_view str){
-        auto self = from_default();
-        auto begin = str.data();
-        auto end = str.data() + str.size();
-
-        begin = self.super.parse_own_specified({begin, end});
-        begin = self.parse_own_specified({begin, end});
-
-        return self;
-    }
-};
-
-struct [[nodiscard]] CharSpecifier final {
-    CommonSpecifier super;
-
-    static constexpr CharSpecifier from_default() {
-        return {
-            .super = CommonSpecifier::from_default()
-        };
-    }
-
-    [[nodiscard]] constexpr const char * parse_own_specified(std::string_view str){
-        // CharSpecifier has no additional specifiers beyond CommonSpecifier
-        return str.data();
-    }
-
-    static constexpr CharSpecifier from_str(std::string_view str){
-        auto self = from_default();
-        auto begin = str.data();
-        auto end = str.data() + str.size();
-
-        begin = self.super.parse_own_specified({begin, end});
-        begin = self.parse_own_specified({begin, end});
-
-        return self;
-    }
-};
-
-struct [[nodiscard]] PointerSpecifier final {
-    CommonSpecifier super;
-
-    // pointer always formatted as hexadecimal
-    // only supports fill/align/width from CommonSpecifier
-
-    static constexpr PointerSpecifier from_default() {
-        return {
-            .super = CommonSpecifier::from_default()
-        };
-    }
-
-    [[nodiscard]] constexpr const char * parse_own_specified(std::string_view str){
-        // PointerSpecifier has no additional specifiers beyond CommonSpecifier
-        return str.data();
-    }
-
-    static constexpr PointerSpecifier from_str(std::string_view str){
-        auto self = from_default();
-        auto begin = str.data();
-        auto end = str.data() + str.size();
-
-        begin = self.super.parse_own_specified({begin, end});
-        begin = self.parse_own_specified({begin, end});
-
-        return self;
-    }
-};
-
-struct [[nodiscard]] BoolSpecifier final {
-    CommonSpecifier super;
-
-    BoolType::Kind type;
-
-    static constexpr BoolSpecifier from_default() {
-        return {
-            .super = CommonSpecifier::from_default(),
-            .type = BoolType::Kind::Numeric
-        };
-    }
-
-    [[nodiscard]] constexpr const char * parse_own_specified(std::string_view str){
-        auto & self = *this;
-        auto begin = str.data();
-        auto end = str.data() + str.size();
-
-        // Parse [type] ('s' for text format)
-        if(begin < end){
-            BoolType::try_from_char(*begin).inspect([&](auto bool_type){
-                self.type = bool_type.kind;
-                begin++;
-            });
-        }
-
-        return begin;
-    }
-
-    static constexpr BoolSpecifier from_str(std::string_view str){
-        auto self = from_default();
-        auto begin = str.data();
-        auto end = str.data() + str.size();
-
-        begin = self.super.parse_own_specified({begin, end});
-        begin = self.parse_own_specified({begin, end});
-
-        return self;
-    }
-};
-
+static_assert(CommonSpecifier::from_str("<").align_kind() == Alignment::Kind::Left);
+static_assert(CommonSpecifier::from_str(">").align_kind() == Alignment::Kind::Right);
 
 
 }

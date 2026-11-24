@@ -9,7 +9,7 @@
 
 namespace ymd {
 
-class AsciiString {
+class [[nodiscard]] AsciiString final{
 public:
     // Iterator implementation
     class iterator {
@@ -54,7 +54,6 @@ public:
 
     // Constructors
     constexpr explicit AsciiString() : length_(0), is_sso_(true) {
-        sso_buffer[0] = '\0';
     }
 
     explicit AsciiString(const char* str) {
@@ -93,7 +92,6 @@ public:
         
         other.length_ = 0;
         other.is_sso_ = true;
-        other.sso_buffer[0] = '\0';
     }
 
     ~AsciiString() {
@@ -131,18 +129,9 @@ public:
             
             other.length_ = 0;
             other.is_sso_ = true;
-            other.sso_buffer[0] = '\0';
         }
         return *this;
     }
-
-    // Example additions:
-    constexpr bool operator==(const AsciiString& other) const noexcept {
-        if(length_ != other.length_) [[likely]] 
-            return false;
-        return std::memcmp(c_str(), other.c_str(), length_) == 0;
-    }
-
     
     constexpr const_iterator begin() const noexcept {
         return const_iterator{is_sso_ ? sso_buffer : dynamic_data->data};}
@@ -162,10 +151,6 @@ public:
 
     constexpr const char& operator[](size_t index) const noexcept {
         return is_sso_ ? sso_buffer[index] : dynamic_data->data[index];
-    }
-
-    constexpr const char* c_str() const noexcept {
-        return is_sso_ ? sso_buffer : dynamic_data->data;
     }
 
     constexpr size_t size() const noexcept { return length_; }

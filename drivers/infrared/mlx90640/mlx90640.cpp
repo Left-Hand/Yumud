@@ -16,7 +16,7 @@
  */
 #include "mlx90640.hpp"
 #include <algorithm>
-#include <math.h>
+#include "math_port.hpp"
 
 using namespace ymd;
 
@@ -106,20 +106,6 @@ static constexpr float VCC_VOLTAGE = 3.3f;
 static constexpr float SCALEALPHA = 0.000001f;
 static constexpr float ABSOLUTE_ZERO = 273.15f;
 
-// #define POW2(x) pow(2, (double)x) 
-
-// template<std::floating T>
-static inline float POW2(const float in){
-    return pow(2,in);
-}
-
-// template<std::unsigned_integral T>
-// // static constexpr inline int POW2(const T in){
-// inline int POW2(const T in){
-//     // if(in > 30) DEBUG_PRINTLN(in);
-//     // return 1 << in;
-//     return pow(2, in);
-// }
 
 
 
@@ -130,7 +116,7 @@ static float get_vdd(const uint16_t *frameData, const MLX90640_Coeffs *params){
     uint16_t resolutionRAM;  
     
     resolutionRAM = (frameData[832] & ~CTRL_RESOLUTION_MASK) >> CTRL_RESOLUTION_SHIFT;   
-    resolutionCorrection = static_cast<float>(POW2(params->resolutionEE)) / POW2(resolutionRAM);
+    resolutionCorrection = static_cast<float>(math_port::pow2(params->resolutionEE)) / math_port::pow2(resolutionRAM);
     vdd = (resolutionCorrection * (int16_t)frameData[810] - params->vdd25) / params->kVdd + VCC_VOLTAGE;
     
     return vdd;
@@ -237,7 +223,7 @@ static void ExtractPTATParameters(const uint16_t *eeData, MLX90640_Coeffs *mlx90
     
     vPTAT25 = eeData[49];
     
-    alphaPTAT = (eeData[16] & 0xf000) / static_cast<float>(POW2(14u)) + 8.0f;
+    alphaPTAT = (eeData[16] & 0xf000) / static_cast<float>(math_port::pow2(14u)) + 8.0f;
     
     mlx90640->KvPTAT = KvPTAT;
     mlx90640->KtPTAT = KtPTAT;    
@@ -369,7 +355,7 @@ static void ExtractAlphaParameters(const uint16_t *eeData, MLX90640_Coeffs *mlx9
             }
             alphaTemp[p] = alphaTemp[p]*(1 << accRemScale);
             alphaTemp[p] = (alphaRef + (accRow[i] << accRowScale) + (accColumn[j] << accColumnScale) + alphaTemp[p]);
-            alphaTemp[p] = alphaTemp[p] / POW2(alphaScale);
+            alphaTemp[p] = alphaTemp[p] / math_port::pow2(alphaScale);
             alphaTemp[p] = alphaTemp[p] - mlx90640->tgc * (mlx90640->cpAlpha[0] + mlx90640->cpAlpha[1])/2;
             alphaTemp[p] = SCALEALPHA/alphaTemp[p];
         }
@@ -393,7 +379,7 @@ static void ExtractAlphaParameters(const uint16_t *eeData, MLX90640_Coeffs *mlx9
     
     for(size_t i = 0; i < MLX90640_PIXEL_NUM; i++)
     {
-        temp = alphaTemp[i] * POW2(alphaScale);        
+        temp = alphaTemp[i] * math_port::pow2(alphaScale);        
         mlx90640->alpha[i] = (temp + 0.5);        
         
     } 
@@ -501,7 +487,7 @@ static void ExtractKtaPixelParameters(const uint16_t *eeData, MLX90640_Coeffs *m
             }
             ktaTemp[p] = ktaTemp[p] * (1 << ktaScale2);
             ktaTemp[p] = KtaRC[split] + ktaTemp[p];
-            ktaTemp[p] = ktaTemp[p] / POW2(ktaScale1);
+            ktaTemp[p] = ktaTemp[p] / math_port::pow2(ktaScale1);
             
         }
     }
@@ -524,7 +510,7 @@ static void ExtractKtaPixelParameters(const uint16_t *eeData, MLX90640_Coeffs *m
 
     for(size_t i = 0; i < MLX90640_PIXEL_NUM; i++)
     {
-        temp = ktaTemp[i] * POW2(ktaScale1);
+        temp = ktaTemp[i] * math_port::pow2(ktaScale1);
         if (temp < 0)
         {
             mlx90640->kta[i] = (temp - 0.5);
@@ -592,7 +578,7 @@ static void ExtractKvPixelParameters(const uint16_t *eeData, MLX90640_Coeffs *ml
             p = 32 * i +j;
             split = 2*(p/32 - (p/64)*2) + p%2;
             kvTemp[p] = KvT[split];
-            kvTemp[p] = kvTemp[p] / POW2(kvScale);
+            kvTemp[p] = kvTemp[p] / math_port::pow2(kvScale);
         }
     }
     
@@ -614,7 +600,7 @@ static void ExtractKvPixelParameters(const uint16_t *eeData, MLX90640_Coeffs *ml
 
     for(size_t i = 0; i < MLX90640_PIXEL_NUM; i++)
     {
-        temp = kvTemp[i] * POW2(kvScale);
+        temp = kvTemp[i] * math_port::pow2(kvScale);
         if (temp < 0)
         {
             mlx90640->kv[i] = (temp - 0.5);
@@ -660,7 +646,7 @@ static void ExtractCPParameters(const uint16_t *eeData, MLX90640_Coeffs *mlx9064
     {
         alphaSP[0] = alphaSP[0] - 1024;
     }
-    alphaSP[0] = alphaSP[0] /  POW2(alphaScale);
+    alphaSP[0] = alphaSP[0] /  math_port::pow2(alphaScale);
     
     alphaSP[1] = (eeData[57] & MSBITS_6_MASK) >> 10;
     if (alphaSP[1] > 31)
@@ -672,12 +658,12 @@ static void ExtractCPParameters(const uint16_t *eeData, MLX90640_Coeffs *mlx9064
     cpKta = (int8_t)LS_BYTE(eeData[59]);
     
     ktaScale1 = NIBBLE2(eeData[56]) + 8;    
-    mlx90640->cpKta = cpKta / POW2(ktaScale1);
+    mlx90640->cpKta = cpKta / math_port::pow2(ktaScale1);
     
     cpKv = (int8_t)MS_BYTE(eeData[59]);
     
     kvScale = NIBBLE3(eeData[56]);
-    mlx90640->cpKv = cpKv / POW2(kvScale);
+    mlx90640->cpKv = cpKv / math_port::pow2(kvScale);
 
     mlx90640->cpAlpha[0] = alphaSP[0];
     mlx90640->cpAlpha[1] = alphaSP[1];
@@ -1038,9 +1024,9 @@ void MLX90640::calculate_to(
     tr4 = tr4 * tr4;
     taTr = tr4 - (tr4-ta4)/emissivity;
     
-    ktaScale = POW2(params->ktaScale);
-    kvScale = POW2(params->kvScale);
-    alphaScale = POW2(params->alphaScale);
+    ktaScale = math_port::pow2(params->ktaScale);
+    kvScale = math_port::pow2(params->kvScale);
+    alphaScale = math_port::pow2(params->alphaScale);
     
     alphaCorrR[0] = 1 / (1 + params->ksTo[0] * 40);
     alphaCorrR[1] = 1 ;
@@ -1098,9 +1084,9 @@ void MLX90640::calculate_to(
             alphaCompensated = alphaCompensated*(1 + params->KsTa * (ta - 25));
                         
             Sx = alphaCompensated * alphaCompensated * alphaCompensated * (irData + alphaCompensated * taTr);
-            Sx = sqrt(sqrt(Sx)) * params->ksTo[1];            
+            Sx = math_port::sqrt(math_port::sqrt(Sx)) * params->ksTo[1];            
             
-            To = sqrt(sqrt(irData/(alphaCompensated * (1 - params->ksTo[1] * ABSOLUTE_ZERO) + Sx) + taTr)) - ABSOLUTE_ZERO;                     
+            To = math_port::sqrt(math_port::sqrt(irData/(alphaCompensated * (1 - params->ksTo[1] * ABSOLUTE_ZERO) + Sx) + taTr)) - ABSOLUTE_ZERO;                     
             
             if(To < params->ct[1])
             {
@@ -1119,7 +1105,7 @@ void MLX90640::calculate_to(
                 range = 3;            
             }      
             
-            To = sqrt(sqrt(irData / (alphaCompensated * alphaCorrR[range] * (1 + params->ksTo[range] * (To - params->ct[range]))) + taTr)) - ABSOLUTE_ZERO;
+            To = math_port::sqrt(math_port::sqrt(irData / (alphaCompensated * alphaCorrR[range] * (1 + params->ksTo[range] * (To - params->ct[range]))) + taTr)) - ABSOLUTE_ZERO;
                         
             result[i] = To;
         }
@@ -1150,8 +1136,8 @@ void MLX90640::get_image(const uint16_t *frameData, const MLX90640_Coeffs *param
     vdd = get_vdd(frameData, params);
     ta = get_ta(frameData, params);
     
-    ktaScale = POW2(params->ktaScale);
-    kvScale = POW2(params->kvScale);
+    ktaScale = math_port::pow2(params->ktaScale);
+    kvScale = math_port::pow2(params->kvScale);
     
     //------------------------- Gain calculation -----------------------------------    
     
@@ -1216,7 +1202,7 @@ float MLX90640::get_ta(const uint16_t *frameData, const MLX90640_Coeffs *params)
     
     ptat = (int16_t)frameData[800];
     
-    ptatArt = (ptat / (ptat * params->alphaPTAT + (int16_t)frameData[MLX90640_PIXEL_NUM])) * POW2(18u);
+    ptatArt = (ptat / (ptat * params->alphaPTAT + (int16_t)frameData[MLX90640_PIXEL_NUM])) * math_port::pow2(18u);
     
     ta = (ptatArt / (1 + params->KvPTAT * (vdd - VCC_VOLTAGE)) - params->vPTAT25);
     ta = ta / params->KtPTAT + 25;

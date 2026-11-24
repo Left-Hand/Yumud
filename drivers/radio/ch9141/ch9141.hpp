@@ -1,6 +1,6 @@
 #pragma once
 
-#include "hal/gpio/gpio_intf.hpp"
+
 
 #include "core/clock/clock.hpp"
 

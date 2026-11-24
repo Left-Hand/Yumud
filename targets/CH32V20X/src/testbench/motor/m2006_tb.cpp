@@ -7,15 +7,16 @@
 #include "hal/timer/hw_singleton.hpp"
 
 #include "core/math/realmath.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 
 using namespace ymd;
 
 void m2006_main(){
     // static constexpr size_t cb_freq = 200;
 
-    auto led = hal::PC<14>();
-    led.outpp(HIGH);
+    auto led_pin_ = hal::PC<14>().into();
+    led_pin_.mode_outpp();
+    led_pin_.set_high();
 
     // DEBUGGER_INST.init(576000, CommStrategy::Blocking);
     auto & can = hal::can1;
@@ -46,14 +47,14 @@ void m2006_main(){
             }
         };
 
-        hal::ClassicCanFrame msg = hal::ClassicCanFrame::from_parts(
+        hal::CanClassicFrame frame = hal::CanClassicFrame::from_parts(
             hal::CanStdId::from_bits(0x200), 
-            hal::ClassicCanPayload::from_bytes(
+            hal::CanClassicPayload::from_bytes(
                 Payload{__bswap16(d), __bswap16(d2)}.to_bytes()
             )
         );
         DEBUG_PRINTLN(can.try_read().unwrap());
-        can.try_write(msg).examine();
+        can.try_write(frame).examine();
         clock::delay(10ms);
     }
 }

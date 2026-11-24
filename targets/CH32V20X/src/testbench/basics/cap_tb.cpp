@@ -6,7 +6,7 @@
 #include "core/utils/default.hpp"
 
 #include "hal/conn/uart/hw_singleton.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 #include "hal/timer/hw_singleton.hpp"
 
 #include "core/sdk.hpp"
@@ -31,7 +31,7 @@ using namespace ymd;
     
     RCC_APB1PeriphClockCmd(RCC_APB1Periph_TIM3, ENABLE);
     
-    hal::PB<0>().set_mode(hal::GpioMode::OutAfPP);
+    hal::PB<0>().into().mode_afpp();
     
     
     TIM_TimeBaseInitStructure.TIM_Period = 65535;
@@ -112,8 +112,8 @@ void cap_main(){
     volatile uint32_t high_val = 0;
     volatile uint32_t low_val = 0;
 
-    auto watch_pin_ = hal::PA<4>();
-    watch_pin_.outpp();
+    auto watch_pin_ = hal::PA<4>().into();
+    watch_pin_.mode_outpp();
 
     hal::timer3.set_isr_callback([&](const hal::TimerEvent & event){
         switch(event){

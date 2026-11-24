@@ -9,7 +9,7 @@
 #include "can_layout.hpp"
 
 #include "hal/sysmisc/nvic/nvic.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 
 
 using namespace ymd;
@@ -17,20 +17,20 @@ using namespace ymd::hal;
 
 
 //CAN发送中断 NVIC优先级
-static constexpr NvicPriorityCode CAN_TX_INTERRUPT_NVIC_PRIORITY = 
-    NvicPriorityCode::from_pre_sub_dn<2>(1, 3);
+static constexpr auto CAN_TX_INTERRUPT_NVIC_PRIORITY = 
+    hal::NvicPriorityCode::from_pre_sub_dn<2>(1, 3);
 
 //CAN接收中断0 NVIC优先级
-static constexpr NvicPriorityCode CAN_RX0_INTERRUPT_NVIC_PRIORITY = 
-    NvicPriorityCode::from_pre_sub_dn<2>(1, 2);
+static constexpr auto CAN_RX0_INTERRUPT_NVIC_PRIORITY = 
+    hal::NvicPriorityCode::from_pre_sub_dn<2>(1, 2);
 
 //CAN接收中断1 NVIC优先级
-static constexpr NvicPriorityCode CAN_RX1_INTERRUPT_NVIC_PRIORITY = 
-    NvicPriorityCode::from_pre_sub_dn<2>(1, 0);
+static constexpr auto CAN_RX1_INTERRUPT_NVIC_PRIORITY = 
+    hal::NvicPriorityCode::from_pre_sub_dn<2>(1, 0);
 
 //CAN状态改变中断 NVIC优先级
-static constexpr NvicPriorityCode CAN_SCE_INTERRUPT_NVIC_PRIORITY = 
-    NvicPriorityCode::from_pre_sub_dn<2>(1, 1);
+static constexpr auto CAN_SCE_INTERRUPT_NVIC_PRIORITY = 
+    hal::NvicPriorityCode::from_pre_sub_dn<2>(1, 1);
 
 
 static constexpr auto CAN1_TX_INTERRUPT_NVIC_PRIORITY = CAN_TX_INTERRUPT_NVIC_PRIORITY;
@@ -130,20 +130,30 @@ static constexpr uint32_t CAN_RFIFO_FFULL_MASK =  0b00'1000;
 static constexpr uint32_t CAN_RFIFO_FOV_MASK =  0b01'0000;
 
 
+template<typename T>
+static NullablePinErased into_erased_pin(){
+    if constexpr(std::is_same_v<std::decay_t<T>, void>){
+        return NullablePinErased::from_null();
+    }else{
+        const auto tag = T();
+        return NullablePinErased::from(tag.into().erase());
+    }
+}
+
 template<CanRemap REMAP>
-[[maybe_unused]] static Gpio _can_to_tx_pin(const Nth nth){
+[[maybe_unused]] static NullablePinErased _can_to_tx_pin(const Nth nth){
     switch(nth.count()){
         #ifdef CAN1_PRESENT
         case 1:
-            return pintag_to_pin<can::tx_pin_t<1, REMAP>>();
+            return into_erased_pin<can::tx_pin_t<1, REMAP>>();
         #endif
         #ifdef CAN2_PRESENT
         case 2:
-            return pintag_to_pin<can::tx_pin_t<2, REMAP>>();
+            return into_erased_pin<can::tx_pin_t<2, REMAP>>();
         #endif
         #ifdef CAN3_PRESENT
         case 3:
-            return pintag_to_pin<can::tx_pin_t<3, REMAP>>();
+            return into_erased_pin<can::tx_pin_t<3, REMAP>>();
         #endif
 
     }
@@ -151,19 +161,19 @@ template<CanRemap REMAP>
 }
 
 template<CanRemap REMAP>
-[[maybe_unused]] static Gpio _can_to_rx_pin(const Nth nth){
+[[maybe_unused]] static NullablePinErased _can_to_rx_pin(const Nth nth){
     switch(nth.count()){
         #ifdef CAN1_PRESENT
         case 1:
-            return pintag_to_pin<can::rx_pin_t<1, REMAP>>();
+            return into_erased_pin<can::rx_pin_t<1, REMAP>>();
         #endif
         #ifdef CAN2_PRESENT
         case 2:
-            return pintag_to_pin<can::rx_pin_t<2, REMAP>>();
+            return into_erased_pin<can::rx_pin_t<2, REMAP>>();
         #endif
         #ifdef CAN3_PRESENT
         case 3:
-            return pintag_to_pin<can::rx_pin_t<3, REMAP>>();
+            return into_erased_pin<can::rx_pin_t<3, REMAP>>();
         #endif
 
     }
@@ -171,7 +181,7 @@ template<CanRemap REMAP>
 }
 
 #define DEF_CAN_BIND_PIN_LAYOUTER(name)\
-[[maybe_unused]] static Gpio can_to_##name##_pin(const Nth nth, const CanRemap remap){\
+[[maybe_unused]] static hal::NullablePinErased can_to_##name##_pin(const Nth nth, const CanRemap remap){\
     switch(remap){\
         case CanRemap::_0: return _can_to_##name##_pin<CanRemap::_0>(nth);\
         case CanRemap::_1: return _can_to_##name##_pin<CanRemap::_1>(nth);\
@@ -406,8 +416,19 @@ void Can::init_interrupts(){
 }
 
 void Can::alter_to_pins(const CanRemap remap){
-    can_to_tx_pin(inst_nth_, remap).afpp();
-    can_to_rx_pin(inst_nth_, remap).afpp();
+
+    auto pin_to_afpp = [](hal::NullablePinErased may_pin){
+        if(may_pin.is_null()){
+            return;
+        }
+
+        auto pin = may_pin.unwrap_unchecked();
+        pin.mode_afpp();
+    };
+
+
+    pin_to_afpp(can_to_tx_pin(inst_nth_, remap));
+    pin_to_afpp(can_to_rx_pin(inst_nth_, remap));
 }
 
 void Can::enable_rcc(const Enable en){
@@ -536,7 +557,7 @@ size_t Can::available(){
 }
 
 
-Result<void, CanLibError> Can::try_write(const ClassicCanFrame & frame){
+Result<void, CanLibError> Can::try_write(const CanClassicFrame & frame){
     // 注意这段代码不能改为直接往队列中存报文 
     // 因为如果没有报文被发送完成，报文发送完成中断一直不会被触发, 队列数据也就不会被外设消费
     // 所以优先考虑向硬件中存入报文，硬件中存不下报文才存入队列中
@@ -571,10 +592,10 @@ Result<void, CanLibError> Can::try_write(const ClassicCanFrame & frame){
     }
 }
 
-Option<ClassicCanFrame> Can::try_read(){
-    Option<ClassicCanFrame> ret = None;
+Option<CanClassicFrame> Can::try_read(){
+    Option<CanClassicFrame> ret = None;
 
-    if(const auto quantity = rx_queue_.consume_one([&](const ClassicCanFrame & frame){
+    if(const auto quantity = rx_queue_.consume_one([&](const CanClassicFrame & frame){
         ret = Some(frame);
     }); quantity == 0) return None;
     return ret;
@@ -655,7 +676,7 @@ void CanIrqHandler::isr_tx(Can & self){
         // 空闲邮箱，补包
         if(desired_dequeue_quantity > 0){
             auto mbox_idx = std::bit_cast<hal::CanMailboxIndex>(uint8_t(i));
-            auto quantity = self.tx_queue_.consume_one([&](const hal::ClassicCanFrame & frame){
+            auto quantity = self.tx_queue_.consume_one([&](const hal::CanClassicFrame & frame){
                 lld::can_transmit_nott(self.p_inst_, mbox_idx, frame);
             });
             desired_dequeue_quantity -= quantity;

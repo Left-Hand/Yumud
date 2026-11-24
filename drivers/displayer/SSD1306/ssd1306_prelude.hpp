@@ -65,7 +65,7 @@ class SSD13XX_DrawDispacther;
 
 struct SSD13XX;
 struct SSD13XX_Prelude{
-    using Phy = SSD1306_Transport;
+    using Transport = SSD1306_Transport;
     using Error = DisplayerError;
 
     template<typename T = void>

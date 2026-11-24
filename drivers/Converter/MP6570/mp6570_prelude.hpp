@@ -78,11 +78,11 @@ struct [[nodiscard]] TxPacket final{
 
 using SlaveAddress = uint8_t;
 
-enum class Error_Kind:uint8_t{
+enum class DeviceErrorKind:uint8_t{
 
 };
 
-DEF_ERROR_SUMWITH_HALERROR(Error, Error_Kind)
+DEF_ERROR_SUMWITH_HALERROR(Error, DeviceErrorKind)
 
 using RegAddr = uint8_t;
 

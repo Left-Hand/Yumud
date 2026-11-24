@@ -74,11 +74,9 @@ IResult<Self::TouchPoints> Self::get_touch_points(){
     if(const auto res = read_bulk(
         static_cast<uint8_t>(regs_.td_status_reg.REG_ADDR), 
         std::span(buf)
-    );
-        res.is_err()) return Err(res.unwrap_err());
+    ); res.is_err()) return Err(res.unwrap_err());
+
     const uint8_t touch_cnt = buf[0] & 0x0f;
-
-
     
     const TouchPoint p1 = TouchPoint{
         u12_from_be_bytes(buf[1], buf[2]), 

@@ -7,27 +7,27 @@
 #include "can_payload.hpp"
 
 
-//这个文件描述了ClassicCanFrame类 表示标准Can2.0(bxcan)的消息
+//这个文件描述了CanClassicFrame类 表示标准Can2.0(bxcan)的消息
 
 namespace ymd::hal{
 
-struct [[nodiscard]] ClassicCanFrame final{
+struct [[nodiscard]] CanClassicFrame final{
 public:
-    using Payload = ClassicCanPayload;
+    using Payload = CanClassicPayload;
 
     using U8X8 = std::array<uint8_t, 8>;
     //这里并没有用零拷贝，原因是对齐排列的uint64比零拷贝效率更高
     static constexpr U8X8 ZERO_U8X8 = std::bit_cast<U8X8>(uint64_t(0));
 
-    using Self = ClassicCanFrame;
+    using Self = CanClassicFrame;
 
     __attribute__((always_inline)) 
-    constexpr explicit ClassicCanFrame(const ClassicCanFrame & other):
+    constexpr explicit CanClassicFrame(const CanClassicFrame & other):
         identifier_(other.identifier_), 
         payload_(other.payload_){}
 
     __attribute__((always_inline)) 
-    constexpr ClassicCanFrame(ClassicCanFrame && other):
+    constexpr CanClassicFrame(CanClassicFrame && other):
         identifier_(other.identifier_), 
         payload_(other.payload_){}
 
@@ -246,25 +246,25 @@ private:
     Payload payload_;
 
 
-    __attribute__((always_inline)) constexpr ClassicCanFrame(
+    __attribute__((always_inline)) constexpr CanClassicFrame(
         const CanIdentifier identifier,
         const Payload && payload
     ):
         identifier_(identifier),
         payload_(payload){}
 
-    __attribute__((always_inline)) constexpr ClassicCanFrame():
+    __attribute__((always_inline)) constexpr CanClassicFrame():
         identifier_(CanIdentifier::from_uninitialized()),
         payload_(Payload::from_uninitialized()){;}
 };
 
-// static_assert(sizeof(ClassicCanFrame) == 12 + 1);
-static_assert(sizeof(ClassicCanFrame) == 16);
+// static_assert(sizeof(CanClassicFrame) == 12 + 1);
+static_assert(sizeof(CanClassicFrame) == 16);
 
 
 }
 
 namespace ymd{
     class OutputStream;
-    OutputStream & operator<<(OutputStream & os, const hal::ClassicCanFrame & frame);
+    OutputStream & operator<<(OutputStream & os, const hal::CanClassicFrame & frame);
 }

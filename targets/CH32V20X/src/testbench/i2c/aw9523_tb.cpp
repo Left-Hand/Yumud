@@ -4,7 +4,7 @@
 
 #include "hal/conn/uart/hw_singleton.hpp"
 #include "hal/conn/i2c/soft/soft_i2c.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 
 #include "drivers/ioexpand/AW9523/aw9523.hpp"
 
@@ -34,8 +34,8 @@ void aw9523_main(){
         .force_sync(EN)
         .finalize();
 
-    auto scl_pin_ = SCL_PIN;
-    auto sda_pin_ = SDA_PIN;  
+    auto scl_pin_ = SCL_PIN.into().erase();
+    auto sda_pin_ = SDA_PIN.into().erase();  
     hal::SoftI2c i2c = hal::SoftI2c{scl_pin_, sda_pin_};
 
     i2c.init({

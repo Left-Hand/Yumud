@@ -136,14 +136,11 @@ uint32_t sys::chip::get_flash_size(){
 }
 
 uint32_t sys::chip::get_chip_id_crc(){
-    const uint32_t chip_id_crc = [&](){
-        hal::crc.init();
-        hal::crc.clear();
-        uint64_t chip_id = get_chip_id();
-        return hal::crc.update({(uint32_t)chip_id, (uint32_t)(chip_id >> 32)});
-    }();
-    
-    return chip_id_crc;
+    uint64_t chip_id = get_chip_id();
+    return hal::CrcBuilder::from()
+        .push_u32(chip_id)
+        .push_u32(chip_id >> 32)
+        .finish();
 }
 
 uint64_t sys::chip::get_mac_address(){
@@ -197,6 +194,19 @@ uint32_t sys::clock::get_ahb_clk_freq(){
     M_RCC_CLK_GETTER(&RCC_CLK);
     return M_RCC_HCLK(RCC_CLK);
 }
+
+
+[[nodiscard]] __attribute__((always_inline)) constexpr 
+uint32_t NEXT_POWER_OF_2(const uint32_t x) {
+    return ((x == 0) ? 1 : (1 << (32 - __builtin_clz(x - 1))));
+}
+
+[[nodiscard]] __attribute__((always_inline)) constexpr 
+uint32_t PREV_POWER_OF_2(const uint32_t x) {
+    return (1 << (31 - __builtin_clz(x)));
+}
+
+
 
 
 void sys::clock::set_ahb_div(const uint8_t _div){

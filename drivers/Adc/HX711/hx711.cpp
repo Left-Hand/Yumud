@@ -1,8 +1,10 @@
 #include "hx711.hpp"
-#include "hal/gpio/gpio_intf.hpp"
-
 
 using namespace ymd::drivers;
+
+#ifndef __nopn
+#define __nopn(N) __asm__ volatile(".rept " #N "\n\t nop \n\t .endr \n\t":::)
+#endif
 
 uint32_t HX711_Transport::read_data(const HX711_Prelude::ConvType conv_type){
     uint32_t bits=0;
@@ -26,8 +28,8 @@ uint32_t HX711_Transport::read_data(const HX711_Prelude::ConvType conv_type){
 }
 
 void HX711::init(){
-    transport_.sck_pin.outpp();
-    transport_.sdo_pin.inpu();
+    transport_.sck_pin.mode_outpp();
+    transport_.sdo_pin.mode_inpu();
     read_data();
 }
 

@@ -17,6 +17,7 @@ enum class [[nodiscard]] EntryAccessError: uint8_t{
     NoCallableFounded,
     EmptyArgs,
     ArgsCountMismatch,
+    ArgsMissing,
     CantModifyImmutable
 };
 
@@ -31,32 +32,13 @@ enum class [[nodiscard]] EntryInteractError: uint8_t{
 
 DEF_DERIVE_DEBUG(EntryInteractError)
 
-DEF_ERROR_WITH_KINDS(Error, EntryAccessError, EntryInteractError, strconv::DeformatError)
+DEF_ERROR_WITH_KINDS(Error, EntryAccessError, EntryInteractError, strconv::ParseNumericError)
 
 template<typename T = void>
 using IResult = Result<T, Error>;
 
 
 
-class AccessProvider_ByStringViews final{
-public: 
-    AccessProvider_ByStringViews(const std::span<const StringView> views):
-        views_(views){;}
-
-    size_t size() const noexcept {
-        return views_.size();
-    }
-
-    StringView operator [](const size_t idx) const noexcept {
-        return views_[idx];
-    }
-
-    AccessProvider_ByStringViews subspan(const size_t offset) const noexcept {
-        return AccessProvider_ByStringViews(views_.subspan(offset));
-    }
-private:    
-    std::span<const StringView> views_;
-};
 
 
 template<typename T>
@@ -110,32 +92,27 @@ private:
 
 template<typename Tuple>
 struct ConvertHelper {
-        
-    union alignas(4) Ret{
-        alignas(4) Tuple tuple;
-    };
-    
-    Ret ret;
 
     // 递归情况：处理至少一个索引
     template <size_t I, size_t... Js>
-    constexpr Result<void, Error>
-    apply(const auto& ap, std::index_sequence<I, Js...>) {
+    static constexpr Result<void, Error>
+    apply(Tuple & tup, auto & ap, std::index_sequence<I, Js...>) {
         // 转换当前参数
         using Element = std::tuple_element_t<I, Tuple>;
         static_assert(is_result_v<Element> == false);
-        const auto res = exact_one(std::get<I>(ret.tuple), ap[I]);
+        if(not ap.has_next()) return Err(EntryAccessError::ArgsMissing);
+        const auto res = exact_one(std::get<I>(tup), ap.next());
         if (res.is_err()) {
             return Err(res.unwrap_err());  // 遇到错误立即返回
         }
         // 递归处理剩余参数
-        return apply(ap, std::index_sequence<Js...>{});
+        return apply(tup, ap, std::index_sequence<Js...>{});
     }
 
     // 终止条件：所有索引处理完成
     template <typename... Args>
-    constexpr Result<void, Error>
-    apply(const auto& /*ap*/, std::index_sequence<>) {
+    static constexpr Result<void, Error>
+    apply(Tuple & tup, const auto& /*ap*/, std::index_sequence<>) {
         // 使用完美转发构造目标元组
         return Ok();
     }
@@ -154,23 +131,15 @@ private:
 
 
 template<typename Tuple>
-static constexpr Result<Tuple, Error>
-convert_params_to_tuple(const auto & ap) {
+static constexpr Result<void, Error>
+convert_params_to_tuple(Tuple & tup, auto & ap) {
     constexpr size_t N = std::tuple_size_v<Tuple>;
-    // 参数数量检查
-    if (ap.size() != N) {
-        return Err(script::EntryAccessError::ArgsCountMismatch);
-    }
+    const auto res = ConvertHelper<Tuple>::apply(tup, ap, std::make_index_sequence<N>{});
+    if(res.is_err()) 
+        return Err(res.unwrap_err());
+    return Ok();
 
-    // 开始递归转换
-    auto helper = ConvertHelper<Tuple>{};
-    const auto res = helper.apply(ap, std::make_index_sequence<N>{});
-    if(res.is_err()) return Err(res.unwrap_err());
-    else{
-        return Ok(std::move(helper).ret.tuple);
-    }
 }
-
 
 #if 0
 template<typename Ret, typename ... Args>
@@ -286,7 +255,7 @@ private:
     StringView name_;
     std::tuple<Entries...> entries_;
 public:
-    HashRedirector<sizeof...(Entries)> hash_redirector{};
+    HashRedirector<sizeof...(Entries)> hash_redirector;
 };
 
 
@@ -327,11 +296,11 @@ auto make_mut_property(const StringView prop_name, T * val){
 
 template<typename T>
 requires (not std::is_const_v<T>)
-auto make_mut_property_with_limit(const StringView prop_name, T * val, auto min, auto max){
+auto make_mut_property_with_limit(const StringView prop_name, T * val, T min, T max){
     return PropertyWithLimit<T>(
         prop_name, 
         val,
-        std::make_pair(static_cast<T>(min), static_cast<T>(max))
+        std::make_pair(min, max)
     );
 }
 
@@ -377,7 +346,7 @@ struct EntryVisitor<Property<T>> {
         auto & ar,
         auto && ap
     ) {
-        if (ap.size() != 1) return Err(EntryAccessError::NoArgForSetter);
+        // if (ap.size() != 1) return Err(EntryAccessError::NoArgForSetter);
         const auto val = ({
             const auto res = strconv::defmt_from_str<std::decay_t<T>>(ap[0]);
             if(res.is_err()) return Err(res.unwrap_err());
@@ -398,8 +367,8 @@ struct EntryVisitor<const Property<T>> {
         auto & ar,     
         auto && ap
     ) {
-        if (ap.size()) 
-            return Err(EntryAccessError::CantModifyImmutable);
+        // if (ap.size()) 
+            // return Err(EntryAccessError::CantModifyImmutable);
         ar << self.get() << OutputStream::endl();
         return Ok();
     }
@@ -414,7 +383,7 @@ struct EntryVisitor<PropertyWithLimit<T>> {
         auto & ar,
         auto && ap
     ) {
-        if (ap.size() != 1) return Err(EntryAccessError::NoArgForSetter);
+        // if (ap.size() != 1) return Err(EntryAccessError::NoArgForSetter);
         const auto val = ({
             const auto res = strconv::defmt_from_str<std::decay_t<T>>(ap[0]);
             if(res.is_err()) return Err(res.unwrap_err());
@@ -437,24 +406,23 @@ struct EntryVisitor<MethodByLambda<Fn>> final{
     using Tup = typename Self::Tup;
     using Ret = typename Self::Ret;
 
+
+    static constexpr size_t TUPLE_SIZE = sizeof(Tup);
+
     static IResult<> visit(const Self & self, 
         auto & ar,
         auto && ap
     ) {
-        if (ap.size() != std::tuple_size_v<Tup>) {
-            return Err(EntryAccessError::ArgsCountMismatch);
-        }
-
-        const Tup tuple_params = ({
-            const auto res = convert_params_to_tuple<Tup>(ap);
-            if(res.is_err()) return Err(res.unwrap_err());
-            res.unwrap();
-        });
+        std::array<uint8_t, TUPLE_SIZE> buffer = {0};
+        Tup & tup = *reinterpret_cast<Tup *>(buffer.data());
+        if(const auto res = convert_params_to_tuple<Tup>(
+            tup, ap);
+            res.is_err()) return Err(res.unwrap_err());
 
         if constexpr(std::is_void_v<Ret>){
-            self.invoke(tuple_params);
+            self.invoke(tup);
         } else {
-            ar << self.invoke(tuple_params);
+            ar << self.invoke(tup);
         }
         return Ok();
     }
@@ -467,26 +435,23 @@ struct EntryVisitor<MethodByMemFunc<Obj, Ret, Args...>> final {
     using Self = MethodByMemFunc<Obj, Ret, Args...>;
     using Tup = std::tuple<Args...>;
 
-
-    __no_inline static IResult<> visit(const Self & self, 
+    static constexpr size_t TUPLE_SIZE = sizeof(Tup);
+    
+    static IResult<> visit(const Self & self, 
         auto & ar,
         auto && ap
     ) {
-        if (ap.size() != sizeof...(Args)) {
-            return Err(EntryAccessError::ArgsCountMismatch);
-        }
 
-        const Tup tuple_params = ({
-            const auto res = convert_params_to_tuple<Tup>(ap);
-            if(res.is_err()) return Err(res.unwrap_err());
-            res.unwrap();
-        });
-
+        std::array<uint8_t, TUPLE_SIZE> buffer = {0};
+        Tup & tup = *reinterpret_cast<Tup *>(buffer.data());
+        if(const auto res = convert_params_to_tuple<Tup>(
+            tup, ap);
+            res.is_err()) return Err(res.unwrap_err());
 
         if constexpr(std::is_void_v<Ret>){
-            std::apply([&self](Args... args) { self.invoke(args...); }, tuple_params);
+            std::apply([&self](Args... args) { self.invoke(args...); }, tup);
         } else {
-            ar << std::apply([&self](Args... args) -> Ret { return self.invoke(args...); }, tuple_params);
+            ar << std::apply([&self](Args... args) -> Ret { return self.invoke(args...); }, tup);
         }
         return Ok();
     }
@@ -504,10 +469,11 @@ struct EntryVisitor<List<Entries...>> final{
         auto & ar,
         auto && ap
     ) {
-        if(ap.size() == 0) 
+        if(ap.has_next() == false) 
             return Err(EntryAccessError::EmptyArgs);
 
-        const auto str_hash = ap[0].hash();
+        const auto head_str = ap.next();
+        const auto str_hash = head_str.hash();
 
         // builtin operations
         switch(str_hash){
@@ -533,7 +499,7 @@ struct EntryVisitor<List<Entries...>> final{
         auto may_found_index = redirector.find(str_hash);
         
         if (may_found_index.is_some()) {
-            return dispatch_by_index(may_found_index.unwrap(), self.entries(), ar, ap.subspan(1));
+            return dispatch_by_index(may_found_index.unwrap(), self.entries(), ar, ap);
         }
 
         return Err(EntryAccessError::NoCallableFounded);

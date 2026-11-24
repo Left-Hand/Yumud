@@ -23,15 +23,15 @@ namespace ymd::drivers{
 
 // TM1637 常用基础工具
 struct _TM1637_Prelude{
-    enum class Error_Kind:uint8_t{
+    enum class DeviceErrorKind:uint8_t{
         DisplayLengthTooLong,
         IndexOutOfRange,
         DutyGreatThanOne,
         DutyLessThanZero
     };
 
-    DEF_ERROR_SUMWITH_HALERROR(Error, Error_Kind)
-    DEF_FRIEND_DERIVE_DEBUG(Error_Kind)
+    DEF_ERROR_SUMWITH_HALERROR(Error, DeviceErrorKind)
+    DEF_FRIEND_DERIVE_DEBUG(DeviceErrorKind)
 
     template<typename T = void>
     using IResult = Result<T, Error>;
@@ -192,7 +192,7 @@ private:
 //由于TM1637使用了另类的I2C接口 故特化
 class TM1637_Transport final:public _TM1637_Prelude{
 public:
-    TM1637_Transport(hal::Gpio & scl_pin, hal::Gpio & sda_pin):
+    TM1637_Transport(hal::PinErased  scl_pin, hal::PinErased  sda_pin):
         scl_pin_(scl_pin),
         sda_pin_(sda_pin)
     {;}
@@ -209,8 +209,8 @@ private:
     IResult<> wait_ack();
     IResult<> iic_start(const uint8_t data);
     IResult<> iic_stop();
-    hal::Gpio & scl_pin_;
-    hal::Gpio & sda_pin_;
+    hal::PinErased  scl_pin_;
+    hal::PinErased  sda_pin_;
 };
 
 

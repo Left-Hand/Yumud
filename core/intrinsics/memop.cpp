@@ -1,38 +1,190 @@
 #include "memop.h"
 #include <stddef.h>
 
-void * memset_word_aligned(unsigned long * s, unsigned long c, unsigned int count){
-    static constexpr int LBLOCKSIZE      = (int)(sizeof(long));
+static constexpr int MEMCPY_LITTLEBLOCK_SIZE      = (int)(sizeof(long));
+static constexpr int MEMSET_LITTLEBLOCK_SIZE      = (int)(sizeof(long));
 
-    #define UNALIGNED(X)    ((long)X & (LBLOCKSIZE - 1))
-    #define TOO_SMALL(LEN)  ((LEN) < LBLOCKSIZE)
-
-
-
-    while (count >= LBLOCKSIZE * 4){
-        *s++ = c;
-        *s++ = c;
-        *s++ = c;
-        *s++ = c;
-        count -= 4 * LBLOCKSIZE;
+// Duff's device: 8-way unrolled word-aligned copy
+// Returns advanced dst pointer (for chaining with byte-copy residual)
+unsigned long  *copy_aligned_words(unsigned long * __restrict dst,
+                                  const unsigned long * __restrict src,
+                                  unsigned int num_words) {
+    unsigned int n = (num_words + 7) / 8;
+    switch (num_words % 8) {
+        case 0: do { *dst++ = *src++; [[fallthrough]];
+        case 7:      *dst++ = *src++; [[fallthrough]];
+        case 6:      *dst++ = *src++; [[fallthrough]];
+        case 5:      *dst++ = *src++; [[fallthrough]];
+        case 4:      *dst++ = *src++; [[fallthrough]];
+        case 3:      *dst++ = *src++; [[fallthrough]];
+        case 2:      *dst++ = *src++; [[fallthrough]];
+        case 1:      *dst++ = *src++; 
+                } while (--n > 0);
     }
-
-    while (count >= LBLOCKSIZE){
-        *s++ = c;
-        count -= LBLOCKSIZE;
-    }
-#undef UNALIGNED
-#undef TOO_SMALL
-
-    return (void *)(s);
+    return dst;
 }
 
+
+
+
+__attribute__((optimize("no-tree-loop-distribute-patterns")))
+void *memcpy(void * __restrict dst, const void * __restrict src, unsigned int count){
+    unsigned char *d = (unsigned char *)dst;
+    const unsigned char *s = (const unsigned char *)src;
+
+    /* 相对对齐：源/目的对 4 同余时，先对齐头部再按字搬运（rv32 无非对齐访存） */
+    if ((((unsigned long)d) & 3ul) == (((unsigned long)s) & 3ul)) {
+        unsigned int head = (4u - ((unsigned long)d & 3u)) & 3u;
+        if (head > count) head = count;
+        count -= head;
+        switch (head) {
+            case 3: d[2] = s[2]; [[fallthrough]];
+            case 2: d[1] = s[1]; [[fallthrough]];
+            case 1: d[0] = s[0]; [[fallthrough]];
+            default: break;
+        }
+        d += head;
+        s += head;
+
+        unsigned long *ld = (unsigned long *)d;
+        const unsigned long *ls = (const unsigned long *)s;
+
+        unsigned int n = count >> 2;          /* 整字数量 */
+        while (n >= 8) {                      /* 8 字（32 字节）主循环 */
+            *ld++ = *ls++; *ld++ = *ls++; *ld++ = *ls++; *ld++ = *ls++;
+            *ld++ = *ls++; *ld++ = *ls++; *ld++ = *ls++; *ld++ = *ls++;
+            n -= 8;
+        }
+        switch (n) {                          /* 剩余整字 */
+            case 7: *ld++ = *ls++; [[fallthrough]];
+            case 6: *ld++ = *ls++; [[fallthrough]];
+            case 5: *ld++ = *ls++; [[fallthrough]];
+            case 4: *ld++ = *ls++; [[fallthrough]];
+            case 3: *ld++ = *ls++; [[fallthrough]];
+            case 2: *ld++ = *ls++; [[fallthrough]];
+            case 1: *ld++ = *ls++; [[fallthrough]];
+            default: break;
+        }
+
+        d = (unsigned char *)ld;
+        s = (const unsigned char *)ls;
+
+        count &= 3u;                          /* 尾部余字节 */
+        switch (count) {
+            case 3: d[2] = s[2]; [[fallthrough]];
+            case 2: d[1] = s[1]; [[fallthrough]];
+            case 1: d[0] = s[0]; [[fallthrough]];
+            default: break;
+        }
+    } else {
+        /* 源/目的相对错位，无法按字对齐，退化为逐字节 */
+        while (count--) *d++ = *s++;
+    }
+    return dst;
+}
+
+
+
+
+__attribute__((optimize("no-tree-loop-distribute-patterns")))
+void *memmove(void *dst, const void *src, size_t count) {
+    #define UNALIGNED(X, Y) \
+        (((long)(X) & (sizeof(long) - 1)) | ((long)(Y) & (sizeof(long) - 1)))
+    
+    static const int MEMCPY_BIGBLOCK_SIZE = (sizeof(long) << 2);
+    
+    char *d = (char *)dst;
+    const char *s = (const char *)src;
+    int len = (int)count;
+    
+    /* 反向拷贝：目标在源后面且重叠 */
+    if (d > s && d < s + count) {
+        /* 从尾部开始 */
+        d += len;
+        s += len;
+        
+        /* 块拷贝优化（反向） */
+        if (!(len < MEMCPY_BIGBLOCK_SIZE) && !UNALIGNED(s - count, d - count)) {
+            long *ld = (long *)d;
+            const long *ls = (const long *)s;
+            
+            /* 处理不对齐的尾部 */
+            int tail = len % MEMCPY_LITTLEBLOCK_SIZE;
+            while (tail--) {
+                *--d = *--s;
+                len--;
+            }
+            
+            /* 重新赋值指针 */
+            ld = (long *)d;
+            ls = (const long *)s;
+            
+            /* 4倍块反向拷贝 */
+            while (len >= MEMCPY_BIGBLOCK_SIZE) {
+                *--ld = *--ls;
+                *--ld = *--ls;
+                *--ld = *--ls;
+                *--ld = *--ls;
+                len -= MEMCPY_BIGBLOCK_SIZE;
+            }
+            
+            /* 单块反向拷贝 */
+            while (len >= MEMCPY_LITTLEBLOCK_SIZE) {
+                *--ld = *--ls;
+                len -= MEMCPY_LITTLEBLOCK_SIZE;
+            }
+            
+            d = (char *)ld;
+            s = (const char *)ls;
+        }
+        
+        /* 逐字节反向拷贝 */
+        while (len--) {
+            *--d = *--s;
+        }
+    } 
+    /* 正向拷贝：不重叠或目标在源前面 */
+    else {
+        /* 块拷贝优化（正向） */
+        if (!(len < MEMCPY_BIGBLOCK_SIZE) && !UNALIGNED(s, d)) {
+            long *ld = (long *)d;
+            const long *ls = (const long *)s;
+            
+            while (len >= MEMCPY_BIGBLOCK_SIZE) {
+                *ld++ = *ls++;
+                *ld++ = *ls++;
+                *ld++ = *ls++;
+                *ld++ = *ls++;
+                len -= MEMCPY_BIGBLOCK_SIZE;
+            }
+            
+            while (len >= MEMCPY_LITTLEBLOCK_SIZE) {
+                *ld++ = *ls++;
+                len -= MEMCPY_LITTLEBLOCK_SIZE;
+            }
+            
+            d = (char *)ld;
+            s = (const char *)ls;
+        }
+        
+        /* 逐字节正向拷贝 */
+        while (len--) {
+            *d++ = *s++;
+        }
+    }
+    
+    return dst;
+    #undef UNALIGNED
+}
+
+
+__attribute__((optimize("no-tree-loop-distribute-patterns")))
 void *memset(void *s, int c, unsigned int count){
 
-    static constexpr int LBLOCKSIZE      = (int)(sizeof(long));
 
-    #define UNALIGNED(X)    ((long)X & (LBLOCKSIZE - 1))
-    #define TOO_SMALL(LEN)  ((LEN) < LBLOCKSIZE)
+
+    #define UNALIGNED(X)    ((long)X & (MEMSET_LITTLEBLOCK_SIZE - 1))
+    #define TOO_SMALL(LEN)  ((LEN) < MEMSET_LITTLEBLOCK_SIZE)
 
     unsigned int i;
     char *m = (char *)s;
@@ -49,26 +201,26 @@ void *memset(void *s, int c, unsigned int count){
         /* Store D into each char sized location in BUFFER so that
          * we can set large blocks quickly.
          */
-        if constexpr(LBLOCKSIZE == 4){
+        if constexpr(MEMSET_LITTLEBLOCK_SIZE == 4){
             buffer = (d << 8) | d;
             buffer |= (buffer << 16);
         }else{
             buffer = 0;
-            for (i = 0; i < LBLOCKSIZE; i ++)
+            for (i = 0; i < MEMSET_LITTLEBLOCK_SIZE; i ++)
                 buffer = (buffer << 8) | d;
         }
 
-        while (count >= LBLOCKSIZE * 4){
+        while (count >= MEMSET_LITTLEBLOCK_SIZE * 4){
             *aligned_addr++ = buffer;
             *aligned_addr++ = buffer;
             *aligned_addr++ = buffer;
             *aligned_addr++ = buffer;
-            count -= 4 * LBLOCKSIZE;
+            count -= 4 * MEMSET_LITTLEBLOCK_SIZE;
         }
 
-        while (count >= LBLOCKSIZE){
+        while (count >= MEMSET_LITTLEBLOCK_SIZE){
             *aligned_addr++ = buffer;
-            count -= LBLOCKSIZE;
+            count -= MEMSET_LITTLEBLOCK_SIZE;
         }
 
         /* Pick up the remainder with a bytewise loop. */
@@ -83,145 +235,4 @@ void *memset(void *s, int c, unsigned int count){
 
 #undef UNALIGNED
 #undef TOO_SMALL
-}
-
-
-void *memcpy(void * __restrict dst, const void * __restrict src, unsigned int count){
-    #define UNALIGNED(X, Y) \
-        (((long)X & (sizeof (long) - 1)) | ((long)Y & (sizeof (long) - 1)))
-
-    static constexpr int BIGBLOCKSIZE    = (sizeof (long) << 2);
-    static constexpr int LITTLEBLOCKSIZE = (sizeof (long));
-
-    char *dst_ptr = (char *)dst;
-    const char *src_ptr = (const char *)src;
-    long *aligned_dst;
-    const long *aligned_src;
-    int len = count;
-
-    /* If the size is small, or either SRC or DST is unaligned,
-    then punt into the byte copy loop.  This should be rare. */
-    if (!(len < BIGBLOCKSIZE) && !UNALIGNED(src_ptr, dst_ptr)){
-        aligned_dst = (long *)dst_ptr;
-        aligned_src = (const long *)src_ptr;
-
-        /* Copy 4X long words at a time if possible. */
-        while (len >= BIGBLOCKSIZE){
-            *aligned_dst++ = *aligned_src++;
-            *aligned_dst++ = *aligned_src++;
-            *aligned_dst++ = *aligned_src++;
-            *aligned_dst++ = *aligned_src++;
-            len -= BIGBLOCKSIZE;
-        }
-
-        /* Copy one long word at a time if possible. */
-        while (len >= LITTLEBLOCKSIZE){
-            *aligned_dst++ = *aligned_src++;
-            len -= LITTLEBLOCKSIZE;
-        }
-
-        /* Pick up any residual with a byte copier. */
-        dst_ptr = (char *)aligned_dst;
-        src_ptr = (const char *)aligned_src;
-    }
-
-    while (len--)
-        *dst_ptr++ = *src_ptr++;
-
-    return dst;
-#undef UNALIGNED
-}
-
-
-
-
-void *memmove(void *dst, const void *src, size_t count) {
-    #define UNALIGNED(X, Y) \
-        (((long)(X) & (sizeof(long) - 1)) | ((long)(Y) & (sizeof(long) - 1)))
-    
-    static const int BIGBLOCKSIZE = (sizeof(long) << 2);
-    static const int LITTLEBLOCKSIZE = sizeof(long);
-    
-    char *d = (char *)dst;
-    const char *s = (const char *)src;
-    int len = (int)count;
-    
-    /* 反向拷贝：目标在源后面且重叠 */
-    if (d > s && d < s + count) {
-        /* 从尾部开始 */
-        d += len;
-        s += len;
-        
-        /* 块拷贝优化（反向） */
-        if (!(len < BIGBLOCKSIZE) && !UNALIGNED(s - count, d - count)) {
-            long *ld = (long *)d;
-            const long *ls = (const long *)s;
-            
-            /* 处理不对齐的尾部 */
-            int tail = len % LITTLEBLOCKSIZE;
-            while (tail--) {
-                *--d = *--s;
-                len--;
-            }
-            
-            /* 重新赋值指针 */
-            ld = (long *)d;
-            ls = (const long *)s;
-            
-            /* 4倍块反向拷贝 */
-            while (len >= BIGBLOCKSIZE) {
-                *--ld = *--ls;
-                *--ld = *--ls;
-                *--ld = *--ls;
-                *--ld = *--ls;
-                len -= BIGBLOCKSIZE;
-            }
-            
-            /* 单块反向拷贝 */
-            while (len >= LITTLEBLOCKSIZE) {
-                *--ld = *--ls;
-                len -= LITTLEBLOCKSIZE;
-            }
-            
-            d = (char *)ld;
-            s = (const char *)ls;
-        }
-        
-        /* 逐字节反向拷贝 */
-        while (len--) {
-            *--d = *--s;
-        }
-    } 
-    /* 正向拷贝：不重叠或目标在源前面 */
-    else {
-        /* 块拷贝优化（正向） */
-        if (!(len < BIGBLOCKSIZE) && !UNALIGNED(s, d)) {
-            long *ld = (long *)d;
-            const long *ls = (const long *)s;
-            
-            while (len >= BIGBLOCKSIZE) {
-                *ld++ = *ls++;
-                *ld++ = *ls++;
-                *ld++ = *ls++;
-                *ld++ = *ls++;
-                len -= BIGBLOCKSIZE;
-            }
-            
-            while (len >= LITTLEBLOCKSIZE) {
-                *ld++ = *ls++;
-                len -= LITTLEBLOCKSIZE;
-            }
-            
-            d = (char *)ld;
-            s = (const char *)ls;
-        }
-        
-        /* 逐字节正向拷贝 */
-        while (len--) {
-            *d++ = *s++;
-        }
-    }
-    
-    return dst;
-    #undef UNALIGNED
 }

@@ -1,13 +1,30 @@
 #pragma once
 
 #include "bmi160_prelude.hpp"
-#include "primitive/arithmetic/angular.hpp"
+
+
+namespace ymd{
+
+struct [[nodiscard]] Acc3i final{
+    math::Vec3<int32_t> bvalue;
+    uint32_t halfscale_ng;
+};
+
+struct [[nodiscard]] Gyr3i final{
+    math::Vec3<int32_t> bvalue;
+    uint32_t halfscale_ndeg;
+};
+
+}
 
 namespace ymd::drivers::bmi160{
 class BMI160 final{
 public:
     using Self = BMI160;
     using Error = bmi160::Error;
+
+    static constexpr auto DEFAULT_ACC_FS = AccFs::_2G;
+    static constexpr auto DEFAULT_GYR_FS = GyrFs::_1000deg;
 
 
     explicit BMI160(const hal::SpiDrv & spi_drv):
@@ -33,9 +50,9 @@ public:
         static constexpr Config from_default(){
             return Config{
                 .acc_odr = AccOdr::_200Hz,
-                .acc_fs = AccFs::_8G,
+                .acc_fs = DEFAULT_ACC_FS,
                 .gyr_odr = GyrOdr::_200Hz,
-                .gyr_fs = GyrFs::_1000deg
+                .gyr_fs = DEFAULT_GYR_FS
             };
         }
     };
@@ -53,15 +70,15 @@ public:
 
     IResult<PmuMode> get_pmu_mode(const PmuType pmu);
 
-    IResult<math::Vec3<iq24>> get_acc();
-    IResult<math::Vec3<iq24>> get_gyr();
+    IResult<Acc3i> get_acc();
+    IResult<Gyr3i> get_gyr();
 
 private:
     BoschImu_Transport transport_;
     Regset regs_;
 
-    iq20 acc_scale_ = 0;
-    iq20 gyr_scale_ = 0;
+    AccFs acc_fs_ = DEFAULT_ACC_FS;
+    GyrFs gyr_fs_ = DEFAULT_GYR_FS;
 
     IResult<> write_command(uint8_t cmd){
         return transport_.write_command(std::bit_cast<uint8_t>(cmd));
@@ -84,38 +101,6 @@ private:
 
     IResult<> self_test_acc();
     IResult<> self_test_gyr();
-    [[nodiscard]] static constexpr 
-    iq20 accfs_to_scale(const AccFs fs){
-        switch(fs){
-            case AccFs::_2G:    
-                return iq20(9.80665 * 4);
-            case AccFs::_4G:    
-                return iq20(9.80665 * 8);
-            case AccFs::_8G:    
-                return iq20(9.80665 * 16);
-            case AccFs::_16G:   
-                return iq20(9.80665 * 32);
-        }
-        __builtin_unreachable();
-    }
-
-    [[nodiscard]] static constexpr 
-    iq20 gyrfs_to_scale(const GyrFs fs){
-        switch(fs){
-            case GyrFs::_125deg:    
-                return iq20(DEG2RAD_RATIO * 2 * 125);
-            case GyrFs::_250deg:    
-                return iq20(DEG2RAD_RATIO * 2 * 250);
-            case GyrFs::_500deg:    
-                return iq20(DEG2RAD_RATIO * 2 * 500);
-            case GyrFs::_1000deg:   
-                return iq20(DEG2RAD_RATIO * 2 * 1000);
-            case GyrFs::_2000deg:   
-                return iq20(DEG2RAD_RATIO * 2 * 2000);
-        }
-        __builtin_unreachable();
-    }
-
 
 };
 

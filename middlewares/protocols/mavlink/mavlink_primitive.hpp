@@ -2,6 +2,7 @@
 
 #include "core/utils/bits/bitfield_proxy.hpp"
 #include "core/math/float/fp32.hpp"
+#include <array>
 
 namespace ymd::mavlink{
 

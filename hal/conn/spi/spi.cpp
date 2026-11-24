@@ -3,7 +3,7 @@
 #include "core/system.hpp"
 #include "core/debug/debug.hpp"
 
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 
 #include "spi_layout.hpp"
 
@@ -45,77 +45,88 @@ namespace {
     __builtin_trap();
 }
 
+
+template<typename T>
+static NullablePinErased into_erased_pin(){
+    if constexpr(std::is_same_v<std::decay_t<T>, void>){
+        return NullablePinErased::from_null();
+    }else{
+        const auto tag = T();
+        return NullablePinErased::from(tag.into().erase());
+    }
+}
+
 template<SpiRemap REMAP>
-[[maybe_unused]] static Gpio _spi_to_miso_gpio(const Nth nth){
+[[maybe_unused]] static NullablePinErased _spi_to_miso_pin(const Nth nth){
     switch(nth.count()){
         #ifdef SPI1_PRESENT
         case 1:
-            return pintag_to_pin<spi::miso_pin_t<1, REMAP>>();
+            return into_erased_pin<spi::miso_pin_t<1, REMAP>>();
         #endif
         #ifdef SPI2_PRESENT
         case 2:
-            return pintag_to_pin<spi::miso_pin_t<2, REMAP>>();
+            return into_erased_pin<spi::miso_pin_t<2, REMAP>>();
         #endif
         #ifdef SPI3_PRESENT
         case 3:
-            return pintag_to_pin<spi::miso_pin_t<3, REMAP>>();
+            return into_erased_pin<spi::miso_pin_t<3, REMAP>>();
         #endif
     }
     __builtin_trap();
 }
 
 template<SpiRemap REMAP>
-[[maybe_unused]] static Gpio _spi_to_mosi_gpio(const Nth nth){
+[[maybe_unused]] static NullablePinErased _spi_to_mosi_pin(const Nth nth){
     switch(nth.count()){
         #ifdef SPI1_PRESENT
         case 1:
-            return pintag_to_pin<spi::mosi_pin_t<1, REMAP>>();
+            return into_erased_pin<spi::mosi_pin_t<1, REMAP>>();
         #endif
         #ifdef SPI2_PRESENT
         case 2:
-            return pintag_to_pin<spi::mosi_pin_t<2, REMAP>>();
+            return into_erased_pin<spi::mosi_pin_t<2, REMAP>>();
         #endif
         #ifdef SPI3_PRESENT
         case 3:
-            return pintag_to_pin<spi::mosi_pin_t<3, REMAP>>();
+            return into_erased_pin<spi::mosi_pin_t<3, REMAP>>();
         #endif
     }
     __builtin_trap();
 }
 
 template<SpiRemap REMAP>
-[[maybe_unused]] static Gpio _spi_to_sclk_gpio(const Nth nth){
+[[maybe_unused]] static NullablePinErased _spi_to_sclk_pin(const Nth nth){
     switch(nth.count()){
         #ifdef SPI1_PRESENT
         case 1:
-            return pintag_to_pin<spi::sclk_pin_t<1, REMAP>>();
+            return into_erased_pin<spi::sclk_pin_t<1, REMAP>>();
         #endif
         #ifdef SPI2_PRESENT
         case 2:
-            return pintag_to_pin<spi::sclk_pin_t<2, REMAP>>();
+            return into_erased_pin<spi::sclk_pin_t<2, REMAP>>();
         #endif
         #ifdef SPI3_PRESENT
         case 3:
-            return pintag_to_pin<spi::sclk_pin_t<3, REMAP>>();
+            return into_erased_pin<spi::sclk_pin_t<3, REMAP>>();
         #endif
     }
     __builtin_trap();
 }
 
 template<SpiRemap REMAP>
-[[maybe_unused]] static Gpio _spi_to_hwcs_gpio(const Nth nth){
+[[maybe_unused]] static NullablePinErased _spi_to_hwcs_pin(const Nth nth){
     switch(nth.count()){
         #ifdef SPI1_PRESENT
         case 1:
-            return pintag_to_pin<spi::hwcs_pin_t<1, REMAP>>();
+            return into_erased_pin<spi::hwcs_pin_t<1, REMAP>>();
         #endif
         #ifdef SPI2_PRESENT
         case 2:
-            return pintag_to_pin<spi::hwcs_pin_t<2, REMAP>>();
+            return into_erased_pin<spi::hwcs_pin_t<2, REMAP>>();
         #endif
         #ifdef SPI3_PRESENT
         case 3:
-            return pintag_to_pin<spi::hwcs_pin_t<3, REMAP>>();
+            return into_erased_pin<spi::hwcs_pin_t<3, REMAP>>();
         #endif
     }
     __builtin_trap();
@@ -123,12 +134,12 @@ template<SpiRemap REMAP>
 
 
 #define DEF_SPI_BIND_PIN_LAYOUTER(name)\
-[[maybe_unused]] static Gpio spi_to_##name##_gpio(const Nth nth, const SpiRemap remap){\
+[[maybe_unused]] static NullablePinErased spi_to_##name##_pin(const Nth nth, const SpiRemap remap){\
     switch(remap){\
-        case SpiRemap::_0: return _spi_to_##name##_gpio<SpiRemap::_0>(nth);\
-        case SpiRemap::_1: return _spi_to_##name##_gpio<SpiRemap::_1>(nth);\
-        case SpiRemap::_2: return _spi_to_##name##_gpio<SpiRemap::_2>(nth);\
-        case SpiRemap::_3: return _spi_to_##name##_gpio<SpiRemap::_3>(nth);\
+        case SpiRemap::_0: return _spi_to_##name##_pin<SpiRemap::_0>(nth);\
+        case SpiRemap::_1: return _spi_to_##name##_pin<SpiRemap::_1>(nth);\
+        case SpiRemap::_2: return _spi_to_##name##_pin<SpiRemap::_2>(nth);\
+        case SpiRemap::_3: return _spi_to_##name##_pin<SpiRemap::_3>(nth);\
     }\
     __builtin_trap();\
 }\
@@ -238,27 +249,43 @@ uint32_t Spi::get_periph_clk_freq() const noexcept {
 
 
 void Spi::alter_to_pins(const SpiRemap remap){
-    spi_to_mosi_gpio(inst_nth_, remap).afpp();
+    if(const auto may_pin = spi_to_mosi_pin(inst_nth_, remap); 
+        not may_pin.is_null()){
+        auto pin = may_pin.unwrap_unchecked();
+        pin.mode_afpp();
+    }
 
-    spi_to_miso_gpio(inst_nth_, remap).inflt();
+    if(const auto may_pin = spi_to_miso_pin(inst_nth_, remap); 
+        not may_pin.is_null()){
+        auto pin = may_pin.unwrap_unchecked();
+        pin.mode_inflt();
+    }
 
-    spi_to_sclk_gpio(inst_nth_, remap).afpp();
+    if(const auto may_pin = spi_to_sclk_pin(inst_nth_, remap); 
+        not may_pin.is_null()){
+        auto pin = may_pin.unwrap_unchecked();
+        pin.mode_afpp();
+    }
     
     if(hw_cs_enabled_){
-        spi_to_hwcs_gpio(inst_nth_, remap).afpp();
+        if(const auto may_pin = spi_to_hwcs_pin(inst_nth_, remap); 
+            not may_pin.is_null()){
+            auto pin = may_pin.unwrap_unchecked();
+            pin.mode_afpp();
+        }
     }
 }
 
 void Spi::enable_hw_cs(const Enable en){
 
     #if 0
-    auto && cs_gpio = spi_to_hwcs_gpio(p_inst_, remap);
-    cs_gpio.set_high();
+    auto && cs_pin = spi_to_hwcs_pin(p_inst_, remap);
+    cs_pin.set_high();
 
     if(en == EN){
-        cs_gpio.afpp();
+        cs_pin.mode_afpp();
     }else{
-        cs_gpio.outpp();
+        cs_pin.outpp();
     }
 
     p_inst_->enable_soft_cs(!en);

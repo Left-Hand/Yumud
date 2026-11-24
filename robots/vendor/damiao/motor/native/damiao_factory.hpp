@@ -9,7 +9,7 @@ struct [[nodiscard]] FrameFactoryBackend final{
         NodeId motor_id;
     };
 
-    static constexpr hal::ClassicCanFrame convert(const hal::ClassicCanFrame && frame){
+    static constexpr hal::CanClassicFrame convert(const hal::CanClassicFrame && frame){
         return frame.clone();
     }
 };

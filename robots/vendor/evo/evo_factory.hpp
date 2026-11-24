@@ -10,19 +10,19 @@ struct [[nodiscard]] FrameFactory final{
 
     const NodeId motor_id;
 
-    constexpr hal::ClassicCanFrame enable(this auto && self) noexcept {
+    constexpr hal::CanClassicFrame enable(this auto && self) noexcept {
         return pack_0xff_command(self.motor_id, Command::Enable);
     }
 
-    constexpr hal::ClassicCanFrame disable(this auto && self) noexcept {
+    constexpr hal::CanClassicFrame disable(this auto && self) noexcept {
         return pack_0xff_command(self.motor_id, Command::Disable);
     }
 
-    constexpr hal::ClassicCanFrame set_zero(this auto && self) noexcept {
+    constexpr hal::CanClassicFrame set_zero(this auto && self) noexcept {
         return pack_0xff_command(self.motor_id, Command::SetZero);
     }
 
-    constexpr hal::ClassicCanFrame get_param(this auto && self, const FlashParamId id) noexcept {
+    constexpr hal::CanClassicFrame get_param(this auto && self, const FlashParamId id) noexcept {
         const std::array<uint8_t, 8> u8x8 = {
             uint8_t(Command::StartFlash),
             uint8_t(id),
@@ -31,13 +31,13 @@ struct [[nodiscard]] FrameFactory final{
             uint8_t(Command::EndFlash),
         };
 
-        return hal::ClassicCanFrame::from_parts(
+        return hal::CanClassicFrame::from_parts(
             PARAM_BASE + self.motor_id, 
-            hal::ClassicCanPayload::from_u8x8(u8x8)
+            hal::CanClassicPayload::from_u8x8(u8x8)
         );
     }
 
-    constexpr hal::ClassicCanFrame save_flash(this auto && self) noexcept {
+    constexpr hal::CanClassicFrame save_flash(this auto && self) noexcept {
         const std::array<uint8_t, 8> u8x8 = {
             uint8_t(Command::StartFlash),
             0,
@@ -46,16 +46,16 @@ struct [[nodiscard]] FrameFactory final{
             uint8_t(Command::EndFlash),
         };
 
-        return hal::ClassicCanFrame::from_parts(
+        return hal::CanClassicFrame::from_parts(
             PARAM_BASE + self.motor_id, 
-            hal::ClassicCanPayload::from_u8x8(u8x8)
+            hal::CanClassicPayload::from_u8x8(u8x8)
         );
     }
 
 
     template<typename T>
     requires (sizeof(T) == 4)
-    constexpr hal::ClassicCanFrame write_reg(this auto && self, 
+    constexpr hal::CanClassicFrame write_reg(this auto && self, 
         const uint8_t reg_addr, 
         const T param
     ){
@@ -78,28 +78,28 @@ private:
 
     static constexpr hal::CanStdId NMT_CAN_FRAME_ID = hal::CanStdId::from_u11(0x7FF);
 
-    static constexpr hal::ClassicCanPayload pack_0xff_and_tail(const uint8_t b) noexcept {
+    static constexpr hal::CanClassicPayload pack_0xff_and_tail(const uint8_t b) noexcept {
         const auto arr = std::array<uint8_t, 8>{
             0xff, 0xff, 0xff, 0xff, 
             0xff, 0xff, 0xff, b
         };
 
-        return hal::ClassicCanPayload::from_u8x8(arr);
+        return hal::CanClassicPayload::from_u8x8(arr);
     }
 
 
-    static constexpr hal::ClassicCanFrame pack_0xff_command(
+    static constexpr hal::CanClassicFrame pack_0xff_command(
         const NodeId motor_id,
         const Command command
     ) noexcept {
-        return hal::ClassicCanFrame::from_parts(
+        return hal::CanClassicFrame::from_parts(
             NO_BASE + motor_id, 
             pack_0xff_and_tail(static_cast<uint8_t>(command))
         );
     }
 
 
-    static constexpr hal::ClassicCanFrame pack_write_param(
+    static constexpr hal::CanClassicFrame pack_write_param(
         const NodeId motor_id, 
         const uint8_t reg_addr, 
         std::array<uint8_t, 4> bytes
@@ -111,9 +111,9 @@ private:
             uint8_t(Command::ReadFlash),
             uint8_t(Command::EndFlash),
         };
-        return hal::ClassicCanFrame::from_parts(
+        return hal::CanClassicFrame::from_parts(
             PARAM_BASE + motor_id, 
-            hal::ClassicCanPayload::from_u8x8(arr)
+            hal::CanClassicPayload::from_u8x8(arr)
         );
     }
 

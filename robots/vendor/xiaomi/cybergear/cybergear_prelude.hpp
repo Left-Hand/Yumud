@@ -131,7 +131,7 @@ struct alignas(4)  [[nodiscard]] TxContext final{
     [[nodiscard]] constexpr auto cmd_kd(this auto && self) {
         return make_bitfield_proxy<48, 64, KdCode>(&self.bits);}
 
-    constexpr hal::ClassicCanPayload to_can_payload() const noexcept {return hal::ClassicCanPayload::from_u64(bits);}
+    constexpr hal::CanClassicPayload to_can_payload() const noexcept {return hal::CanClassicPayload::from_u64(bits);}
 };
 
 static_assert(sizeof(TxContext) == 8);  

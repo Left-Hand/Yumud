@@ -1,5 +1,0 @@
-#include "rgb.hpp"
-
-namespace {
-
-}

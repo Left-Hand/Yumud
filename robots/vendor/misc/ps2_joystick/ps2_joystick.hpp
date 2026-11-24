@@ -12,13 +12,13 @@
 
 namespace ymd::drivers{
 struct Ps2Joystick_Prelude{
-enum class Error_Kind:uint8_t{
+enum class DeviceErrorKind:uint8_t{
     CantParseAtDigitMode,
     Unreachable
 };
 
-DEF_ERROR_SUMWITH_HALERROR(Error, Error_Kind)
-DEF_FRIEND_DERIVE_DEBUG(Error_Kind)
+DEF_ERROR_SUMWITH_HALERROR(Error, DeviceErrorKind)
+DEF_FRIEND_DERIVE_DEBUG(DeviceErrorKind)
 
 template<typename T = void>
 using IResult = Result<T, Error>;

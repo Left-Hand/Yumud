@@ -1,7 +1,7 @@
 #pragma once
 
 #include <compare>
-#include "core/tmp/integral.hpp"
+#include "fixed_tmp.hpp"
 
 #include "fxmath/div.hpp"
 #include "fxmath/fconv.hpp"
@@ -42,32 +42,32 @@ namespace std{
 namespace ymd::tmp{
 // 默认模板：非定点数类型
 template<typename T>
-constexpr bool is_fixed_point_v = false;
+constexpr bool is_fixedpoint_v = false;
 
 // 特化模板：定点数类型
 template<size_t Q, typename D>
-constexpr bool is_fixed_point_v<math::fixed<Q, D>> = true;
+constexpr bool is_fixedpoint_v<math::fixed<Q, D>> = true;
 
 
 template<typename T>
-static constexpr size_t fixed_point_qnum_v = 0;
+static constexpr size_t fixedpoint_qnum_v = 0;
 
 
 template<size_t Q, typename D>
-static constexpr size_t fixed_point_qnum_v<math::fixed<Q, D>> = Q;
+static constexpr size_t fixedpoint_qnum_v<math::fixed<Q, D>> = Q;
 
 template<typename T>
-struct fixed_point_underlying_type{
+struct fixedpoint_underlying_type{
     using type = void;
 };
 
 template<size_t Q, typename D>
-struct fixed_point_underlying_type<math::fixed<Q, D>>{
+struct fixedpoint_underlying_type<math::fixed<Q, D>>{
     using type = D;
 };
 
 template<typename T>
-using fixed_point_underlying_type_t = typename fixed_point_underlying_type<T>::type;
+using fixedpoint_underlying_type_t = typename fixedpoint_underlying_type<T>::type;
 }
 
 namespace ymd::math{
@@ -190,14 +190,10 @@ public:
     fixed from (const std::floating_point auto fv){
         const D bits = [&]() -> D{
             if(std::is_constant_evaluated()){
-                // if constexpr((std::is_signed_v<D> == false)){
-                //     if(fv < 0) 
-                //     __builtin_unreachable();
-                // }
                 return D(static_cast<long double>(fv) * uint64_t(uint64_t(1) << Q));
             }
 
-            int32_t ret_bits = fxmath::details::_IQFtoN(fv, Q);
+            int32_t ret_bits = fxmath::impl::f32_to_fixedpoint(fv, Q);
             if constexpr((std::is_signed_v<D> == false)){
                 if(ret_bits < 0) ret_bits = 0;
             }
@@ -284,10 +280,10 @@ public:
         }else{
             if constexpr(std::is_signed_v<D>){
                 static_assert(sizeof(D) <= 4);
-                return fxmath::details::_IQNtoF(this->to_bits(), Q);
+                return fxmath::impl::fixedpoint_to_f32(this->to_bits(), Q);
             }else{
                 static_assert(sizeof(D) <= 4);
-                return fxmath::details::_IQNtoF(
+                return fxmath::impl::fixedpoint_to_f32(
                     (this->to_bits() + 1) >> 1u, 
                     Q - 1);
             }
@@ -410,11 +406,11 @@ fixed<Q, D> operator /(const fixed<Q, D1> lhs, const fixed<P, D2> rhs) {
         constexpr bool result_is_signed = std::is_signed_v<D1> or std::is_signed_v<D2>;
         static_assert(sizeof(D) == 4);
         if constexpr(result_is_signed){
-            return fixed<Q, D>::from_bits(fxmath::details::div32i<Q>(
+            return fixed<Q, D>::from_bits(fxmath::impl::div32i_nonzero<Q>(
                 lhs.to_bits(), rhs.to_bits()
             ));
         }else{
-            return fixed<Q, D>::from_bits(fxmath::details::div32u<Q>(
+            return fixed<Q, D>::from_bits(fxmath::impl::div32u_nonzero<Q>(
                 lhs.to_bits(), rhs.to_bits()
             ));
         }

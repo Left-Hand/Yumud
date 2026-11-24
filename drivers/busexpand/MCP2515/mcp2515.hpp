@@ -25,10 +25,10 @@ public:
     IResult<> set_clk_out(const ClkDiv divisor);
     IResult<> set_filter_mask(const MASK num, const bool ext, const uint32_t ulData);
     IResult<> set_filter(const RXF num, const bool ext, const uint32_t ulData);
-    IResult<> transmit_frame(const TXBn txbn, const hal::ClassicCanFrame & can_frame);
-    IResult<> transmit_frame(const hal::ClassicCanFrame & can_frame);
-    IResult<> receive_frame(const RXBn rxbn, hal::ClassicCanFrame & can_frame);
-    IResult<> receive_frame(hal::ClassicCanFrame & can_frame);
+    IResult<> transmit_frame(const TXBn txbn, const hal::CanClassicFrame & can_frame);
+    IResult<> transmit_frame(const hal::CanClassicFrame & can_frame);
+    IResult<> receive_frame(const RXBn rxbn, hal::CanClassicFrame & can_frame);
+    IResult<> receive_frame(hal::CanClassicFrame & can_frame);
 
 
     // IResult<bool> checkReceive(void);

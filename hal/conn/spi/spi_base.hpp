@@ -3,7 +3,6 @@
 #include <optional>
 #include "core/utils/Option.hpp"
 
-#include "hal/gpio/vport.hpp"
 #include "hal/conn/bus_base.hpp"
 #include "hal/conn/bus_enums.hpp"
 #include "primitive/hal_result.hpp"
@@ -48,35 +47,56 @@ public:
     [[nodiscard]] virtual hal::HalResult set_bitorder(const BitOrder bitorder) = 0;
 
 
-    [[nodiscard]]
-    Option<SpiSlaveRank> allocate_cs_pin(Some<hal::GpioIntf *> io);
+
+    void bind_cs_pin(
+        const Nth nth,
+        hal::PinErased  pin
+    ){
+        const auto index = nth.count();
+        if(index >= SPI_MAX_PINS) __builtin_trap();
+        pin.mode_outpp();
+        pin.set_high();
+        cs_port_.elements[index] = hal::NullablePinErased::from(pin);
+    }
+
 
 protected:
-    VGpioPort <SPI_MAX_PINS> cs_port_ = VGpioPort<SPI_MAX_PINS>();
-    PeripheralOwnershipTracker owner_ = {};
-    Option<Nth> last_nth_ = None;
+    struct CsPort{
+        std::array<hal::NullablePinErased, SPI_MAX_PINS> elements;
 
-    [[nodiscard]] __fast_inline hal::HalResult lead(const SpiSlaveRank rank){
-        const auto nth = Nth(rank.count());
-        if(not cs_port_.is_nth_valid(nth))
+        CsPort(){
+            std::fill(elements.begin(), elements.end(), hal::NullablePinErased::from_null());
+        }
+
+        constexpr size_t size() const {
+            return SPI_MAX_PINS;
+        }
+    } cs_port_;
+
+
+    PeripheralOwnershipTracker owner_ = {};
+    Option<size_t> last_selector_index_ = None;
+    
+
+    [[nodiscard]] hal::HalResult lead(const SpiSlaveRank rank){
+        const auto index = rank.count();
+        if(index >= SPI_MAX_PINS) __builtin_trap();
+        auto pin = cs_port_.elements[index];
+        if(pin.is_null())
             return hal::HalResult::NoSelecter;
-        cs_port_[nth].set_low();
-        last_nth_ = Some(nth);
+        auto pin_santi = pin.unwrap_unchecked();
+        pin_santi.set_low();
+        last_selector_index_ = Some(index);
         return hal::HalResult::Ok();
     }
 
-    __fast_inline void trail(){
-        const auto nth = last_nth_.unwrap();
-        cs_port_[nth].set_high();
-        last_nth_ = None;
-    }
-
-    void bind_cs_pin(
-        Some<hal::GpioIntf *> gpio, 
-        const Nth nth
-    ){
-        gpio.deref().outpp(HIGH);
-        cs_port_.bind_pin(gpio.deref(), nth);
+    void trail(){
+        const auto index = last_selector_index_.unwrap();
+        if(index >= SPI_MAX_PINS) __builtin_trap();
+        auto pin = cs_port_.elements[index];
+        auto pin_santi = pin.unwrap_unchecked();
+        pin_santi.set_high();
+        last_selector_index_ = None;
     }
 
 

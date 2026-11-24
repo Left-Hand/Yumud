@@ -5,7 +5,7 @@
 #include "hal/conn/uart/hw_singleton.hpp"
 
 #include "drivers/opticalflow/PMW3901/PMW3901.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 
 
 using namespace ymd;
@@ -34,9 +34,9 @@ void pmw3901_main(){
         .remap = hal::SpiRemap::_0,
         .baudrate = hal::NearestFreq(4_MHz)
     });
-    auto spi_cs_pin_ = hal::PA<15>();
-
-    PMW3901 pmw{&spi, spi.allocate_cs_pin(&spi_cs_pin_).unwrap()};
+    auto spi_cs_pin_ = hal::PA<15>().into().erase();
+    spi.bind_cs_pin(0_nth, spi_cs_pin_);
+    PMW3901 pmw{&spi, hal::SpiSlaveRank(0)};
     pmw.init().unwrap();
 
     while(true){

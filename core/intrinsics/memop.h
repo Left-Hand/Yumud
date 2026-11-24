@@ -7,7 +7,9 @@ extern "C"{
 #endif
 
 __attribute__((used, externally_visible, optimize( "-Ofast" )))
-void * memset_word_aligned(unsigned long * s, unsigned long c, unsigned int count);
+unsigned long *  copy_aligned_words(unsigned long * __restrict dst,
+                                const unsigned long * __restrict src,
+                                unsigned int num_words);
 
 // from rt-thread
 // SPDX-License-Identifier: Apache-2.0

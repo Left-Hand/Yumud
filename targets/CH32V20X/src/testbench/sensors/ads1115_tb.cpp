@@ -7,12 +7,12 @@
 #include "drivers/Adc/ADS1115/ads1115.hpp"
 
 #include "hal/conn/uart/hw_singleton.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 
 using namespace ymd;
 
-#define SCL_PIN hal::PA<12>();
-#define SDA_PIN hal::PA<15>();
+#define SCL_PIN hal::PA<12>()
+#define SDA_PIN hal::PA<15>()
 
 
 
@@ -32,8 +32,8 @@ void ads1115_main()
         .force_sync(EN)
         .finalize();
 
-    auto scl_pin_ = SCL_PIN;
-    auto sda_pin_ = SDA_PIN;
+    auto scl_pin_ = SCL_PIN.into().erase();
+    auto sda_pin_ = SDA_PIN.into().erase();
     auto i2c = hal::SoftI2c(scl_pin_, sda_pin_);
 
 

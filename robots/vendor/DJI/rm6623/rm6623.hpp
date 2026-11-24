@@ -17,14 +17,14 @@ static constexpr hal::CanStdId RM6623_EX3_CANID = hal::CanStdId::from_u11(0x20b)
 static constexpr hal::CanStdId RM6623_EX4_CANID = hal::CanStdId::from_u11(0x20c);
 
 static constexpr hal::CanStdId RM6623_CALIBRATE_CANID = hal::CanStdId::from_u11(0x3f0);
-static constexpr hal::ClassicCanFrame RM6623_CALIBRATE_CANFRAME = 
-    hal::ClassicCanFrame::from_parts(
+static constexpr hal::CanClassicFrame RM6623_CALIBRATE_CANFRAME = 
+    hal::CanClassicFrame::from_parts(
         RM6623_CALIBRATE_CANID, 
-        hal::ClassicCanPayload::from_u8x8({'c', 0, 0, 0, 0, 0, 0, 0})
+        hal::CanClassicPayload::from_u8x8({'c', 0, 0, 0, 0, 0, 0, 0})
     );
 
 
-struct [[nodiscard]] RM6623CurrentCodeInterpreter final{
+struct [[nodiscard]] RM6623CurrentCodeConverter final{
     template<typename T>
     static constexpr CurrentCode from_amps_bounded(const T amps){
         const auto bits = rm6623::utils::scale_1000(amps);

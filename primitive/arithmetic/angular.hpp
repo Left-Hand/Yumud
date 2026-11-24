@@ -19,30 +19,35 @@ struct [[nodiscard]] Angular{
 
 
 	template<typename U>
-	requires std::is_floating_point_v<U>
 	static constexpr Angular from_degrees(const U degrees) noexcept{
-		if constexpr(tmp::is_fixed_point_v<T>){
+		return _make_angular_from_turns(deg2pu(degrees));
+	}
+
+	template<typename U>
+	requires std::is_floating_point_v<U>
+	static constexpr T deg2pu(const U degrees) noexcept{
+		if constexpr(tmp::is_fixedpoint_v<U>){
 			constexpr U INV_360 = static_cast<U>(1.0 / 360.0);
-			return _make_angular_from_turns(T::from(static_cast<float>(degrees * INV_360)));
+			return T::from(static_cast<float>(degrees * INV_360));
 		}else{
 			constexpr U INV_360 = static_cast<U>(1.0 / 360.0);
-			return _make_angular_from_turns(static_cast<T>(degrees * INV_360));
+			return static_cast<T>(degrees * INV_360);
 		}
 	}
 
 	template<typename D>
 	requires (std::is_integral_v<D>)
-	static constexpr Angular from_degrees(const D degrees) noexcept{
+	static constexpr T deg2pu(const D degrees) noexcept{
 		static_assert(sizeof(D) <= sizeof(T));
 		constexpr T INV_360 = static_cast<T>(1.0 / 360.0);
 		const auto turns = INV_360 * degrees;
-		return _make_angular_from_turns(static_cast<T>(turns));
+		return static_cast<T>(turns);
 	}
 
 	template<typename U>
-	requires (tmp::is_fixed_point_v<U>)
-	static constexpr Angular from_degrees(const U degrees) noexcept{
-		return _make_angular_from_turns(static_cast<T>(degrees / 360));
+	requires (tmp::is_fixedpoint_v<U>)
+	static constexpr T deg2pu(const U degrees) noexcept{
+		return (static_cast<T>(degrees / 360));
 	}
 
 	static constexpr Angular from_radians(const T radians) noexcept{
@@ -281,7 +286,7 @@ struct [[nodiscard]] Angular{
 
 	friend OutputStream & operator <<(OutputStream & os, const Angular & self) noexcept{
 		// return os << self.to_degrees() << '\'';
-		if constexpr (tmp::is_fixed_point_v<T>)
+		if constexpr (tmp::is_fixedpoint_v<T>)
 			return os << static_cast<iq16>(self.to_turns()) * 360 << '\'';
 		else
 			return os << self.to_turns() * 360 << '\'';

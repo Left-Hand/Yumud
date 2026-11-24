@@ -5,7 +5,7 @@
 
 #include "hal/conn/i2c/soft/soft_i2c.hpp"
 #include "hal/conn/i2c/i2cdrv.hpp"
-#include "hal/gpio/gpio_port.hpp"
+#include "hal/gpio/pin.hpp"
 
 #include "drivers/illumination/tcs34725/tcs34725.hpp"
 #include "hal/conn/uart/hw_singleton.hpp"
@@ -24,8 +24,8 @@ void tcs34725_main(){
     });
     DEBUGGER.retarget(&DEBUGGER_INST);
 
-    auto scl_pin_ = SCL_PIN;
-    auto sda_pin_ = SDA_PIN;
+    auto scl_pin_ = SCL_PIN.into().erase();
+    auto sda_pin_ = SDA_PIN.into().erase();
 
     hal::SoftI2c i2c{scl_pin_, sda_pin_};
     i2c.init({hal::NearestFreq(100000)});

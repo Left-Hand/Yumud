@@ -3,7 +3,6 @@
 
 #include <cstdint>
 #include <span>
-#include "middlewares/encrypt/crc_common.hpp"
 
 namespace ymd::ymodem{
 

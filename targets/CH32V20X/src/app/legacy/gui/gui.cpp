@@ -4,7 +4,7 @@
 #include "core/system.hpp"
 #include "core/clock/time.hpp"
 
-#include "hal/gpio/gpio.hpp"
+#include "hal/gpio/pin.hpp"
 #include "hal/conn/spi/hw_singleton.hpp"
 #include "hal/conn/uart/hw_singleton.hpp"
 #include "hal/conn/i2c/i2cdrv.hpp"
@@ -83,7 +83,7 @@ public:
 
 void gui_main(){
     auto & led = hal::PC<15>();
-    led.outpp();
+    led.mode_outpp();
     // while(true){
     //     led = true;
     //     clock::delay(200ms);

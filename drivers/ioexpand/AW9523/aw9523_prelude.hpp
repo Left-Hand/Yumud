@@ -7,7 +7,7 @@
 #include "core/utils/Result.hpp"
 #include "core/utils/Errno.hpp"
 
-#include "hal/gpio/vport.hpp"
+
 #include "hal/conn/i2c/i2cdrv.hpp"
 
 #include "primitive/pwm_channel.hpp"
@@ -18,13 +18,13 @@ namespace ymd::drivers{
 struct AW9523_Prelude{
     static constexpr auto DEFAULT_I2C_ADDR = hal::I2cSlaveAddr<7>::from_u7(0b1011000);
 
-    enum class [[nodiscard]] Error_Kind:uint8_t{
+    enum class [[nodiscard]] DeviceErrorKind:uint8_t{
         ChipIdMismatch,
         IndexOutOfRange
     };
 
-    DEF_FRIEND_DERIVE_DEBUG(Error_Kind)
-    DEF_ERROR_SUMWITH_HALERROR(Error, Error_Kind)
+    DEF_FRIEND_DERIVE_DEBUG(DeviceErrorKind)
+    DEF_ERROR_SUMWITH_HALERROR(Error, DeviceErrorKind)
 
     template<typename T = void>
     using IResult = Result<T, Error>;

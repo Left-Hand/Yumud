@@ -141,7 +141,7 @@ struct CheckedPolicy{
     }
 };
 
-struct NoCheckPolicy{
+struct NonCheckPolicy{
     using SerResult = size_t;
     using Buffer = uint8_t *;
 
@@ -170,9 +170,9 @@ struct NoCheckPolicy{
 
 struct [[nodiscard]] SerializeReceiver final{
 public:
-    using NoCheckSerialzeFunc = SerialzeFunctions<NoCheckPolicy>;
+    using NoCheckSerialzeFunc = SerialzeFunctions<NonCheckPolicy>;
     std::span<uint8_t> uchars;
-    size_t ind_ = 0;
+    size_t ind = 0;
 
     using Error = SerError;
     using SerResult = Result<void, Error>;
@@ -184,8 +184,8 @@ public:
     ) noexcept {
         if(const auto res = check_input_length(obj.size() + 1);
             res.is_err()) return res;
-        const auto feed_len = NoCheckSerialzeFunc::ser_zero_terminated_uchars(uchars.data() + ind_, obj);
-        ind_ += feed_len;
+        const auto feed_len = NoCheckSerialzeFunc::ser_zero_terminated_uchars(uchars.data() + ind, obj);
+        ind += feed_len;
         return Ok();
     }
 
@@ -195,8 +195,8 @@ public:
     ) noexcept {
         if(const auto res = check_input_length(obj.size() + 1);
             res.is_err()) return res;
-        const auto feed_len = NoCheckSerialzeFunc::ser_0xff_terminated_uchars(uchars.data() + ind_, obj);
-        ind_ += feed_len;
+        const auto feed_len = NoCheckSerialzeFunc::ser_0xff_terminated_uchars(uchars.data() + ind, obj);
+        ind += feed_len;
         return Ok();
     }
 
@@ -207,14 +207,14 @@ public:
         if constexpr(std::is_same_v<D, uint24_t> || std::is_same_v<D, int24_t>){
             if(const auto res = check_input_length(3);
                 res.is_err()) return res;
-            const auto feed_len = NoCheckSerialzeFunc::ser_be_int<D>(uchars.data() + ind_, static_cast<D>(int_val));
-            ind_ += feed_len;
+            const auto feed_len = NoCheckSerialzeFunc::ser_be_int<D>(uchars.data() + ind, static_cast<D>(int_val));
+            ind += feed_len;
             return Ok();
         }else{
             if(const auto res = check_input_length(sizeof(D));
                 res.is_err()) return res;
-            const auto feed_len = NoCheckSerialzeFunc::ser_be_int<D>(uchars.data() + ind_, static_cast<D>(int_val));
-            ind_ += feed_len;
+            const auto feed_len = NoCheckSerialzeFunc::ser_be_int<D>(uchars.data() + ind, static_cast<D>(int_val));
+            ind += feed_len;
             return Ok();
         }
 
@@ -237,7 +237,7 @@ public:
     }
 
     constexpr Result<void, Error> push_bytes(std::span<const uint8_t> bytes){
-        uint8_t * dst_ptr = uchars.data() + ind_;
+        uint8_t * dst_ptr = uchars.data() + ind;
         const uint8_t * src_ptr = bytes.data();
 
         for(size_t i = 0; i < bytes.size(); i++){
@@ -248,7 +248,7 @@ public:
     }
 private:
     constexpr Result<void, Error> check_input_length(size_t length) noexcept {
-        if(ind_ + length > uchars.size()){
+        if(ind + length > uchars.size()){
             return Err(Error::OutOfMemory);
         }
         return Ok();

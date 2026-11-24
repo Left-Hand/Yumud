@@ -505,7 +505,7 @@ IResult<bool> LT8960L::is_receiving(){
 IResult<> LT8960L_Transport::start_hw_listen_pkt(){
     i2c_.scl_pin().set_low(); 
     i2c_.sda_pin().set_high(); 
-    i2c_.sda_pin().inpu();
+    i2c_.sda_pin().mode_inpu();
 
     return Ok();
 }
